@@ -1,5 +1,9 @@
 import base64
 
+import fastapi
+import pydantic
+import sqlalchemy
+
 from .. import idol
 from .. import util
 from ..db import main
@@ -15,9 +19,6 @@ from ..system import user
 from ..idol import cache
 from ..idol import error
 from ..idol import session
-
-import fastapi
-import pydantic
 
 
 class LoginRequest(pydantic.BaseModel):
@@ -145,6 +146,19 @@ async def login_login(context: idol.SchoolIdolAuthParams, request: LoginRequest)
     # Log
     util.log("Hello my key is", loginkey)
     util.log("And my passwd is", passwd)
+
+    database = context.db.main
+    if database.bind is not None and database.bind.dialect.name == "sqlite":
+        # Reserve the writer before the first account read. In WAL mode a later
+        # read-to-write upgrade can fail with SQLITE_BUSY_SNAPSHOT immediately,
+        # regardless of busy_timeout. A zero-row UPDATE changes no session data;
+        # the existing context still owns commit/rollback and releases the lock.
+        await database.execute(
+            sqlalchemy.update(main.Session)
+            .where(sqlalchemy.false())
+            .values(last_accessed=main.Session.last_accessed)
+            .execution_options(synchronize_session=False)
+        )
 
     # Find user
     u = await user.find_by_key(context, str(loginkey, "UTF-8"))

@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "candidate_sha256": "0ff16816240fa7ba0be3b22a16cb90cd072cc7972e3df9d30e75feb1dc39cdb7",
+  "tiers_checked": 7,
+  "all_rewards_only_loveca_1008": true,
+  "rank_ranges_unchanged": true,
+  "smpt_rewards_unchanged": true,
+  "cumulative_rewards_unchanged": true,
+  "deployed": false,
+  "client_package_generated": false
+}

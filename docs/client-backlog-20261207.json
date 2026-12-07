@@ -1,0 +1,181 @@
+{
+  "as_of": "2026-12-07",
+  "source": "localization-issue-collection task ledger",
+  "items": [
+    {
+      "id": "L10N-001",
+      "title": "第143号称号So spiritual!仍显示英文",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-002",
+      "title": "部分背景名称及描述未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-003",
+      "title": "安卓Liella Master背景绿屏",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-004",
+      "title": "活动结算时banner的活动结束图层未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-005",
+      "title": "演唱会失败提示未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-006",
+      "title": "剧情完成提示未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-007",
+      "title": "礼物箱中的活动奖励说明未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-008",
+      "title": "招募动画盒子文字未汉化；一并检查普通生盒子",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-009",
+      "title": "招募确认界面的卡池标题部分未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-010",
+      "title": "活动歌曲排名中的分数详情按钮未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-011",
+      "title": "普通生每日免费招募改为绿色十连并替换原十连按钮，保留单次招募",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-012",
+      "title": "编辑表情组合中的部分表情图片仍为非汉化版本",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-013",
+      "title": "Score Match活动页面入口按钮文案改为参加积分赛",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-014",
+      "title": "剧情通关提示中文字间距及感叹号位置错位",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-015",
+      "title": "加载时的绿色背景改为橙色，便于辨识",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-016",
+      "title": "好友待发申请常亮感叹号，未读消息未显示首页提醒",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-017",
+      "title": "已调整页面的横向滑动切换时长统一为400ms",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-018",
+      "title": "技能等级数字与标签错位",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-019",
+      "title": "宝石卸下按钮未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-020",
+      "title": "部分社员语音字幕仍为英文",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-021",
+      "title": "部分课题标题及完成条件未汉化",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-022",
+      "title": "日替单色随机歌曲下载后无法开局",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-023",
+      "title": "MF重新抽选确认弹窗次数排列错位及提示缺少货币名称",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-024",
+      "title": "MF曲间点击继续／返回演唱会提示汉化仍未生效",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-025",
+      "title": "普通奖励箱汇总页同类辅助社员数量合计",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-026",
+      "title": "多活动选择页改为双列统一banner规格",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "L10N-027",
+      "title": "MF活动结算页文字与数值排列未对齐",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-028",
+      "title": "按国服参考图对齐自己及其他玩家个人信息的两个页签和操作按钮",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-029",
+      "title": "协力活动最后一档 MASTER 难度按钮由超难改为大师，含按下态",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-030",
+      "title": "iOS 自定义局域网服务器地址被忽略",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-031",
+      "title": "已有特殊奖励蛋优先结算，普通奖励箱全屏650毫秒内三连点才跳过",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-032",
+      "title": "协力所有难度入口的曲库加载问题（Android 与 iOS）",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-033",
+      "title": "饰品功能开发与简体中文汉化（客户端、服务端及迁移配套）",
+      "status": "INTEGRATED_0.5.20_PHONE_ACCEPTANCE_PENDING"
+    },
+    {
+      "id": "CLIENT-034",
+      "title": "MF 与友情大合战应援队已编组的重复 N／SR 觉醒后，旧队伍引用已消耗社员导致 getBonus 报错",
+      "status": "SERVER_CODE_APPLIED_CLIENT_GUARD_PENDING_INTEGRATION_AND_DEVICE_TEST"
+    },
+    {
+      "id": "CLIENT-035",
+      "title": "MF 安可后跨局普通奖励箱三连点持续失效，彻底重开恢复",
+      "status": "CROSS_SESSION_FLOW_CANDIDATE_PENDING_DEVICE_DIAGNOSIS"
+    }
+  ]
+}

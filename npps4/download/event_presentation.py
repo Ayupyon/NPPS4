@@ -199,8 +199,6 @@ def protocol_version() -> int | None:
 
 
 def asset_url(request: fastapi.Request, platform: idoltype.PlatformType, path: str) -> str:
-    url = str(request.url_for("static_file", path=path))
-    # Android's native downloader requires HTTP for these public assets
-    if platform == idoltype.PlatformType.Android and url.startswith("https://"):
-        return "http" + url[5:]
-    return url
+    # Keep the working API connection's scheme for native asset downloads too.
+    # HTTPS-capable Android clients must not be redirected through plaintext.
+    return str(request.url_for("static_file", path=path))

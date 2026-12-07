@@ -1,0 +1,37 @@
+测试服备用公网通道（Serveo，待手机验收）
+
+日常使用
+1. Start-Test-Server.cmd：启动或复用51376测试服，准备Cloudflare主通道和Serveo备用通道。
+   启动窗口最后集中显示两个入口和各自的server_info.json地址。
+   某个公网通道失败时仍尝试另一个，不关闭已成功的通道或局域网服务。
+2. Start-Alternate-Tunnel.cmd：游戏已运行时单独启动或复用Serveo，不重启游戏。
+3. Show-Alternate-Tunnel.cmd：核对进程及公网配置后显示当前Serveo地址。
+4. Stop-Alternate-Tunnel.cmd：只关闭当前仓库管理的Serveo游戏通道。
+5. Stop-Test-Server.cmd：正常关闭游戏后关闭配套Cloudflare和Serveo；-CheckOnly仅检查。
+
+地址与运行时限
+此游戏通道没有脚本设置的6小时时限。6小时只适用于工作目录里的独立检测页。
+SSH连接断开后不自动重连，不自动申请新地址；需要手动再次开启备用通道。
+如果服务商在同一次连接中通知更换地址，脚本停止通道，不悄悄切换玩家正在使用的地址。
+手动重新开启仍可能换址。尚未验证Serveo免费服务长期不掉线或不调整政策。
+官方说明：https://serveo.net/docs/
+
+客户端使用及验收
+将客户端服务器配置改为脚本显示的 https://……serveousercontent.com/server_info.json
+或 https://……serveo.net/server_info.json，完全退出游戏后重新打开。
+两个游戏入口共用原有账号和活动进度，客户端手动选择入口。
+浏览器首次访问免费Serveo入口可能显示警告页，需点击 Continue to Site。
+此提示页也可能影响游戏内网页；普通GET/POST的独立检测通过不等于游戏已验收。
+截至本次脚本更新，两名济南玩家的Serveo测速、真实登录、活动和下载仍待确认。
+脚本仅检查公开server_info.json的JSON类型、实例标记和各接口域名，不执行玩家登录。
+
+隔离及记录
+游戏入口网关：127.0.0.1:51496 -> 127.0.0.1:51376。
+独立检测页：另一个工作目录、端口51497；不被开关服脚本启动、接管或关闭。
+Serveo代码：tools/serveo_tunnel.py、tools/serveo_gateway.py。
+状态、专用SSH密钥和日志：data/launcher/serveo/。
+备用地址：data/launcher/alternate-url.txt；Cloudflare地址：data/launcher/public-url.txt。
+SSH校验官方公布的Ed25519主机指纹，仅使用本入口专用密钥，不使用个人SSH agent或密钥。
+代理保持请求/响应正文、压缩数据和签名不变，规范HTTPS代理头，并只接受当前分配的域名。
+重复启动校验进程路径和创建时间；关闭写入该实例stop.request，不按程序名批量结束。
+旧localhost.run自动启动仍停用，旧接管记录不会被Serveo脚本采用。

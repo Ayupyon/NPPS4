@@ -1,0 +1,35 @@
+累计活动 PT 社员奖励误报满员修复（2026-12-03）
+
+状态：已载入运行服务；本机与公网健康检查均为 HTTP 200，原隧道地址保留。
+13 项回归通过；手机实际取得下一档新社员奖励仍待验收。没有生成新客户端。
+
+用户确认：累计活动 PT 达成奖励，不是歌曲 S／SS／SSS 任务奖励。
+根因：point_awards 调用 grant 时没有启用容量分流，UNIT 奖励无条件调用
+reward.add_item 创建礼物，随后设置 reward_box_flag=True。
+此前仅歌曲任务奖励启用了 deliver_live_item，漏掉 PT 达成奖励路径。
+
+修改：
+- PT 社员奖励复用容量分流：活动社员有空位直接入队，只有溢出数量进入礼物盒。
+- 仓库社员不计入当前队伍容量；支援社员使用独立叠加库存。
+- 一次多张／跨多个 PT 档位逐张处理；每条结果均保留 required_event_point。
+- 直接入队的结果返回真实 unit_owning_user_id 和 reward_box_flag=False。
+- 领取账本和物品发放使用同一事务，重试不重复发放，异常一起回滚。
+- 金币、爱心等非社员奖励和排名／共同目标的原有投递规则不变。
+- 已经发放到礼物盒的奖励保留，既不搬运也不重复补发；可正常从礼物盒领取。
+
+验证：
+- 修复前新增 5 项回归，4 项失败，重现空位仍送礼物盒；排名投递保留项通过。
+- 修复后 PT 社员、演唱会容量、协力奖励与奖励预览共 13 项通过。
+- 使用临时 SQLite 账号库及缓存的实际 59.4 社员主数据；未修改玩家进度或库存。
+- 0.5.19 双端实际 point_reward.lua 和 reward_dialog.lua 静态核对：
+  PT 页调用 RewardDialog.showUnit，showUnit 根据 reward_box_flag 选择提示。
+  此修复不要求修改客户端脚本或生成 APK／IPA。
+- 真机界面待玩家下一次取得新的 PT 社员奖励时验收；未声称已真机验证。
+
+证据目录：
+C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/work/pt-member-capacity-20261203/
+checks.json 保存测试摘要和客户端脚本哈希；原始／修复服务端文件保存为 before／fixed。
+运行服务的生效状态见该目录 deployment.json（若尚无该文件则未完成部署）。
+
+可重复测试命令（在 NPPS4 根目录，使用本地已下载主数据库）：
+venv\Scripts\python.exe -c "from npps4.config import config; config.CONFIG_DATA.download.backend='none'; config.CONFIG_DATA.download.none.client_version='59.4'; import unittest; unittest.main(module=None, argv=['unittest', 'tests.test_team_duty_point_members', 'tests.test_live_member_capacity', 'tests.test_team_duty_rewards', 'tests.test_team_duty_reward_preview', '-q'])"

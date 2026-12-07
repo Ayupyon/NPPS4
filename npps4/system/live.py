@@ -22,6 +22,7 @@ from ..db import live
 
 from typing import Any, Literal, cast, overload
 
+
 async def unlock_normal_live(context: idol.BasicSchoolIdolContext, user: main.User, live_track_id: int):
     q = sqlalchemy.select(main.NormalLiveUnlock).where(
         main.NormalLiveUnlock.user_id == user.id, main.NormalLiveUnlock.live_track_id == live_track_id
@@ -52,6 +53,18 @@ async def init(context: idol.BasicSchoolIdolContext, user: main.User):
     await context.db.main.flush()
 
 
+async def _live_clear_storage_id(context: idol.BasicSchoolIdolContext, live_difficulty_id: int) -> int:
+    active = context.get_cache("marathon", "period")
+    if active is None and marathon.enabled() and marathon.reserved_song(live_difficulty_id):
+        active = await marathon.period(context)
+    record, rule = active if active is not None else (None, None)
+    storage_id = live_difficulty_id
+    if record is not None and marathon.song_for(rule, live_difficulty_id) is not None:
+        storage_id = -(record["id"] * 100000 + live_difficulty_id)
+
+    return storage_id
+
+
 @overload
 async def get_live_clear_data(
     context: idol.BasicSchoolIdolContext, /, user: main.User, live_difficulty_id: int, ensure: Literal[False] = False
@@ -65,13 +78,7 @@ async def get_live_clear_data(
 async def get_live_clear_data(
     context: idol.BasicSchoolIdolContext, /, user: main.User, live_difficulty_id: int, ensure: bool = False
 ):
-    active = context.get_cache("marathon", "period")
-    if active is None and marathon.enabled() and marathon.reserved_song(live_difficulty_id):
-        active = await marathon.period(context)
-    record, rule = active if active is not None else (None, None)
-    storage_id = live_difficulty_id
-    if record is not None and marathon.song_for(rule, live_difficulty_id) is not None:
-        storage_id = -(record["id"] * 100000 + live_difficulty_id)
+    storage_id = await _live_clear_storage_id(context, live_difficulty_id)
 
     q = sqlalchemy.select(main.LiveClear).where(
         main.LiveClear.user_id == user.id, main.LiveClear.live_difficulty_id == storage_id
@@ -133,6 +140,7 @@ async def get_normal_live_clear_status(context: idol.BasicSchoolIdolContext, use
     q = sqlalchemy.select(main.NormalLiveUnlock.live_track_id).where(main.NormalLiveUnlock.user_id == user.id)
     result = await context.db.main.execute(q)
     live_status_result: list[live_model.LiveStatus] = []
+    clear_data = {row.live_difficulty_id: row for row in await get_all_live_clear_data(context, user)}
 
     for live_track_id in result.scalars():
         live_setting_ids = await get_live_setting_ids_from_track_id(context, live_track_id)
@@ -143,11 +151,9 @@ async def get_normal_live_clear_status(context: idol.BasicSchoolIdolContext, use
         result = await context.db.live.execute(q)
 
         for live_difficulty_id in result.scalars():
-            q = sqlalchemy.select(main.LiveClear).where(
-                main.LiveClear.user_id == user.id, main.LiveClear.live_difficulty_id == live_difficulty_id
+            live_status_result.append(
+                await live_status_from_live_clear(context, live_difficulty_id, clear_data.get(live_difficulty_id))
             )
-            result = await context.db.main.execute(q)
-            live_status_result.append(await live_status_from_live_clear(context, live_difficulty_id, result.scalar()))
 
     return live_status_result
 
@@ -450,6 +456,7 @@ async def register_live_in_progress(
         live_in_progress.unit_deck_id = unit_deck_id
         live_in_progress.deck_data = deck_data_bytes
         live_in_progress.master_challenge_request_key = master_challenge_request_key
+        live_in_progress.random_live_token = None
     await context.db.main.flush()
 
 
@@ -490,15 +497,21 @@ async def get_special_live_rotation_difficulty_id(context: idol.BasicSchoolIdolC
     return result
 
 
-async def get_special_live_status(context: idol.BasicSchoolIdolContext, /, user: main.User):
+async def _live_clear_status_many(
+    context: idol.BasicSchoolIdolContext, user: main.User, difficulty_ids: collections.abc.Iterable[int]
+) -> list[live_model.LiveStatus]:
+    # Fetch player records once; remote PostgreSQL latency otherwise adds up per song.
+    clear_data = {row.live_difficulty_id: row for row in await get_all_live_clear_data(context, user)}
     result: list[live_model.LiveStatus] = []
-    today_b_side_rotation = await get_special_live_rotation_difficulty_id(context)
-
-    for live_difficulty_id in today_b_side_rotation.values():
-        live_clear = await get_live_clear_data(context, user, live_difficulty_id)
-        result.append(await live_status_from_live_clear(context, live_difficulty_id, live_clear))
-
+    for difficulty_id in difficulty_ids:
+        storage_id = await _live_clear_storage_id(context, difficulty_id)
+        result.append(await live_status_from_live_clear(context, difficulty_id, clear_data.get(storage_id)))
     return result
+
+
+async def get_special_live_status(context: idol.BasicSchoolIdolContext, /, user: main.User):
+    today_b_side_rotation = await get_special_live_rotation_difficulty_id(context)
+    return await _live_clear_status_many(context, user, today_b_side_rotation.values())
 
 
 @common.context_cacheable("live_training_from_track_id")
@@ -530,27 +543,17 @@ async def get_training_live_difficulty_id_from_live_track_id(
 async def get_training_live_clear_status_of_track(
     context: idol.BasicSchoolIdolContext, user: main.User, live_track_id: int
 ):
-    live_difficulty_ids = await get_training_live_difficulty_id_from_live_track_id(context, live_track_id)
-    live_status_result: list[live_model.LiveStatus] = []
-
-    for live_difficulty_id in live_difficulty_ids:
-        live_clear = await get_live_clear_data(context, user, live_difficulty_id)
-        live_status_result.append(await live_status_from_live_clear(context, live_difficulty_id, live_clear))
-
-    return live_status_result
+    difficulty_ids = await get_training_live_difficulty_id_from_live_track_id(context, live_track_id)
+    return await _live_clear_status_many(context, user, difficulty_ids)
 
 
 async def get_training_live_status(context: idol.BasicSchoolIdolContext, /, user: main.User):
-    live_status_result: list[live_model.LiveStatus] = []
-
-    # Get normal live unlock
     q = sqlalchemy.select(main.NormalLiveUnlock.live_track_id).where(main.NormalLiveUnlock.user_id == user.id)
     result = await context.db.main.execute(q)
-
+    difficulty_ids: list[int] = []
     for live_track_id in result.scalars():
-        live_status_result.extend(await get_training_live_clear_status_of_track(context, user, live_track_id))
-
-    return live_status_result
+        difficulty_ids.extend(await get_training_live_difficulty_id_from_live_track_id(context, live_track_id))
+    return await _live_clear_status_many(context, user, difficulty_ids)
 
 
 class NotesListRoot(pydantic.RootModel):
@@ -673,8 +676,10 @@ async def pull_precise_score_with_beatmap(
 
 
 async def get_cleared_live_count(context: idol.BasicSchoolIdolContext, /, user: main.User) -> dict[int, int]:
-    q = sqlalchemy.select(main.LiveClear.difficulty, sqlalchemy.func.count(main.LiveClear.live_difficulty_id)).group_by(
-        main.LiveClear.difficulty
+    q = (
+        sqlalchemy.select(main.LiveClear.difficulty, sqlalchemy.func.count())
+        .where(main.LiveClear.user_id == user.id, main.LiveClear.clear_cnt > 0)
+        .group_by(main.LiveClear.difficulty)
     )
     result = await context.db.main.execute(q)
     return {r[0]: r[1] for r in result}

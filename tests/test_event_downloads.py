@@ -23,6 +23,7 @@ import npps4.download.event_presentation as presentation
 import npps4.game.lbonus as game_lbonus
 import npps4.idol.core as core
 import npps4.idol.session as session
+import npps4.idoltype as idoltype
 import npps4.release_key as release_key
 import npps4.system.event_charts as event_charts
 import npps4.system.event_home as event_home
@@ -52,6 +53,8 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
             player_id = player.id
 
         self.policy = json.loads((ROOT / "resources/events/marathon_rules.json").read_bytes())
+        # Exercise a published Marathon independently of the deployment's hidden history.
+        self.policy["hidden_period_keys"] = []
         self.period = next(rule for rule in self.policy["periods"] if rule["key"] == self.policy["selected_period_key"])
         self.timestamp = marathon.timestamp(self.period["start"]) + 1
         self.monotonic = 0.0
@@ -127,7 +130,7 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
         await self.assert_ready(False)
         self.assertEqual(await self.event_zip(package_type=1), [])
         [offered] = await self.event_zip()
-        self.assertEqual(offered["url"], f"http://test/static/{self.package.zip_path}")
+        self.assertEqual(offered["url"], f"https://test/static/{self.package.zip_path}")
         downloaded = await self.client.get(offered["url"])
         self.assertEqual(downloaded.status_code, 200)
         self.assertEqual(len(downloaded.content), int(offered["size"]))
@@ -220,11 +223,11 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([call.args[2] for call in delegated.await_args_list], [["game.png"], ["game.png"]])
         published_url, scout_url, upstream_url, missing = result["url_list"]
         self.assertEqual(
-            published_url, f"http://test/static/event-presentations/releases/{release['revision']}/files/{art}"
+            published_url, f"https://test/static/event-presentations/releases/{release['revision']}/files/{art}"
         )
-        self.assertEqual(scout_url, f"http://test/static/{manifest[scout]['path']}")
+        self.assertEqual(scout_url, f"https://test/static/{manifest[scout]['path']}")
         self.assertEqual((upstream_url, missing), (upstream.url, ""))
-        self.assertEqual(ios["url_list"], ["https" + published_url[4:], "https" + scout_url[4:], upstream_url, ""])
+        self.assertEqual(ios["url_list"], [published_url, scout_url, upstream_url, ""])
         for url, expected in (
             (published_url, ROOT / "static" / published_url.split("/static/", 1)[1]),
             (scout_url, ROOT / "static" / manifest[scout]["path"]),
@@ -238,7 +241,7 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await self.event_zip(), [])
             banner = await self.post("banner/bannerList")
             self.assertEqual(banner["time_limit"], util.timestamp_to_datetime(2147483647))
-            self.assertEqual([entry["banner_type"] for entry in banner["banner_list"]], [18, 2])
+            self.assertEqual([entry["banner_type"] for entry in banner["banner_list"]], [2, 18])
             self.assertNotIn("event_presentation_protocol", await self.post("live/schedule"))
             await self.post("event/presentation", status=404)
             ordinary = dltype.BaseInfo(url="https://upstream/ordinary.png", size=1, checksums=dltype.Checksum())
@@ -256,3 +259,39 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
             rejected = await self.post("event/presentation")
         self.assertTrue(rejected["resource_error"])
         self.assertIsNone(rejected["presentation"])
+
+    async def test_hidden_period_is_not_offered_or_exposed(self):
+        self.policy["hidden_period_keys"] = [self.period["key"]]
+        self.assertEqual(await self.event_zip(), [])
+        await self.assert_ready(False)
+
+
+class DownloadUrlSchemeTest(unittest.IsolatedAsyncioTestCase):
+    def test_static_assets_keep_the_api_scheme_on_both_platforms(self):
+        for platform in (idoltype.PlatformType.Android, idoltype.PlatformType.iOS):
+            for scheme in ("https", "http"):
+                with self.subTest(platform=platform, scheme=scheme):
+                    url = f"{scheme}://test/static/image.texb"
+                    request = types.SimpleNamespace(url_for=lambda *args, **kwargs: url)
+                    self.assertEqual(presentation.asset_url(request, platform, "image.texb"), url)
+
+    async def test_all_upstream_download_routes_preserve_supplied_urls(self):
+        settings = config.CONFIG_DATA.download.n4dlapi
+        with unittest.mock.patch.object(settings, "server", settings.server or "https://upstream.invalid/"):
+            provider = importlib.import_module("npps4.download.n4dlapi")
+        urls = ["https://cdn.example/package.zip?version=1", "http://legacy.example/package.zip"]
+        supplied = [dict(url=url, size=12, checksums={}, packageId=123, version="59.4") for url in urls]
+        for platform in (idoltype.PlatformType.Android, idoltype.PlatformType.iOS):
+            routes = [
+                (provider.get_update_files, ((59, 4),)),
+                (provider.get_batch_files, (5, [])),
+                (provider.get_single_package, (5, 123)),
+                (provider.get_raw_files, (["image.texb"],)),
+            ]
+            for method, args in routes:
+                with (
+                    self.subTest(platform=platform, route=method.__name__),
+                    unittest.mock.patch.object(provider, "_call_api_async", return_value=supplied),
+                ):
+                    result = await method(None, platform, *args)
+                    self.assertEqual([item.url for item in result], urls)

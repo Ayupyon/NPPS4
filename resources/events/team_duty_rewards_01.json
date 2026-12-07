@@ -1,0 +1,1593 @@
+{
+  "reference_event_id": 102,
+  "reference_round": 1,
+  "version": 3,
+  "sources": [
+    "https://xn--hckp3ac2l023wu2ve.com/1st-nakayoshi-match.html",
+    "original event_common.db_: PT rows 3834..3890, point-rank groups 710..716"
+  ],
+  "point_rewards": [
+    {
+      "id": "pt:20",
+      "points": 10,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 5000
+        }
+      ],
+      "original_reward_id": 3834
+    },
+    {
+      "id": "pt:50",
+      "points": 25,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 50
+        }
+      ],
+      "original_reward_id": 3835
+    },
+    {
+      "id": "pt:100",
+      "points": 50,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 5500
+        }
+      ],
+      "original_reward_id": 3836
+    },
+    {
+      "id": "pt:250",
+      "points": 125,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 100
+        }
+      ],
+      "original_reward_id": 3837
+    },
+    {
+      "id": "pt:500",
+      "points": 250,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 1
+        }
+      ],
+      "original_reward_id": 3838
+    },
+    {
+      "id": "pt:750",
+      "points": 375,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 6000
+        }
+      ],
+      "original_reward_id": 3839
+    },
+    {
+      "id": "pt:1000",
+      "points": 500,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 150
+        }
+      ],
+      "original_reward_id": 3840
+    },
+    {
+      "id": "pt:1250",
+      "points": 625,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 6500
+        }
+      ],
+      "original_reward_id": 3841
+    },
+    {
+      "id": "pt:1500",
+      "points": 750,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 200
+        }
+      ],
+      "original_reward_id": 3842
+    },
+    {
+      "id": "pt:2000",
+      "points": 1000,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 7000
+        }
+      ],
+      "original_reward_id": 3843
+    },
+    {
+      "id": "pt:2500",
+      "points": 1250,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 1
+        }
+      ],
+      "original_reward_id": 3844
+    },
+    {
+      "id": "pt:3000",
+      "points": 1500,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 250
+        }
+      ],
+      "original_reward_id": 3845
+    },
+    {
+      "id": "pt:3500",
+      "points": 1750,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 7500
+        }
+      ],
+      "original_reward_id": 3846
+    },
+    {
+      "id": "pt:4000",
+      "points": 2000,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 300
+        }
+      ],
+      "original_reward_id": 3847
+    },
+    {
+      "id": "pt:4500",
+      "points": 2250,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1266,
+          "amount": 1,
+          "image_display_flag": 0
+        }
+      ],
+      "original_reward_id": 3848
+    },
+    {
+      "id": "pt:5000",
+      "points": 2500,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 1
+        }
+      ],
+      "original_reward_id": 3849
+    },
+    {
+      "id": "pt:5750",
+      "points": 2875,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 350
+        }
+      ],
+      "original_reward_id": 3850
+    },
+    {
+      "id": "pt:6500",
+      "points": 3250,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 10000
+        }
+      ],
+      "original_reward_id": 3851
+    },
+    {
+      "id": "pt:7250",
+      "points": 3625,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 400
+        }
+      ],
+      "original_reward_id": 3852
+    },
+    {
+      "id": "pt:8000",
+      "points": 4000,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 12500
+        }
+      ],
+      "original_reward_id": 3853
+    },
+    {
+      "id": "pt:8750",
+      "points": 4375,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 450
+        }
+      ],
+      "original_reward_id": 3854
+    },
+    {
+      "id": "pt:9500",
+      "points": 4750,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 15000
+        }
+      ],
+      "original_reward_id": 3855
+    },
+    {
+      "id": "pt:11000",
+      "points": 5500,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 1
+        }
+      ],
+      "original_reward_id": 3856
+    },
+    {
+      "id": "pt:12500",
+      "points": 6250,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 89,
+          "amount": 1,
+          "image_display_flag": 0
+        }
+      ],
+      "original_reward_id": 3857
+    },
+    {
+      "id": "pt:15000",
+      "points": 7500,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 500
+        }
+      ],
+      "original_reward_id": 3858
+    },
+    {
+      "id": "pt:17500",
+      "points": 8750,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 29,
+          "amount": 1,
+          "image_display_flag": 0
+        }
+      ],
+      "original_reward_id": 3859
+    },
+    {
+      "id": "pt:20000",
+      "points": 10000,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 1
+        }
+      ],
+      "original_reward_id": 3860
+    },
+    {
+      "id": "pt:22500",
+      "points": 11250,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 550
+        }
+      ],
+      "original_reward_id": 3861
+    },
+    {
+      "id": "pt:25000",
+      "points": 12500,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1268,
+          "amount": 1,
+          "image_display_flag": 1
+        }
+      ],
+      "original_reward_id": 3862
+    },
+    {
+      "id": "pt:27500",
+      "points": 13750,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 600
+        }
+      ],
+      "original_reward_id": 3863
+    },
+    {
+      "id": "pt:30000",
+      "points": 15000,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 20000
+        }
+      ],
+      "original_reward_id": 3864
+    },
+    {
+      "id": "pt:32500",
+      "points": 16250,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 2
+        }
+      ],
+      "original_reward_id": 3865
+    },
+    {
+      "id": "pt:35000",
+      "points": 17500,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 700
+        }
+      ],
+      "original_reward_id": 3866
+    },
+    {
+      "id": "pt:37500",
+      "points": 18750,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 25000
+        }
+      ],
+      "original_reward_id": 3867
+    },
+    {
+      "id": "pt:40000",
+      "points": 20000,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 800
+        }
+      ],
+      "original_reward_id": 3868
+    },
+    {
+      "id": "pt:42500",
+      "points": 21250,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 30,
+          "amount": 1,
+          "image_display_flag": 0
+        }
+      ],
+      "original_reward_id": 3869
+    },
+    {
+      "id": "pt:45000",
+      "points": 22500,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 30000
+        }
+      ],
+      "original_reward_id": 3870
+    },
+    {
+      "id": "pt:47500",
+      "points": 23750,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 2
+        }
+      ],
+      "original_reward_id": 3871
+    },
+    {
+      "id": "pt:50000",
+      "points": 25000,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 900
+        }
+      ],
+      "original_reward_id": 3872
+    },
+    {
+      "id": "pt:52500",
+      "points": 26250,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 40000
+        }
+      ],
+      "original_reward_id": 3873
+    },
+    {
+      "id": "pt:55000",
+      "points": 27500,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 1000
+        }
+      ],
+      "original_reward_id": 3874
+    },
+    {
+      "id": "pt:57500",
+      "points": 28750,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 50000
+        }
+      ],
+      "original_reward_id": 3875
+    },
+    {
+      "id": "pt:60000",
+      "points": 30000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1268,
+          "amount": 1,
+          "image_display_flag": 0
+        }
+      ],
+      "original_reward_id": 3876
+    },
+    {
+      "id": "pt:62500",
+      "points": 31250,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 2
+        }
+      ],
+      "original_reward_id": 3877
+    },
+    {
+      "id": "pt:65000",
+      "points": 32500,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 1100
+        }
+      ],
+      "original_reward_id": 3878
+    },
+    {
+      "id": "pt:67500",
+      "points": 33750,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 75000
+        }
+      ],
+      "original_reward_id": 3879
+    },
+    {
+      "id": "pt:70000",
+      "points": 35000,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 1200
+        }
+      ],
+      "original_reward_id": 3880
+    },
+    {
+      "id": "pt:75000",
+      "points": 37500,
+      "items": [
+        {
+          "type": "ITEM",
+          "id": 1,
+          "amount": 1
+        }
+      ],
+      "original_reward_id": 3881
+    },
+    {
+      "id": "pt:80000",
+      "points": 40000,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 2
+        }
+      ],
+      "original_reward_id": 3882
+    },
+    {
+      "id": "pt:90000",
+      "points": 45000,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 1300
+        }
+      ],
+      "original_reward_id": 3883
+    },
+    {
+      "id": "pt:100000",
+      "points": 50000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1268,
+          "amount": 1,
+          "image_display_flag": 0
+        }
+      ],
+      "original_reward_id": 3884
+    },
+    {
+      "id": "pt:110000",
+      "points": 55000,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 3
+        }
+      ],
+      "original_reward_id": 3885
+    },
+    {
+      "id": "pt:120000",
+      "points": 60000,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 1400
+        }
+      ],
+      "original_reward_id": 3886
+    },
+    {
+      "id": "pt:130000",
+      "points": 65000,
+      "items": [
+        {
+          "type": "ITEM",
+          "id": 1,
+          "amount": 1
+        }
+      ],
+      "original_reward_id": 3887
+    },
+    {
+      "id": "pt:140000",
+      "points": 70000,
+      "items": [
+        {
+          "type": "SOCIAL_POINT",
+          "id": 2,
+          "amount": 1500
+        }
+      ],
+      "original_reward_id": 3888
+    },
+    {
+      "id": "pt:150000",
+      "points": 75000,
+      "items": [
+        {
+          "type": "GAME_COIN",
+          "id": 3,
+          "amount": 100000
+        }
+      ],
+      "original_reward_id": 3889
+    },
+    {
+      "id": "pt:160000",
+      "points": 80000,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 4
+        }
+      ],
+      "original_reward_id": 3890
+    }
+  ],
+  "point_rank_rewards": [
+    {
+      "id": "event_point_ranking_id:710",
+      "from": 1,
+      "to": 10000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1267,
+          "amount": 3,
+          "image_display_flag": 1
+        },
+        {
+          "type": "UNIT",
+          "id": 1266,
+          "amount": 1,
+          "image_display_flag": 0
+        },
+        {
+          "type": "ITEM",
+          "id": 1,
+          "amount": 2
+        }
+      ],
+      "original_rank_id": 710
+    },
+    {
+      "id": "event_point_ranking_id:711",
+      "from": 10001,
+      "to": 50000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1267,
+          "amount": 2,
+          "image_display_flag": 0
+        },
+        {
+          "type": "UNIT",
+          "id": 1266,
+          "amount": 1,
+          "image_display_flag": 0
+        },
+        {
+          "type": "ITEM",
+          "id": 1,
+          "amount": 1
+        }
+      ],
+      "original_rank_id": 711
+    },
+    {
+      "id": "event_point_ranking_id:712",
+      "from": 50001,
+      "to": 120000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1267,
+          "amount": 1,
+          "image_display_flag": 0
+        },
+        {
+          "type": "UNIT",
+          "id": 1266,
+          "amount": 1,
+          "image_display_flag": 0
+        },
+        {
+          "type": "ITEM",
+          "id": 1,
+          "amount": 1
+        }
+      ],
+      "original_rank_id": 712
+    },
+    {
+      "id": "event_point_ranking_id:713",
+      "from": 120001,
+      "to": 250000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1266,
+          "amount": 1,
+          "image_display_flag": 0
+        },
+        {
+          "type": "ITEM",
+          "id": 1,
+          "amount": 1
+        },
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 2
+        }
+      ],
+      "original_rank_id": 713
+    },
+    {
+      "id": "event_point_ranking_id:714",
+      "from": 250001,
+      "to": 450000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1266,
+          "amount": 1,
+          "image_display_flag": 0
+        },
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 4
+        }
+      ],
+      "original_rank_id": 714
+    },
+    {
+      "id": "event_point_ranking_id:715",
+      "from": 450001,
+      "to": 700000,
+      "items": [
+        {
+          "type": "UNIT",
+          "id": 1266,
+          "amount": 1,
+          "image_display_flag": 0
+        },
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 2
+        }
+      ],
+      "original_rank_id": 715
+    },
+    {
+      "id": "event_point_ranking_id:716",
+      "from": 700001,
+      "to": 1000000,
+      "items": [
+        {
+          "type": "LOVECA",
+          "id": 4,
+          "amount": 1
+        }
+      ],
+      "original_rank_id": 716
+    }
+  ],
+  "score_rank_rewards": [
+    {
+      "id": "round1:score-rank:1",
+      "from": 1,
+      "to": 10000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 5,
+          "amount": 1
+        },
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 3,
+          "amount": 3
+        },
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:2",
+      "from": 10001,
+      "to": 30000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 3,
+          "amount": 3
+        },
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:3",
+      "from": 30001,
+      "to": 50000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 3,
+          "amount": 2
+        },
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:4",
+      "from": 50001,
+      "to": 75000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 3,
+          "amount": 1
+        },
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:5",
+      "from": 75001,
+      "to": 120000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:6",
+      "from": 120001,
+      "to": 250000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:7",
+      "from": 250001,
+      "to": 450000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:8",
+      "from": 450001,
+      "to": 700000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "round1:score-rank:9",
+      "from": 700001,
+      "to": 1000000,
+      "items": [
+        {
+          "type": "EXCHANGE_POINT",
+          "id": 2,
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "common_goals": [
+    {
+      "id": 1,
+      "goals": [
+        {
+          "id": "goal:1:1",
+          "value": 20000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 1000
+            }
+          ]
+        },
+        {
+          "id": "goal:1:2",
+          "value": 40000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 400
+            }
+          ]
+        },
+        {
+          "id": "goal:1:3",
+          "value": 60000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "goal:1:4",
+          "value": 80000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "goal:1:5",
+          "value": 100000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "goals": [
+        {
+          "id": "goal:2:1",
+          "value": 120000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 4000
+            }
+          ]
+        },
+        {
+          "id": "goal:2:2",
+          "value": 140000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 400
+            }
+          ]
+        },
+        {
+          "id": "goal:2:3",
+          "value": 160000000,
+          "items": [
+            {
+              "type": "EXCHANGE_POINT",
+              "id": 2,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:2:4",
+          "value": 180000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "goal:2:5",
+          "value": 200000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "goals": [
+        {
+          "id": "goal:3:1",
+          "value": 220000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 4000
+            }
+          ]
+        },
+        {
+          "id": "goal:3:2",
+          "value": 240000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 400
+            }
+          ]
+        },
+        {
+          "id": "goal:3:3",
+          "value": 260000000,
+          "items": [
+            {
+              "type": "EXCHANGE_POINT",
+              "id": 2,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:3:4",
+          "value": 280000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:3:5",
+          "value": 300000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "goals": [
+        {
+          "id": "goal:4:1",
+          "value": 320000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 4500
+            }
+          ]
+        },
+        {
+          "id": "goal:4:2",
+          "value": 340000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 400
+            }
+          ]
+        },
+        {
+          "id": "goal:4:3",
+          "value": 360000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "goal:4:4",
+          "value": 380000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:4:5",
+          "value": 400000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "goals": [
+        {
+          "id": "goal:5:1",
+          "value": 420000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 5000
+            }
+          ]
+        },
+        {
+          "id": "goal:5:2",
+          "value": 440000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 500
+            }
+          ]
+        },
+        {
+          "id": "goal:5:3",
+          "value": 460000000,
+          "items": [
+            {
+              "type": "EXCHANGE_POINT",
+              "id": 2,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:5:4",
+          "value": 480000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:5:5",
+          "value": 500000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "goals": [
+        {
+          "id": "goal:6:1",
+          "value": 520000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 5000
+            }
+          ]
+        },
+        {
+          "id": "goal:6:2",
+          "value": 540000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 500
+            }
+          ]
+        },
+        {
+          "id": "goal:6:3",
+          "value": 560000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "goal:6:4",
+          "value": 580000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:6:5",
+          "value": 600000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "goals": [
+        {
+          "id": "goal:7:1",
+          "value": 620000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 5500
+            }
+          ]
+        },
+        {
+          "id": "goal:7:2",
+          "value": 640000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 500
+            }
+          ]
+        },
+        {
+          "id": "goal:7:3",
+          "value": 660000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:7:4",
+          "value": 680000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "goal:7:5",
+          "value": 700000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "goals": [
+        {
+          "id": "goal:8:1",
+          "value": 720000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 6000
+            }
+          ]
+        },
+        {
+          "id": "goal:8:2",
+          "value": 740000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 600
+            }
+          ]
+        },
+        {
+          "id": "goal:8:3",
+          "value": 760000000,
+          "items": [
+            {
+              "type": "EXCHANGE_POINT",
+              "id": 2,
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "goal:8:4",
+          "value": 780000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "goal:8:5",
+          "value": 800000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "goals": [
+        {
+          "id": "goal:9:1",
+          "value": 820000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 8000
+            }
+          ]
+        },
+        {
+          "id": "goal:9:2",
+          "value": 840000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 800
+            }
+          ]
+        },
+        {
+          "id": "goal:9:3",
+          "value": 860000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "goal:9:4",
+          "value": 880000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "id": "goal:9:5",
+          "value": 900000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "goals": [
+        {
+          "id": "goal:10:1",
+          "value": 920000000,
+          "items": [
+            {
+              "type": "GAME_COIN",
+              "id": 3,
+              "amount": 11000
+            }
+          ]
+        },
+        {
+          "id": "goal:10:2",
+          "value": 940000000,
+          "items": [
+            {
+              "type": "SOCIAL_POINT",
+              "id": 2,
+              "amount": 1000
+            }
+          ]
+        },
+        {
+          "id": "goal:10:3",
+          "value": 960000000,
+          "items": [
+            {
+              "type": "EXCHANGE_POINT",
+              "id": 2,
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "goal:10:4",
+          "value": 980000000,
+          "items": [
+            {
+              "type": "UNIT",
+              "id": 8,
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "id": "goal:10:5",
+          "value": 1000000000,
+          "items": [
+            {
+              "type": "LOVECA",
+              "id": 4,
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "common_goal_mode": "cumulative",
+  "common_goal_reference_round": 28
+}

@@ -139,14 +139,6 @@ def _call_api(endpoint: str, request_data: dict[str, Any] | list[Any] | None = N
                 raise e from None
 
 
-def _fixup_links[_T: dltype.BaseInfo](links: list[_T], platform: int):
-    for link in links:
-        if link.url.startswith("https://") and platform == 2:
-            # Android doesn't support HTTPS
-            link.url = "http" + link.url[5:]
-    return links
-
-
 def get_server_version():
     global _public_info
     if _public_info is None:
@@ -182,7 +174,7 @@ async def get_update_files(
     result: list[dict[str, Any]] = await _call_api_async(
         "api/v1/update", {"version": util.sif_version_string(from_client_version), "platform": int(platform)}
     )
-    return _fixup_links(UpdateInfoAdapter.validate_python(result), int(platform))
+    return UpdateInfoAdapter.validate_python(result)
 
 
 async def get_batch_files(
@@ -191,7 +183,7 @@ async def get_batch_files(
     result: list[dict[str, Any]] = await _call_api_async(
         "api/v1/batch", {"package_type": package_type, "platform": int(platform), "exclude": exclude}
     )
-    return _fixup_links(BatchInfoAdapter.validate_python(result), int(platform))
+    return BatchInfoAdapter.validate_python(result)
 
 
 async def get_single_package(
@@ -201,7 +193,7 @@ async def get_single_package(
         result: list[dict[str, Any]] = await _call_api_async(
             "api/v1/download", {"package_type": package_type, "package_id": package_id, "platform": int(platform)}
         )
-        return _fixup_links(BaseInfoAdapter.validate_python(result), int(platform))
+        return BaseInfoAdapter.validate_python(result)
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
             return None
@@ -210,7 +202,7 @@ async def get_single_package(
 
 async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformType, files: list[str]):
     result: list[dict[str, Any]] = await _call_api_async("api/v1/getfile", {"files": files, "platform": int(platform)})
-    return _fixup_links(BaseInfoAdapter.validate_python(result), int(platform))
+    return BaseInfoAdapter.validate_python(result)
 
 
 def initialize():

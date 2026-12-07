@@ -1,0 +1,47 @@
+{
+  "scope": "Actual 0.5.16 Lua with explicit HTTP/file/module boundaries; isolated candidate endpoint and real HTTP static download. Not native-device verification.",
+  "native": {
+    "ios": {
+      "client_sha256": "d8f59c1162e7a0fa14c3cc07e145bd24720309115ab6b17364070c676cff1552",
+      "modules": {
+        "common/download/prepare.lua": "88ec42455621e8e71aa5058cdf1fa210fd2e5da3d65eb512ddf3f946c759df74",
+        "common/event/contents.lua": "a7ae86c0f44d24df7a358d3bb70504416ebd67c33f5fee3a9e45f5a1da053681",
+        "m_team/model/team_event.lua": "f761cedefb744445352fc1eeff5eddb5130ab1b739d3589ab7624ff2a0ad6cce"
+      },
+      "first_login_offers": true,
+      "installed_marker_excluded": true,
+      "background_paths_verified": true,
+      "menu_alias_verified": true
+    },
+    "android": {
+      "client_sha256": "79af64991f2776404710c1b2eb0668c0a508c6d977bb9c28cde3e150f244cf1f",
+      "modules": {
+        "common/download/prepare.lua": "88ec42455621e8e71aa5058cdf1fa210fd2e5da3d65eb512ddf3f946c759df74",
+        "common/event/contents.lua": "a7ae86c0f44d24df7a358d3bb70504416ebd67c33f5fee3a9e45f5a1da053681",
+        "m_team/model/team_event.lua": "f761cedefb744445352fc1eeff5eddb5130ab1b739d3589ab7624ff2a0ad6cce"
+      },
+      "first_login_offers": true,
+      "installed_marker_excluded": true,
+      "background_paths_verified": true,
+      "menu_alias_verified": true
+    }
+  },
+  "server": {
+    "Android": {
+      "http_sha256": "1ab969991c509d8586d7ade52020fcb5ba3054fdbffd1883ccd5ecffbb2fd127",
+      "retry": true,
+      "installed_skipped": true,
+      "other_packages_preserved": true,
+      "hidden_event_skipped": true
+    },
+    "iOS": {
+      "http_sha256": "1ab969991c509d8586d7ade52020fcb5ba3054fdbffd1883ccd5ecffbb2fd127",
+      "retry": true,
+      "installed_skipped": true,
+      "other_packages_preserved": true,
+      "hidden_event_skipped": true
+    }
+  },
+  "configuration_unchanged": true,
+  "verified_at": "2026-12-02T06:34:31.585415+00:00"
+}

@@ -21,5 +21,13 @@ NPPS4 is a Python 3.12+ FastAPI server for the discontinued Love Live! School Id
 
 ## Workflow
 
+- For every event, test both banners after settlement without logging in again. Follow item 2 of docs/client-release-checks.txt, including markerless refreshes, loss of in-memory state and actual downloaded artwork. MF and Score Match have both lost their entries this way. Track each event separately.
+
+- Before generating an event client installer, follow `docs/client-release-checks.txt` and save the applicable per-stage results. The user explicitly requested this on 2026-11-25; distinguish native-device checks from Lua/engine-boundary simulation.
 - Agents may inspect files and write code. Due to sandbox constraints, the human might need to run most project commands manually, especially Black formatting and Alembic migrations. Give the exact commands needed and state which checks were not run; do not claim manual commands passed.
 - The human writes and submits the PR. Do not create a PR or write its description; give the human a concise summary of code changes and any database schema changes instead.
+
+## Current handoff
+
+- Before continuing shared Test development, read `docs/agent-handoff-20261207.md`, `docs/handoff-validation-20261207.txt` and the 35-item `docs/client-backlog-20261207.json`. Do not equate integration with device acceptance.
+- Preserve player data, event receipts, current client build sources and validation evidence. Never copy a private config or database into a commit.

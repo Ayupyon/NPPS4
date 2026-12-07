@@ -12,6 +12,27 @@ class Increment:
     value: int
 
 
+async def update_live_bond(
+    context: idol.BasicSchoolIdolContext, user: main.User, updates: list[tuple[int, bool, int]]
+) -> None:
+    """Apply the same per-position bond updates with one read and one flush."""
+    if not updates:
+        return
+    query = sqlalchemy.select(main.Album).where(
+        main.Album.user_id == user.id, main.Album.unit_id.in_({row[0] for row in updates})
+    )
+    rows = {row.unit_id: row for row in (await context.db.main.scalars(query)).all()}
+    for unit_id, love_max, favorite_increment in updates:
+        row = rows.get(unit_id)
+        if row is None:
+            row = main.Album(user_id=user.id, unit_id=unit_id)
+            context.db.main.add(row)
+            rows[unit_id] = row
+        row.love_max_flag = love_max or row.love_max_flag
+        row.favorite_point += favorite_increment
+    await context.db.main.flush()
+
+
 async def update(
     context: idol.BasicSchoolIdolContext,
     user: main.User,

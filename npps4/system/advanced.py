@@ -5,6 +5,7 @@ import functools
 import pydantic
 import sqlalchemy
 
+from . import accessory
 from . import award
 from . import background
 from . import common
@@ -88,6 +89,7 @@ class PartyInfo(pydantic.BaseModel):
 class LiveDeckUnitAttribute(common.CenterUnitInfo):
     unit_skill_level: int
     position: int
+    accessory: dict | None = pydantic.Field(default=None, exclude_if=lambda value: value is None)
 
 
 class LiveDeckStats(pydantic.BaseModel):
@@ -120,6 +122,8 @@ class LiveDeckInfo(pydantic.BaseModel):
 
 async def add_item(context: idol.BasicSchoolIdolContext, user: main.User, i: common.AnyItem):
     match i.add_type:
+        case const.ADD_TYPE.ACCESSORY:
+            return AddResult(await accessory.receive(context, user, i))
         case const.ADD_TYPE.ITEM:
             match i.item_id:
                 case 2:
@@ -139,7 +143,7 @@ async def add_item(context: idol.BasicSchoolIdolContext, user: main.User, i: com
                 return AddResult(await unit.add_supporter_unit(context, user, i.item_id, i.amount))
             else:
                 unit_cnt = await unit.count_units(context, user, True)
-                if (unit_cnt + i.amount) < user.unit_max:
+                if (unit_cnt + i.amount) <= user.unit_max:
                     assert type(i) is not unit_model.UnitSupportItem
 
                     for _ in range(i.amount):
@@ -329,15 +333,31 @@ class TeamStatCalculator:
         self.cached_unit_leader_skill: dict[int, unit.unit.LeaderSkill] = {}
         self.cached_extra_unit_leader_skill: dict[int, unit.unit.ExtraLeaderSkill | None] = {}
         self.cached_unit_tags: dict[tuple[int, int], bool] = {}
+        self.live_sis: dict[int, list[int]] | None = None
+        self.accessories: dict[int, main.OwnedAccessory] = {}
+
+    async def get_live_sis(self, player_unit: main.Unit) -> list[int]:
+        if self.live_sis is None:
+            return await unit.get_unit_removable_skills(self.context, player_unit)
+        return self.live_sis.get(player_unit.id, [])
 
     async def get_base_team_stats(self, player_units: list[main.Unit]):
         result: list[LiveDeckStats] = []
         unit_full_data_list: list[unit_model.UnitInfoData] = []
 
+        query = sqlalchemy.select(main.OwnedAccessory).where(
+            main.OwnedAccessory.unit_id.in_([card.id for card in player_units])
+        )
+        self.accessories = {row.unit_id: row for row in await self.context.db.main.scalars(query)}
         # Retrieve base stats
         for unit_data in player_units:
             unit_full_data, stats = await unit.get_unit_data_full_info(self.context, unit_data)
-            result.append(LiveDeckStats(smile=stats.smile, cute=stats.pure, cool=stats.cool, hp=stats.hp))
+            base = LiveDeckStats(smile=stats.smile, cute=stats.pure, cool=stats.cool, hp=stats.hp)
+            equipped = self.accessories.get(unit_data.id)
+            if equipped:
+                bonus = await accessory.master(self.context, equipped.accessory_id, equipped.level)
+                base += LiveDeckStats(smile=bonus.smile, cute=bonus.cute, cool=bonus.cool)
+            result.append(base)
             unit_full_data_list.append(unit_full_data)
 
         return result, unit_full_data_list
@@ -380,7 +400,7 @@ class TeamStatCalculator:
         for i, unit_data in enumerate(player_units):
             unit_info = await self.get_unit_info(unit_data.unit_id)
 
-            for sis_id in await unit.get_unit_removable_skills(self.context, unit_data):
+            for sis_id in await self.get_live_sis(unit_data):
                 sis_info = await unit.get_removable_skill_game_info(self.context, sis_id)
 
                 # Ignore certain SIS
@@ -506,7 +526,10 @@ class TeamStatCalculator:
                     unit_skill_exp=unit_data.skill_exp,
                     unit_skill_level=unit_full_data.unit_skill_level,
                     unit_removable_skill_capacity=unit_data.unit_removable_skill_capacity,
-                    removable_skill_ids=await unit.get_unit_removable_skills(self.context, unit_data),
+                    removable_skill_ids=await self.get_live_sis(unit_data),
+                    accessory=(
+                        accessory.status(self.accessories[unit_data.id]) if unit_data.id in self.accessories else None
+                    ),
                     position=i + 1,
                 )
             )
@@ -529,6 +552,13 @@ class TeamStatCalculator:
         # https://web.archive.org/web/20181212085822/http://decaf.kouhi.me/lovelive/index.php?title=Scoring
         # Note that the rest are trial-and-error, but it's assured that this method is exactly same as in calculated
         # score by the client.
+
+        query = sqlalchemy.select(main.UnitRemovableSkill).where(
+            main.UnitRemovableSkill.unit_owning_user_id.in_([row.id for row in player_units])
+        )
+        self.live_sis = {}
+        for equipped in (await self.context.db.main.scalars(query)).all():
+            self.live_sis.setdefault(equipped.unit_owning_user_id, []).append(equipped.unit_removable_skill_id)
 
         base_stat, unit_full_data_list = await self.get_base_team_stats(player_units)
         love_stat = TeamStatCalculator.add_live_deck_stats_list(base_stat, await self.apply_bond_to_stat(player_units))
@@ -593,6 +623,14 @@ async def get_item_name(
         raise TypeError("expected item id")
 
     match add_type:
+        case const.ADD_TYPE.ACCESSORY:
+            row = (
+                await context.db.unit.execute(
+                    sqlalchemy.text("SELECT name,name_en FROM accessory_m WHERE accessory_id=:id"), dict(id=item_id)
+                )
+            ).one_or_none()
+            if row is not None:
+                return context.get_text(row.name, row.name_en)
         case const.ADD_TYPE.NONE:
             return "None"
         case const.ADD_TYPE.ITEM:

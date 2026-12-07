@@ -5,6 +5,12 @@ from .. import idol
 from .. import util
 from ..system import common
 from ..system import marathon
+from ..system import score_match
+from ..system import score_match_ranking
+from ..system import team_duty
+from ..system import team_duty_rewards
+from ..system.medley import catalog as medley_catalog
+from ..system.medley import ranking as medley_ranking
 from ..system import ranking
 from ..system import reward
 from ..system import unit
@@ -209,24 +215,54 @@ async def ranking_player(context: idol.SchoolIdolUserParams, request: RankingPla
 
 @idol.register("ranking", "eventPlayer", batchable=False)
 async def ranking_rank_point(context: idol.SchoolIdolUserParams, request: marathon.RankRequest) -> marathon.Wire:
+    if request.event_id in medley_catalog.PACKAGES:
+        return await medley_ranking.board(context, request, "pt")
+    if team_duty.POLICY and request.event_id == team_duty.POLICY.event_id:
+        return marathon.Wire((await team_duty_rewards.ranking(context, request, "point")).root)
+    if score_match.handles(request.event_id):
+        return marathon.Wire((await score_match_ranking.response(context, request, "point", False)).root)
     return await marathon.rank_point(context, request)
 
 
 @idol.register("ranking", "eventLive", batchable=False)
 async def ranking_rank_score(context: idol.SchoolIdolUserParams, request: marathon.RankRequest) -> marathon.Wire:
+    if request.event_id in medley_catalog.PACKAGES:
+        return await medley_ranking.board(context, request, "score")
+    if team_duty.POLICY and request.event_id == team_duty.POLICY.event_id:
+        return marathon.Wire((await team_duty_rewards.ranking(context, request, "score")).root)
+    if score_match.handles(request.event_id):
+        return marathon.Wire((await score_match_ranking.response(context, request, "rating", False)).root)
     return await marathon.rank_score(context, request)
 
 
 @idol.register("ranking", "eventLiveDetail", batchable=False)
 async def ranking_rank_detail(context: idol.SchoolIdolUserParams, request: marathon.DetailRequest) -> marathon.Wire:
+    if request.event_id in medley_catalog.PACKAGES:
+        return await medley_ranking.detail(context, request)
+    if team_duty.POLICY and request.event_id == team_duty.POLICY.event_id:
+        return marathon.Wire((await team_duty_rewards.detail(context, request)).root)
+    if score_match.handles(request.event_id):
+        return marathon.Wire((await score_match_ranking.detail(context, request)).root)
     return await marathon.rank_detail(context, request)
 
 
 @idol.register("ranking", "eventFriendPlayer", batchable=False)
 async def ranking_rank_friend_point(context: idol.SchoolIdolUserParams, request: marathon.RankRequest) -> marathon.Wire:
+    if request.event_id in medley_catalog.PACKAGES:
+        return await medley_ranking.board(context, request, "pt", True)
+    if team_duty.POLICY and request.event_id == team_duty.POLICY.event_id:
+        return marathon.Wire((await team_duty_rewards.ranking(context, request, "point", True)).root)
+    if score_match.handles(request.event_id):
+        return marathon.Wire((await score_match_ranking.response(context, request, "point", True)).root)
     return await marathon.rank_friend_point(context, request)
 
 
 @idol.register("ranking", "eventFriendLive", batchable=False)
 async def ranking_rank_friend_score(context: idol.SchoolIdolUserParams, request: marathon.RankRequest) -> marathon.Wire:
+    if request.event_id in medley_catalog.PACKAGES:
+        return await medley_ranking.board(context, request, "score", True)
+    if team_duty.POLICY and request.event_id == team_duty.POLICY.event_id:
+        return marathon.Wire((await team_duty_rewards.ranking(context, request, "score", True)).root)
+    if score_match.handles(request.event_id):
+        return marathon.Wire((await score_match_ranking.response(context, request, "rating", True)).root)
     return await marathon.rank_friend_score(context, request)

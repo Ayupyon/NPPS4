@@ -175,10 +175,10 @@ class DailyFriendScoutTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_free_and_paid_button_payloads(self):
         await self.migrate()
-        free, paid = await self.list_buttons()
-        self.assertEqual(free["secret_box_button_type"], const.SECRETBOX_BUTTON_TYPE.FREE_MULTI)
+        single, free = await self.list_buttons()
+        self.assertEqual(free["secret_box_button_type"], const.SECRETBOX_BUTTON_TYPE.NORMAL_MULTI)
         self.assertEqual(free["show_cost"]["cost_type"], const.SECRETBOX_COST_TYPE.FRIEND)
-        self.assertEqual(free["show_cost"]["unit_count"], 11)
+        self.assertEqual(free["show_cost"]["unit_count"], 10)
         self.assertEqual(
             {key: free["cost_list"][0][key] for key in ("id", "payable", "type", "amount", "unit_count")},
             {
@@ -186,16 +186,17 @@ class DailyFriendScoutTest(unittest.IsolatedAsyncioTestCase):
                 "payable": True,
                 "type": const.SECRETBOX_COST_TYPE.FREE_TICKET,
                 "amount": 0,
-                "unit_count": 11,
+                "unit_count": 10,
             },
         )
-        self.assertEqual(paid["secret_box_button_type"], const.SECRETBOX_BUTTON_TYPE.NORMAL_MULTI)
-        self.assertEqual(paid["cost_list"][0]["amount"], 1000)
-        self.assertEqual(paid["cost_list"][0]["type"], const.SECRETBOX_COST_TYPE.FRIEND)
-        self.assertTrue(paid["cost_list"][0]["payable"])
+        self.assertEqual(single["secret_box_button_type"], const.SECRETBOX_BUTTON_TYPE.NORMAL_SINGLE)
+        self.assertEqual(single["cost_list"][0]["amount"], 100)
+        self.assertEqual(single["cost_list"][0]["unit_count"], 1)
+        self.assertEqual(single["cost_list"][0]["type"], const.SECRETBOX_COST_TYPE.FRIEND)
+        self.assertEqual(secretbox.decode_cost_id(single["cost_list"][0]["id"])[1], 1)
 
         free_draw = (await self.draw()).json()["response_data"]
-        self.assertEqual(len(free_draw["secret_box_items"]["unit"]), 11)
+        self.assertEqual(len(free_draw["secret_box_items"]["unit"]), 10)
         self.assertEqual(free_draw["after_user_info"]["social_point"], 1000)
         self.assertEqual(
             [button["secret_box_button_type"] for button in free_draw["button_list"]],
@@ -215,7 +216,7 @@ class DailyFriendScoutTest(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(await database.scalar(sqlalchemy.select(main.DestinyScoutLog)))
 
         self.now = RESET
-        self.assertEqual((await self.list_buttons())[0]["cost_list"], free["cost_list"])
+        self.assertEqual((await self.list_buttons())[1]["cost_list"], free["cost_list"])
 
     async def test_disabled_and_invalid_costs(self):
         await self.migrate()
@@ -253,11 +254,11 @@ class DailyFriendScoutTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sorted(response.json()["status_code"] for response in responses), [200, 600])
         async with self.sessions() as database:
             self.assertEqual(
-                await database.scalar(sqlalchemy.select(sqlalchemy.func.sum(main.UnitSupporter.amount))), 11
+                await database.scalar(sqlalchemy.select(sqlalchemy.func.sum(main.UnitSupporter.amount))), 10
             )
             scout = (await database.scalars(sqlalchemy.select(main.DestinyScoutLog))).one()
             self.assertEqual(
-                (scout.draw_type, scout.draw_count, scout.ssr_count, scout.ur_count), ("free_multi", 11, 11, 0)
+                (scout.draw_type, scout.draw_count, scout.ssr_count, scout.ur_count), ("free_multi", 10, 10, 0)
             )
             uid = (await database.get_one(main.DestinyScoutAccount, self.player_id)).uid
             self.assertEqual(scout.account_uid, uid)

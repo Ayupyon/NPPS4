@@ -34,6 +34,7 @@ import npps4.system.item as item
 import npps4.system.lbonus as lbonus
 import npps4.system.live as live
 import npps4.system.live_model as live_model
+import npps4.system.medley.gateway as medley_gateway
 import npps4.system.museum as museum
 import npps4.system.ranking as ranking
 import npps4.system.reward as reward
@@ -321,6 +322,22 @@ class RewardEggTest(unittest.IsolatedAsyncioTestCase):
                 await database.scalar(sqlalchemy.select(sqlalchemy.func.count()).select_from(main.LoginBonus)), 2
             )
 
+    async def test_medley_returns_the_pending_choice_and_does_not_roll_again(self):
+        await self.migrate()
+        async with session.BasicSchoolIdolContext() as c:
+            gateway = medley_gateway.NPPSGateway(c)
+            with unittest.mock.patch.object(reward_egg, "choose_offer", return_value=1) as roll:
+                first = await gateway.live_effort(self.player_id, 100, 1)
+                second = await gateway.live_effort(self.player_id, 100, 1)
+            self.assertEqual(first["effort_point"][-1]["after"], 151)
+            self.assertEqual(second["effort_point"][-1]["after"], 251)
+            self.assertEqual(
+                first["limited_effort_box"],
+                {"limited_effort_event_id": 1, "live_effort_point_box_spec_id": 1, "capacity": 200000},
+            )
+            self.assertEqual(second["limited_effort_box"], first["limited_effort_box"])
+            roll.assert_awaited_once()
+
     async def test_failed_login_grant_preserves_active_egg_and_no_receipt(self):
         await self.migrate()
         self.policy.eggs[1].rewards[2] = [reward_egg.WeightedReward(type="ITEM", id=1000, amount=5, weight=100)]
@@ -377,7 +394,10 @@ class RewardEggTest(unittest.IsolatedAsyncioTestCase):
         await self.migrate("downgrade")
         await self.migrate()
 
-        self.assertEqual((await self.post("live/reward", old_body)).json()["response_data"], old_wire)
+        self.assertEqual(
+            (await self.post("live/reward", old_body)).json()["response_data"],
+            old_wire | {"sif_live_receipt_replay": True},
+        )
         conflict = await self.post("live/reward", old_body | {"score_smile": 101})
         self.assertEqual(conflict.status_code, 409)
         wrong_song = await self.post("live/reward", self.live_body(command=2, difficulty=7))
@@ -410,7 +430,7 @@ class RewardEggTest(unittest.IsolatedAsyncioTestCase):
             first = await self.post("live/reward", body)
             replay = await self.post("live/reward", body)
         self.assertEqual(first.json()["response_data"], wire.root)
-        self.assertEqual(replay.json()["response_data"], wire.root)
+        self.assertEqual(replay.json()["response_data"], wire.root | {"sif_live_receipt_replay": True})
         operation.assert_awaited_once()
 
     async def test_failed_batch_settlement_rolls_back_before_returning_error(self):

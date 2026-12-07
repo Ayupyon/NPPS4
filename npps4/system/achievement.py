@@ -1634,6 +1634,8 @@ async def _check_impl(
     target_user: main.User,
     update_instance: Any,
     container: AchievementContext,
+    *,
+    daily_only: bool = False,
 ):
     try:
         info = ACHIEVEMENT_CHECKER[type(update_instance)]
@@ -1653,13 +1655,15 @@ async def _check_impl(
         main.Achievement.achievement_type.in_(acceptable_achievement_type),
         main.Achievement.is_accomplished == False,
     )
+    if daily_only:
+        q = q.where(main.Achievement.reset_type == 1)
     result = await context.db.main.execute(q)
     queue = collections.deque(result.scalars())  # for recursive checkers
     queue.extend(c for c in container.new if c.achievement_type in acceptable_achievement_type)
     newly_added: set[int] = set()
 
     for ach in pop_iterator(queue):
-        if ach.is_accomplished:
+        if ach.is_accomplished or (daily_only and ach.reset_type != 1):
             # Likely a duplicate
             continue
 
@@ -1710,15 +1714,15 @@ async def _check_impl(
             newly_added.remove(ach.achievement_id)
 
 
-async def check(context: idol.BasicSchoolIdolContext, target_user: main.User, /, *updates):
+async def check(context: idol.BasicSchoolIdolContext, target_user: main.User, /, *updates, daily_only: bool = False):
     await prepare_daily_achievements(context, target_user)
     container = AchievementContext()
 
     for update_instance in updates:
-        await _check_impl(context, target_user, update_instance, container)
+        await _check_impl(context, target_user, update_instance, container, daily_only=daily_only)
 
     # Anywhere check
-    await _check_impl(context, target_user, AchievementUpdateAnywhere(), container)
+    await _check_impl(context, target_user, AchievementUpdateAnywhere(), container, daily_only=daily_only)
 
     # Type 53 check
     container.fix()
@@ -1730,6 +1734,7 @@ async def check(context: idol.BasicSchoolIdolContext, target_user: main.User, /,
             completed_achievement_id=[a.achievement_id for a in container.accomplished]
         ),
         type_53_container,
+        daily_only=daily_only,
     )
 
     await context.db.main.flush()

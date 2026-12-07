@@ -103,6 +103,18 @@ class RequestCache(common.Base, kw_only=True):
     __table_args__ = (sqlalchemy.UniqueConstraint(user_id, nonce),)
 
 
+class UserStampSettings(common.Base, kw_only=True):
+    user_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(
+        common.IDInteger, sqlalchemy.ForeignKey(User.id, ondelete="CASCADE"), primary_key=True
+    )
+    stamp_type: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True)
+    main_setting_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(default=1)
+    # JSON keys are preset IDs. Each value contains the stamp IDs in display order.
+    presets: sqlalchemy.orm.Mapped[dict[str, list[int]]] = sqlalchemy.orm.mapped_column(
+        sqlalchemy.JSON, default_factory=dict
+    )
+
+
 class Background(common.Base, kw_only=True):
     id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(common.IDInteger, init=False, primary_key=True)
     user_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(
@@ -149,6 +161,44 @@ class Unit(common.Base, kw_only=True):
     display_rank: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column()  # Same as rank
     level_limit_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(default=0)
     unit_removable_skill_capacity: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column()
+
+
+class OwnedAccessory(common.Base, kw_only=True):
+    __tablename__ = "owned_accessory"
+    __table_args__ = {"sqlite_autoincrement": True}
+    id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(common.IDInteger, init=False, primary_key=True)
+    user_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(
+        common.IDInteger, sqlalchemy.ForeignKey(User.id), index=True
+    )
+    accessory_id: sqlalchemy.orm.Mapped[int]
+    max_level: sqlalchemy.orm.Mapped[int]
+    level: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(default=1)
+    exp: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(default=0)
+    rank_up_count: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(default=0)
+    favorite_flag: sqlalchemy.orm.Mapped[bool] = sqlalchemy.orm.mapped_column(default=False)
+    insert_date: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(common.IDInteger, default_factory=util.time)
+    unit_id: sqlalchemy.orm.Mapped[int | None] = sqlalchemy.orm.mapped_column(
+        common.IDInteger, sqlalchemy.ForeignKey(Unit.id, ondelete="SET NULL"), unique=True, default=None
+    )
+
+
+class AccessoryMaterial(common.Base, kw_only=True):
+    __tablename__ = "accessory_material"
+    user_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(
+        common.IDInteger, sqlalchemy.ForeignKey(User.id), primary_key=True
+    )
+    accessory_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True)
+    amount: sqlalchemy.orm.Mapped[int]
+
+
+class AccessoryReceipt(common.Base, kw_only=True):
+    __tablename__ = "accessory_receipt"
+    user_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(
+        common.IDInteger, sqlalchemy.ForeignKey(User.id), primary_key=True
+    )
+    request_key: sqlalchemy.orm.Mapped[str] = sqlalchemy.orm.mapped_column(sqlalchemy.String(96), primary_key=True)
+    request_hash: sqlalchemy.orm.Mapped[str] = sqlalchemy.orm.mapped_column(sqlalchemy.String(64))
+    response: sqlalchemy.orm.Mapped[dict] = sqlalchemy.orm.mapped_column(sqlalchemy.JSON)
 
 
 class UnitDeck(common.Base, kw_only=True):
@@ -409,6 +459,21 @@ class LiveInProgress(common.Base, kw_only=True):
     unit_deck_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column()
     deck_data: sqlalchemy.orm.Mapped[bytes] = sqlalchemy.orm.mapped_column()  # JSON-encoded LiveDeckInfo
     master_challenge_request_key: sqlalchemy.orm.Mapped[str | None] = sqlalchemy.orm.mapped_column(default=None)
+    random_live_token: sqlalchemy.orm.Mapped[str | None] = sqlalchemy.orm.mapped_column(default=None)
+
+
+class DestinyRandomLive(common.Base, kw_only=True):
+    user_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(
+        common.IDInteger, sqlalchemy.ForeignKey(User.id, ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    token: sqlalchemy.orm.Mapped[str]
+    game_day: sqlalchemy.orm.Mapped[int]
+    difficulty: sqlalchemy.orm.Mapped[int]
+    attribute: sqlalchemy.orm.Mapped[int]
+    lp_factor: sqlalchemy.orm.Mapped[int]
+    chart_id: sqlalchemy.orm.Mapped[int]
+    play_response: sqlalchemy.orm.Mapped[str | None] = sqlalchemy.orm.mapped_column(default=None)
+    reward_response: sqlalchemy.orm.Mapped[str | None] = sqlalchemy.orm.mapped_column(default=None)
 
 
 class DestinyMasterChallengeDay(common.Base, kw_only=True):

@@ -2,6 +2,7 @@ import math
 
 import pydantic
 
+from . import accessory as accessory  # Register the unit accessory routes.
 from .. import const
 from .. import idol
 from .. import util
@@ -16,12 +17,6 @@ from ..system import reward
 from ..system import unit
 from ..system import unit_model
 from ..system import user
-
-
-class UnitAccessoryInfoResponse(pydantic.BaseModel):
-    accessory_list: list
-    wearing_info: list
-    especial_create_flag: bool
 
 
 class UnitDeckPositionInfoResponse(pydantic.BaseModel):
@@ -171,13 +166,6 @@ class UnitRemovableSkillSellResponse(pydantic.BaseModel):
     reward_box_flag: bool
 
 
-@idol.register("unit", "accessoryAll")
-async def unit_accessoryall(context: idol.SchoolIdolUserParams) -> UnitAccessoryInfoResponse:
-    # TODO
-    util.stub("unit", "accessoryAll", context.raw_request_data)
-    return UnitAccessoryInfoResponse(accessory_list=[], wearing_info=[], especial_create_flag=False)
-
-
 @idol.register("unit", "deckInfo")
 async def unit_deckinfo(context: idol.SchoolIdolUserParams) -> UnitDeckInfoResponse:
     current_user = await user.get_current(context)
@@ -321,6 +309,7 @@ async def unit_wait(context: idol.SchoolIdolUserParams, request: UnitWaitOrActiv
 
             await unit.detach_from_all_deck(context, current_user, unit_data)
             # Move to waiting room
+            await unit.detach_accessory(context, unit_data.id)
             unit_data.active = False
 
     user_sis_info = await unit.get_removable_skill_info_request(context, current_user)

@@ -106,8 +106,8 @@ async def get_secretbox_button_response(
         context, target_user, button, name, (secretbox.secretbox_id, DAILY_FRIEND_BUTTON)
     )
     # The client groups this free ticket with friendship costs using show_cost
-    buttons[0] = secretbox_model.SecretboxAllButtonWithShowCost(
-        secret_box_button_type=free.secret_box_button_type,
+    buttons[1] = secretbox_model.SecretboxAllButtonWithShowCost(
+        secret_box_button_type=const.SECRETBOX_BUTTON_TYPE.NORMAL_MULTI,
         secret_box_name=free.secret_box_name,
         cost_list=[free.cost_list[0].model_copy(update={"type": const.SECRETBOX_COST_TYPE.FREE_TICKET})],
         show_cost=secretbox_model.SecretboxAllButtonShowCost(
@@ -131,7 +131,7 @@ def validate_daily_friend_pool(pool: data.schema.SecretboxData) -> None:
     expected = (
         (const.SECRETBOX_BUTTON_TYPE.NORMAL_SINGLE, 1, const.SECRETBOX_COST_TYPE.FRIEND, 100),
         (const.SECRETBOX_BUTTON_TYPE.NORMAL_MULTI, 10, const.SECRETBOX_COST_TYPE.FRIEND, 1000),
-        (const.SECRETBOX_BUTTON_TYPE.FREE_MULTI, 11, const.SECRETBOX_COST_TYPE.NON_COST, 0),
+        (const.SECRETBOX_BUTTON_TYPE.FREE_MULTI, 10, const.SECRETBOX_COST_TYPE.NON_COST, 0),
     )
     for button, (button_type, unit_count, cost_type, cost_amount) in zip(pool.buttons, expected):
         if (

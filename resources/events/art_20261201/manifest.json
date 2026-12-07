@@ -1,0 +1,340 @@
+{
+  "package_id": 941383326,
+  "zip_path": "event-art/events-1459189e7b66.zip",
+  "zip_size": 10275353,
+  "zip_sha256": "1ab969991c509d8586d7ade52020fcb5ba3054fdbffd1883ccd5ecffbb2fd127",
+  "revision": "1459189e7b661d4be6fda2a9abee1c5932739b83ac3adcff47eaa723636a3992",
+  "sources": {
+    "coop-banner.png": "0e689de9d41f38bb71d77204891043c80ec5cf2c465a1e1846142045b0cb5a5c",
+    "coop-background.png": "b80677378950b92f3147d389d3e939ef7c3eb7f671b1e160b7ecdb0d56abe458",
+    "mf-banner.png": "3166a539ab032317741ea06ca97da259e844e60e05086c4bc9ff4ad6f8ed0c0f",
+    "mf-background.png": "2c7a9047d12e20d3f91707a429d94813b7ab4420645b2cb967c6de7408c1edb0"
+  },
+  "files": {
+    "assets/image/event/banner/tx_e_cp_07.texb": "42aba62cd0d793bf13b3460f999975e93277331ae4b82184d1e3d558e5bc5677",
+    "assets/image/event/banner/e_cp_07.png.imag": "d08ffdb0440bf7a0c459d12f4a692ad108accfdc369cd9fad98e48c0573dbc07",
+    "en/assets/image/event/banner/tx_e_cp_07.texb": "6203f567ec3e5ab536a5518c0462162923ff96c2ce44706798beee7df107b8a8",
+    "en/assets/image/event/banner/e_cp_07.png.imag": "0e87cc0e6779a8197cb6173e18a01cd65fe420cef94b0583e8b47b5f21e54278",
+    "assets/image/event/origin28/tx_top_01bg.texb": "6e795b5ea0b503277d312d5c8a92c4e8e4067fdc088eb2c42527cc6bf6610c58",
+    "assets/image/event/origin28/top_01bg.png.imag": "2bf3b8253b0bb6c71644e06a511d27334f5648e6f75d9c8e95666371aa83c814",
+    "en/assets/image/event/origin28/tx_top_01bg.texb": "d7bd64583707e29a81355c8abae8a2cd1290042ade94cff3e65dcead3d517739",
+    "en/assets/image/event/origin28/top_01bg.png.imag": "d2bcd43864e2c36a1bd06fa925c0da579f524f19d0924b74016752d2840133bf",
+    "assets/image/event/origin28/tx_top_01navi.texb": "b2f1f28bd9591a333b8ba408d110c623b2059a1d6c50c36fa7674a30541f0303",
+    "assets/image/event/origin28/top_01navi.png.imag": "30e96d0286428436da7e1237f077f3232163e98b9d63a07a2cf2e915fd8a29a8",
+    "en/assets/image/event/origin28/tx_top_01navi.texb": "528985c1c2cd391bd000614a2899e89cb5d2c994e8dbd7f6da2b5d398cdff6b5",
+    "en/assets/image/event/origin28/top_01navi.png.imag": "eadfe11bec4735bc3e205f5423c2c4543521615af37a1a9ceb452d1ab3fb4b92",
+    "assets/image/event/mf_first/tx_banner.texb": "6edb6d5da0bf4b16a7a213cdd9e4ab7fc7dba1d1c8db1cdded57d64f41a38f8e",
+    "assets/image/event/mf_first/banner.png.imag": "9e7ff6dd81f4ebabb1f3d85850a1f5958266acc404add5422ba2d80d98b8df47",
+    "en/assets/image/event/mf_first/tx_banner.texb": "f2dbb4c183994578d1647c8760eda66a4b6fb0ac3a23250617af58e9aa58a8c7",
+    "en/assets/image/event/mf_first/banner.png.imag": "7b4574301a7cd4cb59c18dd728c1710c4d0797499a832b71823addfdf7c3f737",
+    "assets/image/event/mf_first/tx_menu.texb": "622d6009cda9d08fc38d206ec05e0e0e8854f9a3d7a1f84696432065c550a601",
+    "assets/image/event/mf_first/menu.png.imag": "7f1f9185f6cd4120e81759f8d04834c5e3b05d2d78b8b267236fe9dacde402c5",
+    "en/assets/image/event/mf_first/tx_menu.texb": "10c47eed807e11fa94276cbdc35064214240a07e3b74986d8e8a4d9d998cd0f3",
+    "en/assets/image/event/mf_first/menu.png.imag": "37362fc4a10839af361c78d8f276a81c2059b6f77e112ac80f14aeed2a344c91",
+    "assets/image/event/mf_first/tx_background.texb": "6f8f5aff231d32552a3d6a070666d67cef802459a7523075e0ff9b0be859fd2a",
+    "assets/image/event/mf_first/background.png.imag": "64d750858a6109acd2acf1e2133a33247487ca2922d58b4256ad82d6771cf912",
+    "en/assets/image/event/mf_first/tx_background.texb": "adb293b7a080d4beaae7b90736634c773ce3a5868680e6763ca0ee39f7bca645",
+    "en/assets/image/event/mf_first/background.png.imag": "002ed3b52f54eeed5d192689421812902576cfeb88111a2c10cc5e1818529a92",
+    "assets/image/event/mf_first/tx_title.texb": "d6825dc6786a4f318b3d0ae689ad6ae953831d944d208b7a5a44946e28ee38d7",
+    "assets/image/event/mf_first/title.png.imag": "4e29389771a4ae45335f9e2c5083e4113d64d2cf159d75ce094cbf6a163d1c66",
+    "en/assets/image/event/mf_first/tx_title.texb": "d01f1d15f5dcd598c87d48a5d1341228fb9e958210ac7e1e116383f45a176c65",
+    "en/assets/image/event/mf_first/title.png.imag": "9c04fcfc6b8b830d58ceaee54f56767d15b0c71a418d2678a0bba9fa0901f541",
+    "assets/image/event/mf_first/tx_navi.texb": "38c9c62fd9846109b46ae04cd81cc097fe10a47fc0dfde4c09daeea1adf12049",
+    "assets/image/event/mf_first/navi.png.imag": "8ba754dffc98f3a7d5b21dc03c331574862ac2c5f6080c86ed2acecd5a9978dd",
+    "en/assets/image/event/mf_first/tx_navi.texb": "2ac0136aacd30ed6309846da6aeac6e706755058a50636726ef53489515c4c55",
+    "en/assets/image/event/mf_first/navi.png.imag": "a83dab79fc45b9bd7049d6e86ba4a123a75ecc1c2d48d61fd501941ebd97d648",
+    "config/pkg_005_941383326_info.json": "d9ca74a37b0626910fe66ba6271b599b35d994a69a9d4e4765cd07b7f1da20bf"
+  },
+  "mapping": [
+    {
+      "source": "coop-banner.png",
+      "asset": "assets/image/event/banner/e_cp_07.png",
+      "source_size": [
+        428,
+        170
+      ],
+      "texture_size": [
+        512,
+        256
+      ],
+      "logical_size": [
+        428,
+        170
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "5a55b341e9d2b9f1f9ce4859d7e86eff389f4a39c4fa8149e965ec0da68e84e7"
+    },
+    {
+      "source": "coop-banner.png",
+      "asset": "en/assets/image/event/banner/e_cp_07.png",
+      "source_size": [
+        428,
+        170
+      ],
+      "texture_size": [
+        512,
+        256
+      ],
+      "logical_size": [
+        428,
+        170
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "5a55b341e9d2b9f1f9ce4859d7e86eff389f4a39c4fa8149e965ec0da68e84e7"
+    },
+    {
+      "source": "coop-background.png",
+      "asset": "assets/image/event/origin28/top_01bg.png",
+      "source_size": [
+        1380,
+        640
+      ],
+      "texture_size": [
+        2048,
+        1024
+      ],
+      "logical_size": [
+        1386,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "a9faa6e29b8992965976873388191100a698ecdf1213fd812e46da98684ac108"
+    },
+    {
+      "source": "coop-background.png",
+      "asset": "en/assets/image/event/origin28/top_01bg.png",
+      "source_size": [
+        1380,
+        640
+      ],
+      "texture_size": [
+        2048,
+        1024
+      ],
+      "logical_size": [
+        1386,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "a9faa6e29b8992965976873388191100a698ecdf1213fd812e46da98684ac108"
+    },
+    {
+      "source": null,
+      "asset": "assets/image/event/origin28/top_01navi.png",
+      "source_size": [
+        128,
+        128
+      ],
+      "texture_size": [
+        128,
+        128
+      ],
+      "logical_size": [
+        1386,
+        639
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "source": null,
+      "asset": "en/assets/image/event/origin28/top_01navi.png",
+      "source_size": [
+        128,
+        128
+      ],
+      "texture_size": [
+        128,
+        128
+      ],
+      "logical_size": [
+        1386,
+        639
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "source": "mf-banner.png",
+      "asset": "assets/image/event/mf_first/banner.png",
+      "source_size": [
+        428,
+        170
+      ],
+      "texture_size": [
+        512,
+        256
+      ],
+      "logical_size": [
+        428,
+        170
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "f26246698e886076b998253c851e04adcf3287cb263ce8828aec72be34b899a5"
+    },
+    {
+      "source": "mf-banner.png",
+      "asset": "en/assets/image/event/mf_first/banner.png",
+      "source_size": [
+        428,
+        170
+      ],
+      "texture_size": [
+        512,
+        256
+      ],
+      "logical_size": [
+        428,
+        170
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "f26246698e886076b998253c851e04adcf3287cb263ce8828aec72be34b899a5"
+    },
+    {
+      "source": "mf-banner.png",
+      "asset": "assets/image/event/mf_first/menu.png",
+      "source_size": [
+        428,
+        170
+      ],
+      "texture_size": [
+        512,
+        256
+      ],
+      "logical_size": [
+        428,
+        170
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "f26246698e886076b998253c851e04adcf3287cb263ce8828aec72be34b899a5"
+    },
+    {
+      "source": "mf-banner.png",
+      "asset": "en/assets/image/event/mf_first/menu.png",
+      "source_size": [
+        428,
+        170
+      ],
+      "texture_size": [
+        512,
+        256
+      ],
+      "logical_size": [
+        428,
+        170
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "f26246698e886076b998253c851e04adcf3287cb263ce8828aec72be34b899a5"
+    },
+    {
+      "source": "mf-background.png",
+      "asset": "assets/image/event/mf_first/background.png",
+      "source_size": [
+        1380,
+        640
+      ],
+      "texture_size": [
+        2048,
+        1024
+      ],
+      "logical_size": [
+        1386,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "71b6612de9d8b5398ebb22333fc3b126b5aeda110e892619d78eee7dc2dbe534"
+    },
+    {
+      "source": "mf-background.png",
+      "asset": "en/assets/image/event/mf_first/background.png",
+      "source_size": [
+        1380,
+        640
+      ],
+      "texture_size": [
+        2048,
+        1024
+      ],
+      "logical_size": [
+        1386,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "71b6612de9d8b5398ebb22333fc3b126b5aeda110e892619d78eee7dc2dbe534"
+    },
+    {
+      "source": null,
+      "asset": "assets/image/event/mf_first/title.png",
+      "source_size": [
+        128,
+        128
+      ],
+      "texture_size": [
+        128,
+        128
+      ],
+      "logical_size": [
+        960,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "source": null,
+      "asset": "en/assets/image/event/mf_first/title.png",
+      "source_size": [
+        128,
+        128
+      ],
+      "texture_size": [
+        128,
+        128
+      ],
+      "logical_size": [
+        960,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "source": null,
+      "asset": "assets/image/event/mf_first/navi.png",
+      "source_size": [
+        128,
+        128
+      ],
+      "texture_size": [
+        128,
+        128
+      ],
+      "logical_size": [
+        1386,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "source": null,
+      "asset": "en/assets/image/event/mf_first/navi.png",
+      "source_size": [
+        128,
+        128
+      ],
+      "texture_size": [
+        128,
+        128
+      ],
+      "logical_size": [
+        1386,
+        640
+      ],
+      "clickmap_bounds_checked": true,
+      "pixel_roundtrip_sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    }
+  ],
+  "client_baseline": "0.5.16 iOS 598.21 / Android 1309110520",
+  "device_verified": false
+}

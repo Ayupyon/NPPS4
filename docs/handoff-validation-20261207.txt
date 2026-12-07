@@ -1,0 +1,29 @@
+NPPS4 交接验证记录 — 2026-12-07（America/Los_Angeles）
+
+范围：独立文件快照，Python 3.13；未使用生产玩家库，未重启生产服。
+来源基线：GitHub master a381243 + 本地待同步服务端/资源/测试。
+客户端主数据仅复制 data/db/59.4 供隔离验证，不提交 Git；测试玩家由用例在临时库创建。
+
+最终核对（跨模块及复验汇总，不是宣称一次全量命令全通过）：
+46 个测试模块；412 个不同用例，其中408通过、4跳过。
+- 初始按模块运行411项；test_event_downloads新增隐藏历史期负例后为412项。
+- 其他40个模块直接通过（其中原迁移模块不在此组）。
+- test_event_downloads：修正当前历史期已隐藏及横幅排序导致的旧夹具，7项通过。
+- test_login_write_lock：用提交后可见的余额验证锁顺序，避免异步清理结束标志的调度竞态；7项通过。
+- test_postgresql_migration：修复工具遗漏协力/MF独立元数据；14项，10通过、4跳过。
+- SM共8模块69项：当前脱敏配置+离线后端下58项通过；历史12歌TECHNICAL夹具固定基线、修正抽样现在接收谱面ID后，余下11项复验通过。
+- config.sample.toml不选择当前SM实例，旧运行中的资产绑定/计分缺失因此不作为当前配置测试结果。
+- 数据库：独立SQLite新库 alembic upgrade head 成功，head=ace019120301；没有对生产库运行迁移。
+- 隔离启动：当前玩法配置、离线客户端主数据、MF目录变量，127.0.0.1动态端口的server_info.json返回HTTP200且为JSON对象；进程已关闭。
+- 配置：gameplay/game/iex逐字段与本地一致；协议参数等于仓库公开默认值。替换私密secret、数据库连接和私钥路径。
+- 45份活动JSON可解析；329份Python文件语法解析通过。
+- Black：本次涉及Python文件按120列核对；格式调整验证AST不变。迁移工具及测试夹具修改另行复验。
+- 私密值检查：共享文件未命中本地secret/password/shared_key；凭据型URI只有历史脚本文档的user:password@localhost示例。
+
+复验日志（维护者本地 work/github-handoff-20261207，不上传原始请求日志）：
+isolated-tests/、isolated-test-results.json、event-downloads-followup.log、login-lock-followup.log、migration-tests-followup.log、score-match-current-config.log、score-match-play-followup.log、migration.log、smoke-result.json。
+早期unittest.log/unittest-configured.log缺配置/主数据，unittest-data.log使用旧测试夹具；保留作排查记录，不作为最终通过证据。
+
+未验证：真实PostgreSQL迁移/写入、外部下载服务完整可用性、手机安装及覆盖更新、真实多人网络、0.5.20待办全部手机验收。
+测试数量按不同用例汇总，不能累加重复运行。
+现有35项客户端台账、CLIENT-034/035和跨活动横幅仍按交接文档追踪，本次没有把这些标记为已解决。

@@ -1,0 +1,2136 @@
+{
+  "enabled": true,
+  "client_version": "0.5.0",
+  "name": "友情大合战",
+  "free_play": false,
+  "public_wait_seconds": 40,
+  "dynamic_bots": true,
+  "lp_costs": {
+    "1": 5,
+    "2": 10,
+    "3": 15,
+    "4": 25,
+    "6": 25
+  },
+  "rewards_enabled": true,
+  "presentation": {
+    "reference_event_id": 231,
+    "reference_round": 28,
+    "asset_bgm_id": 201,
+    "minimum_asset_revision": 2,
+    "legacy_asset_bgm_id": 1
+  },
+  "policy": {
+    "instance": "team-duty-v050-test-r1",
+    "event_id": 102,
+    "start": 1796421600,
+    "end": 1796594400,
+    "public_wait": 60,
+    "private_wait": 300,
+    "countdown": 5,
+    "result_grace": 90,
+    "finish_grace": 420,
+    "songs": [
+      {
+        "live_difficulty_id": 690399,
+        "live_setting_id": 399,
+        "difficulty": 1,
+        "notes": 121,
+        "duration": 119,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 169400,
+        "perfect_target": 315,
+        "score_thresholds": [
+          12100,
+          30250,
+          36300,
+          42350
+        ],
+        "combo_thresholds": [
+          37,
+          61,
+          85,
+          121
+        ]
+      },
+      {
+        "live_difficulty_id": 690400,
+        "live_setting_id": 400,
+        "difficulty": 2,
+        "notes": 222,
+        "duration": 119,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 410256,
+        "perfect_target": 578,
+        "score_thresholds": [
+          29304,
+          73260,
+          87912,
+          102564
+        ],
+        "combo_thresholds": [
+          67,
+          111,
+          156,
+          222
+        ]
+      },
+      {
+        "live_difficulty_id": 690401,
+        "live_setting_id": 401,
+        "difficulty": 3,
+        "notes": 451,
+        "duration": 119,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 1073380,
+        "perfect_target": 1173,
+        "score_thresholds": [
+          76670,
+          191675,
+          230010,
+          268345
+        ],
+        "combo_thresholds": [
+          136,
+          226,
+          316,
+          451
+        ]
+      },
+      {
+        "live_difficulty_id": 690551,
+        "live_setting_id": 551,
+        "difficulty": 4,
+        "notes": 592,
+        "duration": 119,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1749952,
+        "perfect_target": 1540,
+        "score_thresholds": [
+          124912,
+          312576,
+          374736,
+          437488
+        ],
+        "combo_thresholds": [
+          178,
+          296,
+          415,
+          592
+        ]
+      },
+      {
+        "live_difficulty_id": 690970,
+        "live_setting_id": 970,
+        "difficulty": 6,
+        "notes": 952,
+        "duration": 119,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2428356,
+        "perfect_target": 2476,
+        "score_thresholds": [
+          173337,
+          433752,
+          520010,
+          607089
+        ],
+        "combo_thresholds": [
+          286,
+          476,
+          667,
+          952
+        ]
+      },
+      {
+        "live_difficulty_id": 690251,
+        "live_setting_id": 251,
+        "difficulty": 1,
+        "notes": 112,
+        "duration": 114,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 156800,
+        "perfect_target": 292,
+        "score_thresholds": [
+          11200,
+          28000,
+          33600,
+          39200
+        ],
+        "combo_thresholds": [
+          34,
+          56,
+          79,
+          112
+        ]
+      },
+      {
+        "live_difficulty_id": 690252,
+        "live_setting_id": 252,
+        "difficulty": 2,
+        "notes": 221,
+        "duration": 116,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 408408,
+        "perfect_target": 575,
+        "score_thresholds": [
+          29172,
+          72930,
+          87516,
+          102102
+        ],
+        "combo_thresholds": [
+          67,
+          111,
+          155,
+          221
+        ]
+      },
+      {
+        "live_difficulty_id": 690253,
+        "live_setting_id": 253,
+        "difficulty": 3,
+        "notes": 345,
+        "duration": 116,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 821100,
+        "perfect_target": 897,
+        "score_thresholds": [
+          58650,
+          146625,
+          175950,
+          205275
+        ],
+        "combo_thresholds": [
+          104,
+          173,
+          242,
+          345
+        ]
+      },
+      {
+        "live_difficulty_id": 690306,
+        "live_setting_id": 306,
+        "difficulty": 4,
+        "notes": 555,
+        "duration": 116,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1640580,
+        "perfect_target": 1443,
+        "score_thresholds": [
+          117105,
+          293040,
+          351315,
+          410145
+        ],
+        "combo_thresholds": [
+          167,
+          278,
+          389,
+          555
+        ]
+      },
+      {
+        "live_difficulty_id": 690794,
+        "live_setting_id": 794,
+        "difficulty": 6,
+        "notes": 924,
+        "duration": 116,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2382536,
+        "perfect_target": 2403,
+        "score_thresholds": [
+          170066,
+          425568,
+          510198,
+          595634
+        ],
+        "combo_thresholds": [
+          278,
+          462,
+          647,
+          924
+        ]
+      },
+      {
+        "live_difficulty_id": 690031,
+        "live_setting_id": 31,
+        "difficulty": 1,
+        "notes": 111,
+        "duration": 108,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 111000,
+        "perfect_target": 289,
+        "score_thresholds": [
+          11100,
+          16650,
+          22200,
+          27750
+        ],
+        "combo_thresholds": [
+          34,
+          56,
+          78,
+          111
+        ]
+      },
+      {
+        "live_difficulty_id": 690032,
+        "live_setting_id": 32,
+        "difficulty": 2,
+        "notes": 163,
+        "duration": 108,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 258192,
+        "perfect_target": 424,
+        "score_thresholds": [
+          21516,
+          43032,
+          53790,
+          64548
+        ],
+        "combo_thresholds": [
+          49,
+          82,
+          115,
+          163
+        ]
+      },
+      {
+        "live_difficulty_id": 690033,
+        "live_setting_id": 33,
+        "difficulty": 3,
+        "notes": 283,
+        "duration": 108,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 673540,
+        "perfect_target": 736,
+        "score_thresholds": [
+          48110,
+          120275,
+          144330,
+          168385
+        ],
+        "combo_thresholds": [
+          85,
+          142,
+          199,
+          283
+        ]
+      },
+      {
+        "live_difficulty_id": 690156,
+        "live_setting_id": 156,
+        "difficulty": 4,
+        "notes": 498,
+        "duration": 108,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1366512,
+        "perfect_target": 1295,
+        "score_thresholds": [
+          105078,
+          289338,
+          315234,
+          341628
+        ],
+        "combo_thresholds": [
+          150,
+          249,
+          349,
+          498
+        ]
+      },
+      {
+        "live_difficulty_id": 690673,
+        "live_setting_id": 673,
+        "difficulty": 6,
+        "notes": 691,
+        "duration": 108,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2042596,
+        "perfect_target": 1797,
+        "score_thresholds": [
+          145801,
+          364848,
+          437403,
+          510649
+        ],
+        "combo_thresholds": [
+          208,
+          346,
+          484,
+          691
+        ]
+      },
+      {
+        "live_difficulty_id": 690651,
+        "live_setting_id": 651,
+        "difficulty": 1,
+        "notes": 106,
+        "duration": 103,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 148400,
+        "perfect_target": 276,
+        "score_thresholds": [
+          10600,
+          26500,
+          31800,
+          37100
+        ],
+        "combo_thresholds": [
+          32,
+          53,
+          75,
+          106
+        ]
+      },
+      {
+        "live_difficulty_id": 690652,
+        "live_setting_id": 652,
+        "difficulty": 2,
+        "notes": 207,
+        "duration": 103,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 382536,
+        "perfect_target": 539,
+        "score_thresholds": [
+          27324,
+          68310,
+          81972,
+          95634
+        ],
+        "combo_thresholds": [
+          63,
+          104,
+          145,
+          207
+        ]
+      },
+      {
+        "live_difficulty_id": 690653,
+        "live_setting_id": 653,
+        "difficulty": 3,
+        "notes": 346,
+        "duration": 103,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 823480,
+        "perfect_target": 900,
+        "score_thresholds": [
+          58820,
+          147050,
+          176460,
+          205870
+        ],
+        "combo_thresholds": [
+          104,
+          173,
+          243,
+          346
+        ]
+      },
+      {
+        "live_difficulty_id": 690654,
+        "live_setting_id": 654,
+        "difficulty": 4,
+        "notes": 480,
+        "duration": 103,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1418880,
+        "perfect_target": 1248,
+        "score_thresholds": [
+          101280,
+          253440,
+          303840,
+          354720
+        ],
+        "combo_thresholds": [
+          144,
+          240,
+          336,
+          480
+        ]
+      },
+      {
+        "live_difficulty_id": 690945,
+        "live_setting_id": 945,
+        "difficulty": 6,
+        "notes": 671,
+        "duration": 103,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 1983476,
+        "perfect_target": 1745,
+        "score_thresholds": [
+          141581,
+          354288,
+          424743,
+          495869
+        ],
+        "combo_thresholds": [
+          202,
+          336,
+          470,
+          671
+        ]
+      },
+      {
+        "live_difficulty_id": 690069,
+        "live_setting_id": 69,
+        "difficulty": 1,
+        "notes": 112,
+        "duration": 117,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 116480,
+        "perfect_target": 292,
+        "score_thresholds": [
+          11648,
+          17472,
+          23296,
+          29120
+        ],
+        "combo_thresholds": [
+          34,
+          56,
+          79,
+          112
+        ]
+      },
+      {
+        "live_difficulty_id": 690070,
+        "live_setting_id": 70,
+        "difficulty": 2,
+        "notes": 176,
+        "duration": 117,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 295680,
+        "perfect_target": 458,
+        "score_thresholds": [
+          24640,
+          49280,
+          61600,
+          73920
+        ],
+        "combo_thresholds": [
+          53,
+          88,
+          124,
+          176
+        ]
+      },
+      {
+        "live_difficulty_id": 690071,
+        "live_setting_id": 71,
+        "difficulty": 3,
+        "notes": 279,
+        "duration": 117,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 706988,
+        "perfect_target": 726,
+        "score_thresholds": [
+          50499,
+          126248,
+          151497,
+          176747
+        ],
+        "combo_thresholds": [
+          84,
+          140,
+          196,
+          279
+        ]
+      },
+      {
+        "live_difficulty_id": 690103,
+        "live_setting_id": 103,
+        "difficulty": 4,
+        "notes": 474,
+        "duration": 117,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1337156,
+        "perfect_target": 1233,
+        "score_thresholds": [
+          102858,
+          282860,
+          308574,
+          334289
+        ],
+        "combo_thresholds": [
+          143,
+          237,
+          332,
+          474
+        ]
+      },
+      {
+        "live_difficulty_id": 690629,
+        "live_setting_id": 629,
+        "difficulty": 6,
+        "notes": 690,
+        "duration": 117,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2039640,
+        "perfect_target": 1794,
+        "score_thresholds": [
+          145590,
+          364320,
+          436770,
+          509910
+        ],
+        "combo_thresholds": [
+          207,
+          345,
+          483,
+          690
+        ]
+      },
+      {
+        "live_difficulty_id": 690028,
+        "live_setting_id": 28,
+        "difficulty": 1,
+        "notes": 113,
+        "duration": 113,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 111872,
+        "perfect_target": 294,
+        "score_thresholds": [
+          11187,
+          16781,
+          22374,
+          27968
+        ],
+        "combo_thresholds": [
+          34,
+          57,
+          79,
+          113
+        ]
+      },
+      {
+        "live_difficulty_id": 690029,
+        "live_setting_id": 29,
+        "difficulty": 2,
+        "notes": 183,
+        "duration": 113,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 285480,
+        "perfect_target": 476,
+        "score_thresholds": [
+          23790,
+          47580,
+          59475,
+          71370
+        ],
+        "combo_thresholds": [
+          55,
+          92,
+          128,
+          183
+        ]
+      },
+      {
+        "live_difficulty_id": 690030,
+        "live_setting_id": 30,
+        "difficulty": 3,
+        "notes": 255,
+        "duration": 113,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 596192,
+        "perfect_target": 663,
+        "score_thresholds": [
+          42585,
+          106463,
+          127755,
+          149048
+        ],
+        "combo_thresholds": [
+          77,
+          128,
+          179,
+          255
+        ]
+      },
+      {
+        "live_difficulty_id": 690096,
+        "live_setting_id": 96,
+        "difficulty": 4,
+        "notes": 457,
+        "duration": 114,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1235728,
+        "perfect_target": 1189,
+        "score_thresholds": [
+          95056,
+          261404,
+          285168,
+          308932
+        ],
+        "combo_thresholds": [
+          138,
+          229,
+          320,
+          457
+        ]
+      },
+      {
+        "live_difficulty_id": 690608,
+        "live_setting_id": 608,
+        "difficulty": 6,
+        "notes": 658,
+        "duration": 114,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 1945048,
+        "perfect_target": 1711,
+        "score_thresholds": [
+          138838,
+          347424,
+          416514,
+          486262
+        ],
+        "combo_thresholds": [
+          198,
+          329,
+          461,
+          658
+        ]
+      },
+      {
+        "live_difficulty_id": 690375,
+        "live_setting_id": 375,
+        "difficulty": 1,
+        "notes": 120,
+        "duration": 118,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 168000,
+        "perfect_target": 312,
+        "score_thresholds": [
+          12000,
+          30000,
+          36000,
+          42000
+        ],
+        "combo_thresholds": [
+          36,
+          60,
+          84,
+          120
+        ]
+      },
+      {
+        "live_difficulty_id": 690376,
+        "live_setting_id": 376,
+        "difficulty": 2,
+        "notes": 220,
+        "duration": 118,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 406560,
+        "perfect_target": 572,
+        "score_thresholds": [
+          29040,
+          72600,
+          87120,
+          101640
+        ],
+        "combo_thresholds": [
+          66,
+          110,
+          154,
+          220
+        ]
+      },
+      {
+        "live_difficulty_id": 690377,
+        "live_setting_id": 377,
+        "difficulty": 3,
+        "notes": 386,
+        "duration": 118,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 918680,
+        "perfect_target": 1004,
+        "score_thresholds": [
+          65620,
+          164050,
+          196860,
+          229670
+        ],
+        "combo_thresholds": [
+          116,
+          193,
+          271,
+          386
+        ]
+      },
+      {
+        "live_difficulty_id": 690378,
+        "live_setting_id": 378,
+        "difficulty": 4,
+        "notes": 596,
+        "duration": 118,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1761776,
+        "perfect_target": 1550,
+        "score_thresholds": [
+          125756,
+          314688,
+          377268,
+          440444
+        ],
+        "combo_thresholds": [
+          179,
+          298,
+          418,
+          596
+        ]
+      },
+      {
+        "live_difficulty_id": 690874,
+        "live_setting_id": 874,
+        "difficulty": 6,
+        "notes": 841,
+        "duration": 118,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2175616,
+        "perfect_target": 2187,
+        "score_thresholds": [
+          155296,
+          388608,
+          465888,
+          543904
+        ],
+        "combo_thresholds": [
+          253,
+          421,
+          589,
+          841
+        ]
+      },
+      {
+        "live_difficulty_id": 690358,
+        "live_setting_id": 358,
+        "difficulty": 1,
+        "notes": 119,
+        "duration": 108,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 166600,
+        "perfect_target": 310,
+        "score_thresholds": [
+          11900,
+          29750,
+          35700,
+          41650
+        ],
+        "combo_thresholds": [
+          36,
+          60,
+          84,
+          119
+        ]
+      },
+      {
+        "live_difficulty_id": 690359,
+        "live_setting_id": 359,
+        "difficulty": 2,
+        "notes": 221,
+        "duration": 108,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 408408,
+        "perfect_target": 575,
+        "score_thresholds": [
+          29172,
+          72930,
+          87516,
+          102102
+        ],
+        "combo_thresholds": [
+          67,
+          111,
+          155,
+          221
+        ]
+      },
+      {
+        "live_difficulty_id": 690360,
+        "live_setting_id": 360,
+        "difficulty": 3,
+        "notes": 390,
+        "duration": 113,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 928200,
+        "perfect_target": 1014,
+        "score_thresholds": [
+          66300,
+          165750,
+          198900,
+          232050
+        ],
+        "combo_thresholds": [
+          117,
+          195,
+          273,
+          390
+        ]
+      },
+      {
+        "live_difficulty_id": 690411,
+        "live_setting_id": 411,
+        "difficulty": 4,
+        "notes": 566,
+        "duration": 113,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1673096,
+        "perfect_target": 1472,
+        "score_thresholds": [
+          119426,
+          298848,
+          358278,
+          418274
+        ],
+        "combo_thresholds": [
+          170,
+          283,
+          397,
+          566
+        ]
+      },
+      {
+        "live_difficulty_id": 690860,
+        "live_setting_id": 860,
+        "difficulty": 6,
+        "notes": 853,
+        "duration": 115,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2165272,
+        "perfect_target": 2218,
+        "score_thresholds": [
+          154558,
+          386760,
+          463673,
+          541318
+        ],
+        "combo_thresholds": [
+          256,
+          427,
+          598,
+          853
+        ]
+      },
+      {
+        "live_difficulty_id": 690325,
+        "live_setting_id": 325,
+        "difficulty": 1,
+        "notes": 101,
+        "duration": 98,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 141400,
+        "perfect_target": 263,
+        "score_thresholds": [
+          10100,
+          25250,
+          30300,
+          35350
+        ],
+        "combo_thresholds": [
+          31,
+          51,
+          71,
+          101
+        ]
+      },
+      {
+        "live_difficulty_id": 690326,
+        "live_setting_id": 326,
+        "difficulty": 2,
+        "notes": 190,
+        "duration": 109,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 351120,
+        "perfect_target": 494,
+        "score_thresholds": [
+          25080,
+          62700,
+          75240,
+          87780
+        ],
+        "combo_thresholds": [
+          57,
+          95,
+          133,
+          190
+        ]
+      },
+      {
+        "live_difficulty_id": 690327,
+        "live_setting_id": 327,
+        "difficulty": 3,
+        "notes": 328,
+        "duration": 111,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 783020,
+        "perfect_target": 853,
+        "score_thresholds": [
+          55930,
+          139825,
+          167790,
+          195755
+        ],
+        "combo_thresholds": [
+          99,
+          164,
+          230,
+          328
+        ]
+      },
+      {
+        "live_difficulty_id": 690374,
+        "live_setting_id": 374,
+        "difficulty": 4,
+        "notes": 544,
+        "duration": 111,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1608064,
+        "perfect_target": 1415,
+        "score_thresholds": [
+          114784,
+          287232,
+          344352,
+          402016
+        ],
+        "combo_thresholds": [
+          164,
+          272,
+          381,
+          544
+        ]
+      },
+      {
+        "live_difficulty_id": 690811,
+        "live_setting_id": 811,
+        "difficulty": 6,
+        "notes": 675,
+        "duration": 111,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 1995300,
+        "perfect_target": 1755,
+        "score_thresholds": [
+          142425,
+          356400,
+          427275,
+          498825
+        ],
+        "combo_thresholds": [
+          203,
+          338,
+          473,
+          675
+        ]
+      },
+      {
+        "live_difficulty_id": 690034,
+        "live_setting_id": 34,
+        "difficulty": 1,
+        "notes": 119,
+        "duration": 112,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 111860,
+        "perfect_target": 310,
+        "score_thresholds": [
+          11186,
+          16779,
+          22372,
+          27965
+        ],
+        "combo_thresholds": [
+          36,
+          60,
+          84,
+          119
+        ]
+      },
+      {
+        "live_difficulty_id": 690035,
+        "live_setting_id": 35,
+        "difficulty": 2,
+        "notes": 174,
+        "duration": 112,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 240120,
+        "perfect_target": 453,
+        "score_thresholds": [
+          20880,
+          40020,
+          50112,
+          60030
+        ],
+        "combo_thresholds": [
+          53,
+          87,
+          122,
+          174
+        ]
+      },
+      {
+        "live_difficulty_id": 690036,
+        "live_setting_id": 36,
+        "difficulty": 3,
+        "notes": 265,
+        "duration": 112,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 538480,
+        "perfect_target": 689,
+        "score_thresholds": [
+          40280,
+          96195,
+          115275,
+          134620
+        ],
+        "combo_thresholds": [
+          80,
+          133,
+          186,
+          265
+        ]
+      },
+      {
+        "live_difficulty_id": 690132,
+        "live_setting_id": 132,
+        "difficulty": 4,
+        "notes": 471,
+        "duration": 112,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1291956,
+        "perfect_target": 1225,
+        "score_thresholds": [
+          99381,
+          273298,
+          298143,
+          322989
+        ],
+        "combo_thresholds": [
+          141,
+          236,
+          330,
+          471
+        ]
+      },
+      {
+        "live_difficulty_id": 690670,
+        "live_setting_id": 670,
+        "difficulty": 6,
+        "notes": 750,
+        "duration": 112,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2217000,
+        "perfect_target": 1950,
+        "score_thresholds": [
+          158250,
+          396000,
+          474750,
+          554250
+        ],
+        "combo_thresholds": [
+          225,
+          375,
+          525,
+          750
+        ]
+      },
+      {
+        "live_difficulty_id": 690125,
+        "live_setting_id": 125,
+        "difficulty": 1,
+        "notes": 129,
+        "duration": 101,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 129000,
+        "perfect_target": 336,
+        "score_thresholds": [
+          12900,
+          19350,
+          25800,
+          32250
+        ],
+        "combo_thresholds": [
+          39,
+          65,
+          90,
+          129
+        ]
+      },
+      {
+        "live_difficulty_id": 690126,
+        "live_setting_id": 126,
+        "difficulty": 2,
+        "notes": 212,
+        "duration": 101,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 335808,
+        "perfect_target": 552,
+        "score_thresholds": [
+          27984,
+          55968,
+          69960,
+          83952
+        ],
+        "combo_thresholds": [
+          64,
+          106,
+          148,
+          212
+        ]
+      },
+      {
+        "live_difficulty_id": 690127,
+        "live_setting_id": 127,
+        "difficulty": 3,
+        "notes": 316,
+        "duration": 101,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 752080,
+        "perfect_target": 822,
+        "score_thresholds": [
+          53720,
+          134300,
+          161160,
+          188020
+        ],
+        "combo_thresholds": [
+          95,
+          158,
+          221,
+          316
+        ]
+      },
+      {
+        "live_difficulty_id": 690128,
+        "live_setting_id": 128,
+        "difficulty": 4,
+        "notes": 469,
+        "duration": 104,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1286468,
+        "perfect_target": 1220,
+        "score_thresholds": [
+          98959,
+          272138,
+          296877,
+          321617
+        ],
+        "combo_thresholds": [
+          141,
+          235,
+          328,
+          469
+        ]
+      },
+      {
+        "live_difficulty_id": 690748,
+        "live_setting_id": 748,
+        "difficulty": 6,
+        "notes": 808,
+        "duration": 104,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2112064,
+        "perfect_target": 2101,
+        "score_thresholds": [
+          150760,
+          377256,
+          452279,
+          528016
+        ],
+        "combo_thresholds": [
+          243,
+          404,
+          566,
+          808
+        ]
+      },
+      {
+        "live_difficulty_id": 690780,
+        "live_setting_id": 780,
+        "difficulty": 1,
+        "notes": 73,
+        "duration": 112,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 102200,
+        "perfect_target": 190,
+        "score_thresholds": [
+          7300,
+          18250,
+          21900,
+          25550
+        ],
+        "combo_thresholds": [
+          22,
+          37,
+          52,
+          73
+        ]
+      },
+      {
+        "live_difficulty_id": 690781,
+        "live_setting_id": 781,
+        "difficulty": 2,
+        "notes": 130,
+        "duration": 112,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 240240,
+        "perfect_target": 338,
+        "score_thresholds": [
+          17160,
+          42900,
+          51480,
+          60060
+        ],
+        "combo_thresholds": [
+          39,
+          65,
+          91,
+          130
+        ]
+      },
+      {
+        "live_difficulty_id": 690782,
+        "live_setting_id": 782,
+        "difficulty": 3,
+        "notes": 239,
+        "duration": 112,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 568820,
+        "perfect_target": 622,
+        "score_thresholds": [
+          40630,
+          101575,
+          121890,
+          142205
+        ],
+        "combo_thresholds": [
+          72,
+          120,
+          168,
+          239
+        ]
+      },
+      {
+        "live_difficulty_id": 690783,
+        "live_setting_id": 783,
+        "difficulty": 4,
+        "notes": 307,
+        "duration": 115,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 907492,
+        "perfect_target": 799,
+        "score_thresholds": [
+          64777,
+          162096,
+          194331,
+          226873
+        ],
+        "combo_thresholds": [
+          93,
+          154,
+          215,
+          307
+        ]
+      },
+      {
+        "live_difficulty_id": 690982,
+        "live_setting_id": 982,
+        "difficulty": 6,
+        "notes": 505,
+        "duration": 115,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 1364196,
+        "perfect_target": 1313,
+        "score_thresholds": [
+          97377,
+          243672,
+          292130,
+          341049
+        ],
+        "combo_thresholds": [
+          152,
+          253,
+          354,
+          505
+        ]
+      },
+      {
+        "live_difficulty_id": 690439,
+        "live_setting_id": 439,
+        "difficulty": 1,
+        "notes": 125,
+        "duration": 116,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 175000,
+        "perfect_target": 325,
+        "score_thresholds": [
+          12500,
+          31250,
+          37500,
+          43750
+        ],
+        "combo_thresholds": [
+          38,
+          63,
+          88,
+          125
+        ]
+      },
+      {
+        "live_difficulty_id": 690440,
+        "live_setting_id": 440,
+        "difficulty": 2,
+        "notes": 249,
+        "duration": 118,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 460152,
+        "perfect_target": 648,
+        "score_thresholds": [
+          32868,
+          82170,
+          98604,
+          115038
+        ],
+        "combo_thresholds": [
+          75,
+          125,
+          175,
+          249
+        ]
+      },
+      {
+        "live_difficulty_id": 690441,
+        "live_setting_id": 441,
+        "difficulty": 3,
+        "notes": 400,
+        "duration": 120,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 952000,
+        "perfect_target": 1040,
+        "score_thresholds": [
+          68000,
+          170000,
+          204000,
+          238000
+        ],
+        "combo_thresholds": [
+          120,
+          200,
+          280,
+          400
+        ]
+      },
+      {
+        "live_difficulty_id": 690512,
+        "live_setting_id": 512,
+        "difficulty": 4,
+        "notes": 599,
+        "duration": 120,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1770644,
+        "perfect_target": 1558,
+        "score_thresholds": [
+          126389,
+          316272,
+          379167,
+          442661
+        ],
+        "combo_thresholds": [
+          180,
+          300,
+          420,
+          599
+        ]
+      },
+      {
+        "live_difficulty_id": 690896,
+        "live_setting_id": 896,
+        "difficulty": 6,
+        "notes": 991,
+        "duration": 120,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2567288,
+        "perfect_target": 2577,
+        "score_thresholds": [
+          183254,
+          458568,
+          549761,
+          641822
+        ],
+        "combo_thresholds": [
+          298,
+          496,
+          694,
+          991
+        ]
+      },
+      {
+        "live_difficulty_id": 690467,
+        "live_setting_id": 467,
+        "difficulty": 1,
+        "notes": 96,
+        "duration": 117,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 134400,
+        "perfect_target": 250,
+        "score_thresholds": [
+          9600,
+          24000,
+          28800,
+          33600
+        ],
+        "combo_thresholds": [
+          29,
+          48,
+          68,
+          96
+        ]
+      },
+      {
+        "live_difficulty_id": 690468,
+        "live_setting_id": 468,
+        "difficulty": 2,
+        "notes": 215,
+        "duration": 117,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 397320,
+        "perfect_target": 559,
+        "score_thresholds": [
+          28380,
+          70950,
+          85140,
+          99330
+        ],
+        "combo_thresholds": [
+          65,
+          108,
+          151,
+          215
+        ]
+      },
+      {
+        "live_difficulty_id": 690469,
+        "live_setting_id": 469,
+        "difficulty": 3,
+        "notes": 403,
+        "duration": 117,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 959140,
+        "perfect_target": 1048,
+        "score_thresholds": [
+          68510,
+          171275,
+          205530,
+          239785
+        ],
+        "combo_thresholds": [
+          121,
+          202,
+          283,
+          403
+        ]
+      },
+      {
+        "live_difficulty_id": 690531,
+        "live_setting_id": 531,
+        "difficulty": 4,
+        "notes": 581,
+        "duration": 117,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1717436,
+        "perfect_target": 1511,
+        "score_thresholds": [
+          122591,
+          306768,
+          367773,
+          429359
+        ],
+        "combo_thresholds": [
+          175,
+          291,
+          407,
+          581
+        ]
+      },
+      {
+        "live_difficulty_id": 690889,
+        "live_setting_id": 889,
+        "difficulty": 6,
+        "notes": 792,
+        "duration": 117,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2341152,
+        "perfect_target": 2060,
+        "score_thresholds": [
+          167112,
+          418176,
+          501336,
+          585288
+        ],
+        "combo_thresholds": [
+          238,
+          396,
+          555,
+          792
+        ]
+      },
+      {
+        "live_difficulty_id": 690153,
+        "live_setting_id": 153,
+        "difficulty": 1,
+        "notes": 128,
+        "duration": 118,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 144896,
+        "perfect_target": 333,
+        "score_thresholds": [
+          14464,
+          21760,
+          28928,
+          36224
+        ],
+        "combo_thresholds": [
+          39,
+          64,
+          90,
+          128
+        ]
+      },
+      {
+        "live_difficulty_id": 690154,
+        "live_setting_id": 154,
+        "difficulty": 2,
+        "notes": 226,
+        "duration": 118,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 417648,
+        "perfect_target": 588,
+        "score_thresholds": [
+          34804,
+          69608,
+          87010,
+          104412
+        ],
+        "combo_thresholds": [
+          68,
+          113,
+          159,
+          226
+        ]
+      },
+      {
+        "live_difficulty_id": 690155,
+        "live_setting_id": 155,
+        "difficulty": 3,
+        "notes": 355,
+        "duration": 118,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 969860,
+        "perfect_target": 923,
+        "score_thresholds": [
+          69225,
+          173240,
+          207675,
+          242465
+        ],
+        "combo_thresholds": [
+          107,
+          178,
+          249,
+          355
+        ]
+      },
+      {
+        "live_difficulty_id": 690213,
+        "live_setting_id": 213,
+        "difficulty": 4,
+        "notes": 550,
+        "duration": 118,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1625800,
+        "perfect_target": 1430,
+        "score_thresholds": [
+          116050,
+          290400,
+          348150,
+          406450
+        ],
+        "combo_thresholds": [
+          165,
+          275,
+          385,
+          550
+        ]
+      },
+      {
+        "live_difficulty_id": 690698,
+        "live_setting_id": 698,
+        "difficulty": 6,
+        "notes": 771,
+        "duration": 118,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2279076,
+        "perfect_target": 2005,
+        "score_thresholds": [
+          162681,
+          407088,
+          488043,
+          569769
+        ],
+        "combo_thresholds": [
+          232,
+          386,
+          540,
+          771
+        ]
+      },
+      {
+        "live_difficulty_id": 690137,
+        "live_setting_id": 137,
+        "difficulty": 1,
+        "notes": 125,
+        "duration": 114,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 137500,
+        "perfect_target": 325,
+        "score_thresholds": [
+          13750,
+          20625,
+          27500,
+          34375
+        ],
+        "combo_thresholds": [
+          38,
+          63,
+          88,
+          125
+        ]
+      },
+      {
+        "live_difficulty_id": 690138,
+        "live_setting_id": 138,
+        "difficulty": 2,
+        "notes": 209,
+        "duration": 114,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 381216,
+        "perfect_target": 544,
+        "score_thresholds": [
+          31768,
+          63536,
+          79420,
+          95304
+        ],
+        "combo_thresholds": [
+          63,
+          105,
+          146,
+          209
+        ]
+      },
+      {
+        "live_difficulty_id": 690139,
+        "live_setting_id": 139,
+        "difficulty": 3,
+        "notes": 321,
+        "duration": 114,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 867344,
+        "perfect_target": 835,
+        "score_thresholds": [
+          61953,
+          154883,
+          185859,
+          216836
+        ],
+        "combo_thresholds": [
+          96,
+          161,
+          225,
+          321
+        ]
+      },
+      {
+        "live_difficulty_id": 690185,
+        "live_setting_id": 185,
+        "difficulty": 4,
+        "notes": 509,
+        "duration": 114,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1469992,
+        "perfect_target": 1324,
+        "score_thresholds": [
+          112998,
+          310999,
+          338994,
+          367498
+        ],
+        "combo_thresholds": [
+          153,
+          255,
+          357,
+          509
+        ]
+      },
+      {
+        "live_difficulty_id": 690686,
+        "live_setting_id": 686,
+        "difficulty": 6,
+        "notes": 761,
+        "duration": 114,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2249516,
+        "perfect_target": 1979,
+        "score_thresholds": [
+          160571,
+          401808,
+          481713,
+          562379
+        ],
+        "combo_thresholds": [
+          229,
+          381,
+          533,
+          761
+        ]
+      },
+      {
+        "live_difficulty_id": 690157,
+        "live_setting_id": 157,
+        "difficulty": 1,
+        "notes": 133,
+        "duration": 117,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 133000,
+        "perfect_target": 346,
+        "score_thresholds": [
+          13300,
+          19950,
+          26600,
+          33250
+        ],
+        "combo_thresholds": [
+          40,
+          67,
+          94,
+          133
+        ]
+      },
+      {
+        "live_difficulty_id": 690158,
+        "live_setting_id": 158,
+        "difficulty": 2,
+        "notes": 204,
+        "duration": 117,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 323136,
+        "perfect_target": 531,
+        "score_thresholds": [
+          26928,
+          53856,
+          67320,
+          80784
+        ],
+        "combo_thresholds": [
+          62,
+          102,
+          143,
+          204
+        ]
+      },
+      {
+        "live_difficulty_id": 690159,
+        "live_setting_id": 159,
+        "difficulty": 3,
+        "notes": 323,
+        "duration": 117,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 768740,
+        "perfect_target": 840,
+        "score_thresholds": [
+          54910,
+          137275,
+          164730,
+          192185
+        ],
+        "combo_thresholds": [
+          97,
+          162,
+          227,
+          323
+        ]
+      },
+      {
+        "live_difficulty_id": 690160,
+        "live_setting_id": 160,
+        "difficulty": 4,
+        "notes": 435,
+        "duration": 119,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1193640,
+        "perfect_target": 1131,
+        "score_thresholds": [
+          91785,
+          252735,
+          275355,
+          298410
+        ],
+        "combo_thresholds": [
+          131,
+          218,
+          305,
+          435
+        ]
+      },
+      {
+        "live_difficulty_id": 690718,
+        "live_setting_id": 718,
+        "difficulty": 6,
+        "notes": 697,
+        "duration": 119,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 2060332,
+        "perfect_target": 1813,
+        "score_thresholds": [
+          147067,
+          368016,
+          441201,
+          515083
+        ],
+        "combo_thresholds": [
+          210,
+          349,
+          488,
+          697
+        ]
+      },
+      {
+        "live_difficulty_id": 690025,
+        "live_setting_id": 25,
+        "difficulty": 1,
+        "notes": 111,
+        "duration": 101,
+        "lp": 5,
+        "base_points": 39,
+        "score_target": 108780,
+        "perfect_target": 289,
+        "score_thresholds": [
+          10878,
+          16317,
+          21756,
+          27195
+        ],
+        "combo_thresholds": [
+          33,
+          56,
+          78,
+          111
+        ]
+      },
+      {
+        "live_difficulty_id": 690026,
+        "live_setting_id": 26,
+        "difficulty": 2,
+        "notes": 172,
+        "duration": 101,
+        "lp": 10,
+        "base_points": 89,
+        "score_target": 264192,
+        "perfect_target": 448,
+        "score_thresholds": [
+          22016,
+          44032,
+          55040,
+          66048
+        ],
+        "combo_thresholds": [
+          52,
+          86,
+          120,
+          172
+        ]
+      },
+      {
+        "live_difficulty_id": 690027,
+        "live_setting_id": 27,
+        "difficulty": 3,
+        "notes": 247,
+        "duration": 101,
+        "lp": 15,
+        "base_points": 153,
+        "score_target": 567112,
+        "perfect_target": 643,
+        "score_thresholds": [
+          40508,
+          101270,
+          121524,
+          141778
+        ],
+        "combo_thresholds": [
+          74,
+          124,
+          173,
+          247
+        ]
+      },
+      {
+        "live_difficulty_id": 690089,
+        "live_setting_id": 89,
+        "difficulty": 4,
+        "notes": 386,
+        "duration": 101,
+        "lp": 25,
+        "base_points": 301,
+        "score_target": 1038728,
+        "perfect_target": 1004,
+        "score_thresholds": [
+          79902,
+          219731,
+          239706,
+          259682
+        ],
+        "combo_thresholds": [
+          116,
+          193,
+          271,
+          386
+        ]
+      },
+      {
+        "live_difficulty_id": 690589,
+        "live_setting_id": 589,
+        "difficulty": 6,
+        "notes": 616,
+        "duration": 101,
+        "lp": 25,
+        "base_points": 390,
+        "score_target": 1820896,
+        "perfect_target": 1602,
+        "score_thresholds": [
+          129976,
+          325248,
+          389928,
+          455224
+        ],
+        "combo_thresholds": [
+          185,
+          308,
+          432,
+          616
+        ]
+      }
+    ],
+    "mission_types": [
+      "score",
+      "perfect"
+    ],
+    "contribution_rates": [
+      108,
+      105,
+      102,
+      100
+    ],
+    "failure_points": 0,
+    "bot_score": 200000,
+    "bot_perfect_percent": 85,
+    "bot_microphones": 5,
+    "point_formula": "tables-v1",
+    "mission_drop_table": "eis-20201014-v1"
+  },
+  "art_event_id": 102,
+  "minimum_song_asset_revision": 4,
+  "cheer_units": [
+    {
+      "unit_id": 1268,
+      "amount": 10,
+      "rank_max_amount": 20
+    },
+    {
+      "unit_id": 1266,
+      "amount": 5,
+      "rank_max_amount": 10
+    }
+  ]
+}

@@ -13,3 +13,9 @@
 /config.toml
 /maintenance.txt
 /pyrefly.toml
+
+# Local player data, rollback copies and runtime credentials
+/data.bak/
+/backups/
+/*.lnk
+/static/net-check-*/

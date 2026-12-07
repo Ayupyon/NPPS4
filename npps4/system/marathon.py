@@ -257,6 +257,13 @@ def validate_policy(policy: Data) -> None:
     selected = policy.get("selected_period_key")
     if selected is not None and (not isinstance(selected, str) or not selected):
         raise ValueError("Invalid selected period key")
+    hidden = policy.get("hidden_period_keys", [])
+    if (
+        not isinstance(hidden, list)
+        or any(not isinstance(key, str) or not key for key in hidden)
+        or len(set(hidden)) != len(hidden)
+    ):
+        raise ValueError("Invalid hidden period keys")
     with contextlib.closing(client_database("unit")) as db:
         valid_units = {record[0] for record in db.execute("SELECT unit_id FROM unit_m")}
     with contextlib.closing(client_database("item")) as db:
@@ -354,12 +361,20 @@ def validate_policy(policy: Data) -> None:
 
     if selected is not None and selected not in keys:
         raise ValueError("Selected period does not exist")
+    if not set(hidden) <= keys:
+        raise ValueError("Hidden period does not exist")
 
 
 def selected_periods() -> list[Data]:
     # Selection only controls visibility, so other published periods can still settle
-    selected = get_policy().get("selected_period_key")
-    return [rule for rule in get_policy()["periods"] if selected is None or rule["key"] == selected]
+    policy = get_policy()
+    selected = policy.get("selected_period_key")
+    hidden = set(policy.get("hidden_period_keys", []))
+    return [
+        rule
+        for rule in policy["periods"]
+        if rule["key"] not in hidden and (selected is None or rule["key"] == selected)
+    ]
 
 
 async def register_period(context: idol.BasicSchoolIdolContext, rule: Data) -> Row:

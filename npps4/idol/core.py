@@ -12,6 +12,7 @@ import traceback
 import typing
 
 import fastapi
+import fastapi.exceptions
 import pydantic
 
 from . import cache
@@ -69,7 +70,10 @@ def _get_request_data[U: pydantic.BaseModel](model: type[U]):
         request_data: Annotated[pydantic.Json, fastapi.Form()],
         xmc: Annotated[str | None, fastapi.Header(alias="X-Message-Code")],
     ):
-        return model.model_validate(request_data)
+        try:
+            return model.model_validate(request_data)
+        except pydantic.ValidationError as exc:
+            raise fastapi.exceptions.RequestValidationError(exc.errors()) from exc
 
     return actual_getter
 
@@ -458,8 +462,26 @@ class BatchRequest(pydantic.BaseModel):
     action: str
 
 
+def _normalize_batch_request(value: Any) -> Any:
+    if isinstance(value, dict) and "score_match_protocol" in value:
+        # A named capability on a Lua array makes the client encode it as an
+        # object with one-based numeric keys. Leave the signed raw bytes intact.
+        if type(value["score_match_protocol"]) is not int or value["score_match_protocol"] != 1:
+            raise ValueError("Unsupported batch capability")
+        count = len(value) - 1
+        if set(value) != {"score_match_protocol"} | {str(index) for index in range(1, count + 1)}:
+            raise ValueError("Batch indices must be contiguous and start at one")
+        return [value[str(index)] for index in range(1, count + 1)]
+    return value
+
+
 class BatchRequestRoot(pydantic.RootModel):
     root: list[BatchRequest]
+
+    @pydantic.model_validator(mode="before")
+    @classmethod
+    def normalize_numbered_batch(cls, value: Any) -> Any:
+        return _normalize_batch_request(value)
 
 
 class BatchResponse(pydantic.BaseModel):
@@ -494,13 +516,13 @@ _api_request_data_schema = {
 )
 async def api_endpoint(
     context: Annotated[session.SchoolIdolUserParams, fastapi.Depends(session.SchoolIdolUserParams)],
-    request: Annotated[list[BatchRequest], fastapi.Depends(_get_request_data(BatchRequestRoot))],
+    request: Annotated[BatchRequestRoot, fastapi.Depends(_get_request_data(BatchRequestRoot))],
 ):
     async with context:
         await context.finalize()
 
     response = await client_check(context, True, idoltype.XMCVerifyMode.SHARED)
-    raw_request_data = json.loads(context.raw_request_data)
+    raw_request_data = _normalize_batch_request(json.loads(context.raw_request_data))
 
     if response is None:
         endpoint_name_list = ["/api"]

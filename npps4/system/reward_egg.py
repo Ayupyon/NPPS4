@@ -1,9 +1,11 @@
 import collections.abc
 import contextlib
 import functools
+import gzip
 import hashlib
 import json
 import math
+import os
 import pathlib
 import random
 import sqlite3
@@ -23,6 +25,7 @@ from . import unit
 from . import user
 from .. import const
 from .. import idol
+from .. import util
 from ..config import config
 from ..db import main
 from ..download import download
@@ -197,27 +200,191 @@ async def lock_player(context: idol.SchoolIdolUserParams) -> None:
         raise idol.error.IdolError(detail="Reward egg update is busy", http_code=409) from exc
 
 
-def request_identity(context: idol.SchoolIdolUserParams, action: Action) -> tuple[str, str]:
+def request_body(context: idol.SchoolIdolUserParams, action: Action) -> dict[str, Any]:
     try:
         body = json.loads(context.raw_request_data)
     except (TypeError, ValueError) as exc:
         raise idol.error.IdolError(detail="Invalid reward egg request identity", http_code=409) from exc
-    if isinstance(body, list) and action == "live":
+    if action == "live" and (isinstance(body, list) or isinstance(body, dict) and "commandNum" not in body):
         rewards = [
             entry
-            for entry in body
+            for entry in (body if isinstance(body, list) else body.values())
             if isinstance(entry, dict) and entry.get("module") == "live" and entry.get("action") == "reward"
         ]
         if len(rewards) == 1:
             body = rewards[0]
     if not isinstance(body, dict) or "timeStamp" not in body or "commandNum" not in body:
         raise idol.error.IdolError(detail="Missing native timeStamp/commandNum", http_code=409)
+    return body
+
+
+def request_identity(context: idol.SchoolIdolUserParams, action: Action) -> tuple[str, str]:
+    body = request_body(context, action)
     key = f"{body['timeStamp']}:{body['commandNum']}"
     if len(key) > 255:
         raise idol.error.IdolError(detail="Invalid reward egg request identity", http_code=409)
     # Keep the legacy hash format so retries can replay pre-upgrade responses
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return key, digest
+
+
+def live_result_digest(context: idol.SchoolIdolUserParams) -> str:
+    body = request_body(context, "live")
+    # Native result-screen retries can generate a new command number. Keep every gameplay field.
+    payload = {key: value for key, value in body.items() if key not in {"timeStamp", "commandNum", "module", "action"}}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def live_resume_digest(body: dict[str, Any]) -> str | None:
+    """Identify played input, excluding the outputs the native resume simulation regenerates."""
+    precise = body.get("precise_score_log")
+    if (
+        not isinstance(precise, dict)
+        or type(precise.get("random_seed")) is not int
+        or not isinstance(precise.get("precise_list"), list)
+        or not precise["precise_list"]
+        or not all(isinstance(note, dict) and note for note in precise["precise_list"])
+    ):
+        return None
+    payload = {
+        key: value
+        for key, value in body.items()
+        if key not in {"timeStamp", "commandNum", "module", "action", "mgd", "score_smile", "score_cute", "score_cool"}
+    }
+    payload["precise_score_log"] = {
+        key: value for key, value in precise.items() if key not in {"score_log", "trigger_log"}
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def capture_failed_live(context: idol.SchoolIdolUserParams, user_id: int) -> None:
+    """Opt-in, bounded gameplay-only capture for diagnosing a failed native resume."""
+    target = os.environ.get("NPPS4_LIVE_RECOVERY_DIAGNOSTICS")
+    if not target or os.environ.get("NPPS4_LIVE_RECOVERY_DIAGNOSTIC_USER") != str(user_id):
+        return
+    allowed = {
+        "module",
+        "action",
+        "timeStamp",
+        "commandNum",
+        "live_difficulty_id",
+        "is_training",
+        "event_id",
+        "score_smile",
+        "score_cute",
+        "score_cool",
+        "max_combo",
+        "love_cnt",
+        "event_point",
+        "perfect_cnt",
+        "great_cnt",
+        "good_cnt",
+        "bad_cnt",
+        "miss_cnt",
+        "remain_hp",
+        "precise_score_log",
+        "score_match_protocol",
+        "mgd",
+    }
+    try:
+        body = request_body(context, "live")
+        report = {
+            "captured_at": util.time(),
+            "user_id": user_id,
+            "body_keys": sorted(body),
+            "body": {key: value for key, value in body.items() if key in allowed},
+            "payload_hash": request_identity(context, "live")[1],
+            "result_hash": live_result_digest(context),
+        }
+        content = json.dumps(report, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if len(content) > 2 * 1024 * 1024:
+            return
+        path = pathlib.Path(target)
+        if not path.is_absolute():
+            return
+        temporary = path.with_suffix(path.suffix + ".tmp")
+        temporary.write_bytes(content)
+        temporary.replace(path)
+    except (OSError, TypeError, ValueError, idol.error.IdolError):
+        # Diagnostic storage must never change the API error or transaction outcome.
+        return
+
+
+async def recover_legacy_live_result(context: idol.SchoolIdolUserParams, user_id: int) -> WireResponse | None:
+    """Prove an old request's complete hash before replaying its saved response."""
+    query = (
+        sqlalchemy.select(main.DestinyRewardEggReceipt)
+        .where(main.DestinyRewardEggReceipt.user_id == user_id, main.DestinyRewardEggReceipt.action == "live")
+        .order_by(main.DestinyRewardEggReceipt.request_key.desc())
+        .limit(32)
+    )
+    candidates = []
+    for receipt in (await context.db.main.scalars(query)).all():
+        timestamp, separator, command = receipt.request_key.partition(":")
+        if separator and timestamp.isascii() and timestamp.isdecimal():
+            candidates.append((int(timestamp), command, receipt))
+    if not candidates:
+        return None
+    timestamp, command, receipt = max(candidates, key=lambda entry: (entry[0], entry[1]))
+    body = request_body(context, "live").copy()
+    commands: list[str | int] = [command]
+    if command.isascii() and command.isdecimal():
+        commands.append(int(command))
+    for original_time in (timestamp, str(timestamp)):
+        for original_command in commands:
+            body["timeStamp"] = original_time
+            body["commandNum"] = original_command
+            digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            if digest == receipt.payload_hash:
+                return WireResponse.model_validate_json(receipt.response)
+    # A native resume replays the original inputs, but may regenerate different score/skill logs.
+    # Rebuild the original request from the server's saved replay and require its complete old hash.
+    # A song ID, score, or random seed alone never authorizes recovery.
+    resume_digest = live_resume_digest(body)
+    if resume_digest is None:
+        return None
+    precise = body["precise_score_log"]
+    replay = await context.db.main.scalar(
+        sqlalchemy.select(main.LiveReplay).where(
+            main.LiveReplay.user_id == user_id,
+            main.LiveReplay.live_difficulty_id == body.get("live_difficulty_id"),
+            main.LiveReplay.use_skill == precise.get("is_skill_on"),
+        )
+    )
+    if replay is None:
+        return None
+    try:
+        stored = json.loads(gzip.decompress(replay.precise_log))
+    except (OSError, EOFError, ValueError):
+        return None
+    if not isinstance(stored, dict):
+        return None
+    stored = {key: value for key, value in stored.items() if key not in {"deck_info", "max_combo"}}
+    original = body | {"precise_score_log": stored}
+    if live_resume_digest(original) != resume_digest:
+        return None
+    scores = stored.get("score_log")
+    if not isinstance(scores, list) or not scores or not all(type(score) is int and score >= 0 for score in scores):
+        return None
+    total = sum(scores)
+    original_scores = [
+        {f"score_{name}": total if name == attribute else 0 for name in ("smile", "cute", "cool")}
+        for attribute in ("smile", "cute", "cool")
+    ]
+    # mgd is the native navigation group, not a gameplay result. The hash proves its old value too.
+    for score_fields in original_scores:
+        variants = [original | score_fields] + [original | score_fields | {"mgd": group} for group in range(5)]
+        for candidate in variants:
+            for original_time in (timestamp, str(timestamp)):
+                for original_command in commands:
+                    candidate["timeStamp"] = original_time
+                    candidate["commandNum"] = original_command
+                    digest = hashlib.sha256(
+                        json.dumps(candidate, sort_keys=True, separators=(",", ":")).encode()
+                    ).hexdigest()
+                    if digest == receipt.payload_hash:
+                        return WireResponse.model_validate_json(receipt.response)
+    return None
 
 
 async def lookup_receipt(
@@ -253,11 +420,70 @@ async def settle[T: pydantic.BaseModel](
         current = await user.get_current(context)
         receipt = await lookup_receipt(context, current.id, action, key, digest)
         if receipt is not None:
-            return WireResponse.model_validate_json(receipt.response)
-        response = await operation()
+            response = WireResponse.model_validate_json(receipt.response)
+            return live_receipt_replay(response) if action == "live" else response
+        retry_receipt = None
+        result_digest = None
+        resume_digest = None
+        recovered = None
+        if action == "live":
+            result_digest = live_result_digest(context)
+            resume_digest = live_resume_digest(request_body(context, "live"))
+            retry_receipt = await context.db.main.get(
+                main.DestinyRewardEggReceipt, (current.id, "live_retry", "latest")
+            )
+            if retry_receipt is not None:
+                saved = json.loads(retry_receipt.response)
+                exact_retry = (
+                    retry_receipt.payload_hash == result_digest and 0 <= util.time() - saved["settled_at"] <= 900
+                )
+                native_resume = resume_digest is not None and saved.get("resume_digest") == resume_digest
+                if exact_retry or native_resume:
+                    active = await context.db.main.scalar(
+                        sqlalchemy.select(main.LiveInProgress.id).where(main.LiveInProgress.user_id == current.id)
+                    )
+                    if active is None:
+                        return live_receipt_replay(WireResponse(saved["response"]))
+                if "resume_digest" not in saved:
+                    active = await context.db.main.scalar(
+                        sqlalchemy.select(main.LiveInProgress.id).where(main.LiveInProgress.user_id == current.id)
+                    )
+                    if active is None:
+                        recovered = await recover_legacy_live_result(context, current.id)
+            elif retry_receipt is None:
+                active = await context.db.main.scalar(
+                    sqlalchemy.select(main.LiveInProgress.id).where(main.LiveInProgress.user_id == current.id)
+                )
+                if active is None:
+                    recovered = await recover_legacy_live_result(context, current.id)
+        response = recovered if recovered is not None else await operation()
         wire = WireResponse(response.model_dump(mode="json", exclude_none=True))
         remember(context, current.id, action, key, digest, wire.model_dump_json())
-        return wire
+        if result_digest is not None:
+            saved_response = json.dumps(
+                {"settled_at": util.time(), "response": wire.root, "resume_digest": resume_digest},
+                separators=(",", ":"),
+            )
+            if retry_receipt is None:
+                context.db.main.add(
+                    main.DestinyRewardEggReceipt(
+                        user_id=current.id,
+                        action="live_retry",
+                        request_key="latest",
+                        payload_hash=result_digest,
+                        response=saved_response,
+                    )
+                )
+            else:
+                retry_receipt.payload_hash = result_digest
+                retry_receipt.response = saved_response
+        return live_receipt_replay(wire) if recovered is not None else wire
+
+
+def live_receipt_replay(response: WireResponse) -> WireResponse:
+    # The client must refresh authoritative caches instead of applying reward
+    # deltas again. Keep the stored receipt and all result-screen fields intact.
+    return WireResponse(response.root | {"sif_live_receipt_replay": True})
 
 
 async def get_state(context: idol.BasicSchoolIdolContext, user_id: int) -> main.DestinyRewardEgg | None:

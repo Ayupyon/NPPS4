@@ -1,0 +1,235 @@
+{
+  "version": "modern_mf_candidate_0.2",
+  "provenance": "custom_candidate",
+  "description": "离线候选：LP/基础PT及安可条件来自当前中文包；完整PT/安可收益/任务规则为待确认自定义实验值",
+  "lp": {
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 20,
+    "6": 20
+  },
+  "base_pt": {
+    "1": 31,
+    "2": 72,
+    "3": 126,
+    "4": 241,
+    "6": 382
+  },
+  "exp": {
+    "1": 12,
+    "2": 26,
+    "3": 46,
+    "4": 83,
+    "6": 83
+  },
+  "coin": {
+    "1": 100,
+    "2": 200,
+    "3": 300,
+    "4": 500,
+    "6": 700
+  },
+  "bond": {
+    "1": 10,
+    "2": 20,
+    "3": 30,
+    "4": 45,
+    "6": 60
+  },
+  "count_percent": [
+    100,
+    105,
+    110
+  ],
+  "lp_factors": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "score_percent": [
+    120,
+    115,
+    110,
+    105,
+    100
+  ],
+  "combo_percent": [
+    108,
+    106,
+    104,
+    102,
+    100
+  ],
+  "reroll_cost": 50000,
+  "reroll_limit": 3,
+  "allow_waiting_yell": false,
+  "max_yell_percent": 2600,
+  "arrangements": [
+    {
+      "item_id": 7,
+      "name": "提升报酬概率",
+      "cost": 100000,
+      "effect": "drop",
+      "value": 20
+    },
+    {
+      "item_id": 6,
+      "name": "完美支援",
+      "cost": 50000,
+      "effect": "perfect_support",
+      "value": 5
+    },
+    {
+      "item_id": 1,
+      "name": "提升经验值",
+      "cost": 30000,
+      "effect": "exp",
+      "value": 10
+    },
+    {
+      "item_id": 4,
+      "name": "提升点击分数",
+      "cost": 25000,
+      "effect": "score",
+      "value": 10
+    },
+    {
+      "item_id": 5,
+      "name": "提升特技发动率",
+      "cost": 25000,
+      "effect": "skill",
+      "value": 10
+    },
+    {
+      "item_id": 2,
+      "name": "提升活动点",
+      "cost": 10000,
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "item_id": 8,
+      "name": "声援奖励确定",
+      "cost": 50000,
+      "effect": "guest",
+      "value": 100
+    }
+  ],
+  "guest_rate": 20,
+  "guest_pt_percent": 10,
+  "missions": [
+    {
+      "mission_id": 1,
+      "metric": "clear",
+      "target": 3,
+      "attempts": 3,
+      "time_limit": 3600,
+      "pt": 50,
+      "include_encore": true
+    },
+    {
+      "mission_id": 2,
+      "metric": "combo",
+      "target": 600,
+      "attempts": 3,
+      "time_limit": 3600,
+      "pt": 100,
+      "include_encore": true
+    }
+  ],
+  "encore_enabled": true,
+  "encore_tiers": [
+    {
+      "main_count": 1,
+      "rate": 1,
+      "combo": 0,
+      "perfect": 0,
+      "minimum_difficulty": 2,
+      "minimum_count": 1,
+      "additional_combo": 0,
+      "additional_perfect": 0
+    },
+    {
+      "main_count": 2,
+      "rate": 4,
+      "combo": 0,
+      "perfect": 0,
+      "minimum_difficulty": 2,
+      "minimum_count": 1,
+      "additional_combo": 0,
+      "additional_perfect": 0
+    },
+    {
+      "main_count": 3,
+      "rate": 25,
+      "combo": 0,
+      "perfect": 0,
+      "minimum_difficulty": 2,
+      "minimum_count": 1,
+      "additional_combo": 0,
+      "additional_perfect": 0
+    },
+    {
+      "main_count": 3,
+      "rate": 30,
+      "combo": 50,
+      "perfect": 70,
+      "minimum_difficulty": 2,
+      "minimum_count": 1,
+      "additional_combo": 0,
+      "additional_perfect": 0
+    },
+    {
+      "main_count": 3,
+      "rate": 50,
+      "combo": 70,
+      "perfect": 95,
+      "minimum_difficulty": 2,
+      "minimum_count": 1,
+      "additional_combo": 0,
+      "additional_perfect": 0
+    }
+  ],
+  "drops": [
+    {
+      "grade": "bronze",
+      "weight": 80,
+      "reward": {
+        "key": "bronze",
+        "threshold": 1,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 100
+      }
+    },
+    {
+      "grade": "silver",
+      "weight": 15,
+      "reward": {
+        "key": "silver",
+        "threshold": 1,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 500
+      }
+    },
+    {
+      "grade": "gold",
+      "weight": 5,
+      "reward": {
+        "key": "gold",
+        "threshold": 1,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 1000
+      }
+    }
+  ],
+  "encore_policy": "free_last_difficulty_mission_only_v1",
+  "rounding": "sum_base_then_floor_once_v1",
+  "rank_policy": "pt_and_main_score_competition_claim",
+  "effort_policy": "main_score_times_lp",
+  "failed_main_policy": "zero_rewards_attempt_consumed"
+}

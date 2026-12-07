@@ -78,16 +78,14 @@ Before starting the server, you need 3 things:
 Copy out `config.sample.toml` to `config.toml` and adjust as needed. The file has extensive comments on each
 configuration values.
 
-To reproduce the current local Test gameplay settings, use
-[`config.local-test.sample.toml`](config.local-test.sample.toml). It includes the active daily-song, achievement,
-starter-account, friend, Marathon, reward-egg and custom-download settings. Fill in your own database URL and
-server secret before using it; the public resource-service URL is included. Install `psycopg[binary]` for the
-PostgreSQL example. Existing deployments should merge the desired settings while keeping their own database,
-keys and data paths. Check published event rules against the existing database before changing event settings.
-This configuration snapshot does not contain player data or locally pending settlement/client-patch changes.
-The daily MASTER/song-goal, ranking and tutorial fixes are included in commit `c51a861` and later.
-The normal startup command is `python -m npps4 run --host 127.0.0.1 --port 51376`; an optional separate terminal
-can run `cloudflared tunnel --url http://127.0.0.1:51376` with an installed Cloudflare client.
+For the shared local Test configuration and server development handoff (2026-12-07), read
+[`docs/agent-handoff-20261207.md`](docs/agent-handoff-20261207.md) first.
+Use [`config.local-test.sample.toml`](config.local-test.sample.toml) with your own secret and database.
+The current sample uses SQLite; existing deployments must preserve their own data and keys.
+MF also requires `NPPS4_MF_PACKAGE_DIRECTORY=resources/events/medley_51376` (set automatically by the Windows launcher).
+Historical event periods are preserved; deploying this snapshot does not open a new event.
+Server source, event packages and migrations are included; player data and client installers are not.
+See the handoff for pending device acceptance, client backlog and isolated validation results.
 
 ### Get private key.
 
@@ -170,6 +168,17 @@ Otherwise, install the additional dependencies depending on which backend you wa
 
 Running
 -----
+
+On Windows, double-click `Start-Test-Server.cmd` to start the local test server and a Cloudflare quick tunnel.
+It uses this checkout's `venv` and `config.toml`, reuses an already running server/tunnel, and verifies the public
+URL before displaying and copying it. It refuses to start on a port owned by another program. Launch attempts
+are serialized to prevent duplicate starts when double-clicked repeatedly. Put `cloudflared.exe` in the repository
+root, in `data/tools/`, on PATH, or set `NPPS4_CLOUDFLARED` to its full path. Logs, process identities and
+`public-url.txt` are stored under the ignored `data/launcher/` directory. Closing the launcher window leaves
+background services running. Double-click `Stop-Test-Server.cmd` to request a graceful server shutdown and then stop its recorded tunnel. It preserves player data and refuses to force-kill a server that has not finished exiting. Run `powershell -File scripts/stop-local-test.ps1 -CheckOnly` to inspect targets without stopping them. An already running server is reused without reloading edited code.
+For manually started tunnels without a saved URL or `--logfile`, use the original tunnel window to find the URL;
+the launcher reports this instead of starting another tunnel. No player database is copied or restored by the launcher;
+a newly started server runs the project's normal startup migrations and fixes.
 
 From the project directory, run the server. The command upgrades the database and applies data fixes before serving requests.
 ```sh

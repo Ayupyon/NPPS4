@@ -8,10 +8,13 @@ from ..system import marathon
 from ..system import reward
 from ..system import reward_egg
 from ..system import user
+from . import mf_candidate
 
 
 class CommonLiveResumeRequest(pydantic.BaseModel):
     cancel: bool
+    mf_event_id: int | None = None
+    mf_session_id: str | None = pydantic.Field(default=None, min_length=32, max_length=32)
 
 
 class CommonRecoveryEnergyRequest(pydantic.BaseModel):
@@ -35,8 +38,16 @@ class CommonRecoveryEnergyResponse(common.TimestampMixin):
 
 
 @idol.register("common", "liveResume")
-async def common_liveresume(context: idol.SchoolIdolUserParams, request: CommonLiveResumeRequest) -> None:
+async def common_liveresume(context: mf_candidate.MFContext, request: CommonLiveResumeRequest) -> None:
     if request.cancel:
+        if request.mf_event_id in mf_candidate.CATALOG and request.mf_session_id:
+            mf = mf_candidate.service(context)
+            _, actor, _ = await mf._lock(request.mf_event_id)
+            if actor.active_session == request.mf_session_id:
+                row = await mf.db.get(mf_candidate.tables.Session, actor.active_session)
+                if row and row.event_id == request.mf_event_id and row.user_id == mf.user_id:
+                    await mf.execute(row.event_id, "abort", row.id + ":resume-cancel", {"session_id": row.id})
+            return
         await marathon.lock(context)
         if reward_egg.get_policy() is not None:
             await reward_egg.lock_player(context)

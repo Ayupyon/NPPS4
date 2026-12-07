@@ -68,6 +68,14 @@ def make_endpoint(route_prefix: str, scheme: str, request: fastapi.Request, endp
     return f"{scheme}://{request.url.netloc}{root_path}{route_prefix}{endpoint}"
 
 
+def test_instance() -> str:
+    return (
+        "github-51376"
+        if os.environ.get("NPPS4_MF_PACKAGE_DIRECTORY", "").replace(chr(92), "/").rstrip("/").endswith("/medley_51376")
+        else ""
+    )
+
+
 def get_hash_key(request: fastapi.Request, version: tuple[int, int]):
     root_path = get_root_path(request)
     return (
@@ -79,6 +87,7 @@ def get_hash_key(request: fastapi.Request, version: tuple[int, int]):
         + config.get_consumer_key()
         + str(config.get_application_key(), "UTF-8")
         + util.sif_version_string(version)
+        + test_instance()
     )
 
 
@@ -100,6 +109,8 @@ def build_server_info(request: fastapi.Request, version: tuple[int, int]):
     server_info["api_uri"] = dict(
         (k, make_endpoint(app.main.prefix, scheme, request, k)) for k in server_info["api_uri"].keys()
     )
+    if test_instance():
+        server_info["mf_test_instance"] = test_instance()
     return server_info
 
 
@@ -140,7 +151,12 @@ def generate_server_info(request: fastapi.Request, version: tuple[int, int]):
 async def server_info_json(
     request: fastapi.Request,
     version: Annotated[str, fastapi.Query(alias="v")] = "59.0",
+    native_resource: bool = False,
 ):
     server_info = build_server_info(request, (59, 0))
     server_info["server_version"] = version
+    if native_resource and test_instance() == "github-51376":
+        encoder = honkypy.encrypt_setup_by_gametype("JP", "mf51376_server_info.json", 3)
+        content = encoder.emit_header() + encoder.decrypt_block(json.dumps(server_info).encode("utf-8"))
+        return fastapi.responses.Response(content, media_type="application/octet-stream")
     return fastapi.responses.JSONResponse(server_info)

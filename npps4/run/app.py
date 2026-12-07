@@ -17,6 +17,13 @@ from typing import Annotated
 marathon.get_policy()
 reward_egg.get_policy()
 
+from ..system import score_match_worker
+
+score_match_worker.install(app.core)
+from ..system import team_duty_worker
+
+team_duty_worker.install(app.core)
+
 
 # 404 handler
 @app.main.post("/{module}/{action}")

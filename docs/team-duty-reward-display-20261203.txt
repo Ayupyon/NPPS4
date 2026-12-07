@@ -1,0 +1,51 @@
+友情大合战：达成报酬首张 SR 展示修复
+日期：2026-12-03（America/Los_Angeles）
+
+问题与原因
+用户反馈活动达成报酬界面首张展示不是 SR，需要调换位置。
+共用 marathon.preview_items 将所有 UNIT 奖励的 image_display_flag 置为 1。
+实际 Android / iOS 0.5.19 的 common/elements/event/reward_list.lua
+会把每一种标记社员插入展示列表头部；后面的老师卡 30 因而占据首位。
+同一 SR 的重复标记还会把首个获取门槛由 25000 PT 覆盖为 100000 PT。
+
+修复
+- 从原始 event_common.db_ 第一回数据还原社员展示标记。
+  PT 奖励仅原始行 3862（25000 PT，SR 花阳 unit_id 1268）标记为 1。
+  排名奖励仅原始行 1467（排名组 710，SR 小鸟 unit_id 1267）标记为 1。
+- team_duty_rewards.preview 使用活动明确配置的展示标记，默认不作为大卡展示。
+- 不改共用 marathon.preview_items，不修改其他活动逻辑。
+- 全部奖励档位、ID、数量、排序及领取条件与变更前逐项相同。
+- 没有修改数据库结构、重置进度或生成客户端安装包。
+
+验证
+- 原始 PT 行 3834..3890 与排名组 710..716 的社员展示标记逐项核对。
+- 5 项服务端回归通过：首卡标记、奖励幂等/事务回滚、共同目标、排名与最终结算。
+- 双端最终 0.5.19 原始 Lua 模型及奖励分页逻辑运行 16 组通过：
+  修复前后分别在 0 / 25000 / 100000 / 160000 PT 打开、切换三个分页。
+  修复前首卡复现为老师 30；修复后达成报酬为 1268，门槛 25000；
+  排名报酬为 1267，最低获卡名次 120000；歌曲排名没有大卡。
+  三个分页奖励列表仍为 57 / 7 / 9 档。
+- 本地 Lua 检查使用明确的 UI 边界，未运行图形引擎，不代表真机验证。
+- 当前事件下载 ZIP 不覆盖这两个被测脚本；未修改客户端脚本或资源。
+- 运行服务已重载；重载前确认没有进行中房间或演唱会。
+  现有隧道保持原进程及地址，8 张 team_duty 表重载前后内容哈希一致。
+- 重载后临时账号的 Android/iOS 两套请求共 10 个接口检查通过。
+  每端两次打开活动 top，全部奖励字段与验证预览一致；仅忽略预览动态时间戳。
+  临时账号清理完成。
+
+验收限制
+尚未获得手机实际打开页面的验收。玩家需退出活动后重新进入，再打开达成报酬。
+若客户端仍缓存旧的活动 top 响应，可重新登录刷新。
+
+来源与证据
+C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/work/coop-reward-order-20261203/
+  before/                          变更前的源文件和奖励配置
+  original-flags.json              原始第一回显示标记
+  preview.json                     修复后服务端预览
+  native-validation.json           双端原始 Lua 复现和修复结果、脚本哈希
+  regression.txt / regression.json 服务端回归结果
+  before-reload.json               重载前活动表指纹
+  deployment.json                  部署与进度保留检查
+  live-validation.json             运行接口验收
+  live-preview-1.json / -2.json     双端实时奖励响应（仅公开奖励数据）
+  check_native.py / reward_boundary.lua / check_live.py 可复验脚本

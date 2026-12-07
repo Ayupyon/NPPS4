@@ -88,6 +88,30 @@ async def add_item(
     return incentive
 
 
+async def deliver_live_item(
+    context: idol.BasicSchoolIdolContext, user: main.User, prize: item_model.Item, reason_jp: str, reason_en: str
+) -> list[tuple[item_model.Item, int | None]]:
+    """Return the delivered rows, including each owned card ID and any overflow incentive."""
+    remaining = prize.amount
+    delivered = []
+    while True:
+        # Normal cards need one owning ID per copy. Support members stack separately.
+        single = isinstance(prize, unit_model.UnitItem) and remaining > 1
+        row = prize.model_copy(update={"amount": 1 if single else remaining})
+        if not (await advanced.add_item(context, user, row)).success:
+            row.amount = remaining
+            row.reward_box_flag = True
+            gift = await add_item(context, user, row, reason_jp, reason_en)
+            delivered.append((row, gift.id))
+            break
+        row.reward_box_flag = False
+        delivered.append((row, None))
+        remaining -= row.amount
+        if remaining <= 0:
+            break
+    return delivered
+
+
 def apply_filter[T: sqlalchemy.Select](q: T, filter_config: FilterConfig, /) -> T:
     match filter_config.category:
         case RewardCategory.MEMBERS:

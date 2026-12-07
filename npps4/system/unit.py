@@ -1,6 +1,7 @@
 import collections.abc
 import dataclasses
 import itertools
+import json
 import math
 
 import pydantic
@@ -12,12 +13,14 @@ from . import exchange
 from . import item_model
 from . import reward
 from . import unit_model
+from .medley import tables as medley_tables
 from .. import const
 from .. import db
 from .. import idol
 from .. import idoltype
 from .. import util
 from ..db import main
+from ..db import team_duty
 from ..db import unit
 
 from typing import Literal, cast, overload
@@ -72,6 +75,15 @@ async def get_all_units(
 
     result = await context.db.main.execute(q)
     return result.scalars()
+
+
+async def get_units(context: idol.BasicSchoolIdolContext, user: main.User, ids: collections.abc.Sequence[int]):
+    """Load a deck in one query, preserving order and duplicate positions."""
+    if not ids:
+        return []
+    query = sqlalchemy.select(main.Unit).where(main.Unit.user_id == user.id, main.Unit.id.in_(ids))
+    rows = {row.id: row for row in (await context.db.main.scalars(query)).all()}
+    return [rows.get(identifier) for identifier in ids]
 
 
 async def create_unit(
@@ -353,6 +365,42 @@ async def detach_from_all_deck(context: idol.SchoolIdolParams, /, user: main.Use
             raise idol.error.by_code(idol.error.ERROR_CODE_IGNORE_MAIN_DECK_UNIT)
 
 
+async def detach_accessory(context: idol.BasicSchoolIdolContext, owning_id: int) -> None:
+    await context.db.main.execute(
+        sqlalchemy.update(main.OwnedAccessory).where(main.OwnedAccessory.unit_id == owning_id).values(unit_id=None)
+    )
+
+
+async def _detach_cheer_card(context: idol.BasicSchoolIdolContext, user_id: int, owning_id: int) -> None:
+    # Only edit future lineups. Paid plays keep their original bonus snapshots.
+    session = context.db.main
+    tables = context.get_cache("unit", "cheer_tables")
+    if tables is None:
+        connection = await session.connection()
+        tables = await connection.run_sync(lambda conn: set(sqlalchemy.inspect(conn).get_table_names()))
+        context.set_cache("unit", "cheer_tables", tables)
+
+    def remaining(slots: list[dict]) -> list[dict]:
+        return [slot for slot in slots if slot["unit_owning_user_id"] != owning_id]
+
+    progress = medley_tables.Progress
+    if progress.__tablename__ in tables:
+        for row in await session.scalars(sqlalchemy.select(progress).where(progress.user_id == user_id)):
+            row.yell = remaining(row.yell)
+
+    payload = team_duty.payload
+    if payload.name in tables:
+        decks = sqlalchemy.and_(payload.c.room_id == 0, payload.c.user_id == user_id, payload.c.kind.like("cheer:%"))
+        for kind, data in await session.execute(sqlalchemy.select(payload.c.kind, payload.c.data).where(decks)):
+            deck = json.loads(data)
+            slots = remaining(deck["slots"])
+            if slots != deck["slots"]:
+                deck["slots"] = slots
+                await session.execute(
+                    payload.update().where(decks, payload.c.kind == kind).values(data=json.dumps(deck))
+                )
+
+
 async def remove_unit(context: idol.SchoolIdolParams, user: main.User, unit_data: main.Unit):
     validate_unit(user, unit_data)
 
@@ -368,8 +416,10 @@ async def remove_unit(context: idol.SchoolIdolParams, user: main.User, unit_data
         await detach_unit_removable_skill(context, unit_data, removable_skill_id)
 
     # Remove from unit
+    await detach_accessory(context, unit_data.id)
     await context.db.main.delete(unit_data)
     await context.db.main.flush()
+    await _detach_cheer_card(context, user.id, unit_data.id)
 
 
 # TODO: Move to consts
@@ -561,9 +611,7 @@ async def add_love_by_deck(context: idol.BasicSchoolIdolContext, user: main.User
     if deck_data is None:
         raise ValueError("invalid deck")
 
-    units = util.ensure_no_none(
-        [await context.db.main.get(main.Unit, unit_id) for unit_id in deck_data[1]], ValueError, "incomplete deck"
-    )
+    units = util.ensure_no_none(await get_units(context, user, deck_data[1]), ValueError, "incomplete deck")
     unit_infos = util.ensure_no_none(
         [await get_unit_info(context, u.unit_id) for u in units], ValueError, "unit info retrieval error"
     )
@@ -591,16 +639,12 @@ async def add_love_by_deck(context: idol.BasicSchoolIdolContext, user: main.User
             value = total_unit_id_increment.get(ud.unit_id, 0) + after_love_int - before_love_int
             total_unit_id_increment[ud.unit_id] = value
 
+    album_updates: list[tuple[int, bool, int]] = []
     for ur, ud, new_love in zip(unit_rarities, units, loves):
         ud.love = new_love
+        album_updates.append((ud.unit_id, ud.love >= ur.after_love_max, total_unit_id_increment[ud.unit_id]))
 
-        await album.update(
-            context,
-            user,
-            ud.unit_id,
-            love_max=ud.love >= ur.after_love_max,
-            favorite_point=album.Increment(total_unit_id_increment[ud.unit_id]),
-        )
+    await album.update_live_bond(context, user, album_updates)
 
     await context.db.main.flush()
     return common.BeforeAfter[list[int]](before=before_love, after=loves)

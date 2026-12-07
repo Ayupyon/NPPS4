@@ -3,6 +3,9 @@ import hashlib
 import pydantic
 
 from .. import idol
+from ..system import score_match_delivery
+from ..system import team_duty_delivery
+from ..system.medley import entry as medley_entry
 from .. import util
 from ..download import event_presentation
 from ..system import event_home
@@ -32,6 +35,17 @@ class BannerListResponse(pydantic.BaseModel):
 
 @idol.register("banner", "bannerList", exclude_none=True)
 async def banner_bannerlist(context: idol.SchoolIdolUserParams) -> BannerListResponse:
+    # Sort after every event provider has added its banners.
+    response = await _banner_list_with_events(context)
+    result = BannerListResponse.model_validate(response.model_dump(exclude_none=True))
+    result.banner_list.sort(key=lambda banner: 0 if banner.banner_type == 0 else 2 if banner.banner_type == 18 else 1)
+    return result
+
+
+@medley_entry.endpoint("banner")
+@team_duty_delivery.endpoint("banner", "bannerList")
+@score_match_delivery.endpoint("banner", "bannerList")
+async def _banner_list_with_events(context: idol.SchoolIdolUserParams) -> BannerListResponse:
     current_user = await user.get_current(context)
     # TODO
     util.stub("banner", "bannerList", context.raw_request_data)

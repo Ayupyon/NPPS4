@@ -1,0 +1,17 @@
+{
+  "version": "0.5.20",
+  "phone_acceptance": "pending; see backlog",
+  "installers_in_git": false,
+  "artifacts": [
+    {
+      "filename": "SIF-Chinese-Android-0.5.20.apk",
+      "bytes": 704531040,
+      "sha256": "e12b2900ff521cfb4638cf80e74ec8d00945346650bbcc4107c35a8fa03dce17"
+    },
+    {
+      "filename": "SIF-Chinese-iOS-0.5.20-598.25-unsigned.ipa",
+      "bytes": 687435556,
+      "sha256": "ca6ba3945871bc357e82cf66507633f11a966f0fa780a223f0395e1eb7d94c3a"
+    }
+  ]
+}

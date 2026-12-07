@@ -37,8 +37,19 @@ def migration_config() -> alembic.config.Config:
 def model_metadata() -> sqlalchemy.MetaData:
     import npps4.db.main
     import npps4.db.marathon
+    import npps4.db.score_match
+    import npps4.db.team_duty
+    import npps4.system.medley.tables
 
-    return npps4.db.main.common.Base.metadata
+    metadata = sqlalchemy.MetaData()
+    for source in (
+        npps4.db.main.common.Base.metadata,
+        npps4.db.team_duty.metadata,
+        npps4.system.medley.tables.Base.metadata,
+    ):
+        for table in source.tables.values():
+            table.to_metadata(metadata)
+    return metadata
 
 
 def target_url(value: str) -> sqlalchemy.engine.URL:

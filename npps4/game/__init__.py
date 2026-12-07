@@ -8,12 +8,19 @@ if not config.is_script_mode():
     from . import award
     from . import background
     from . import banner
+    from . import battle
     from . import challenge
     from . import common
     from . import costume
     from . import download
+    from . import duty
     from . import effort
     from . import event
+    from ..system.medley import catalog as medley_catalog
+
+    if medley_catalog.PACKAGES:
+        from . import festival
+        from . import mf_candidate
     from . import eventscenario
     from . import exchange
     from . import friend
@@ -36,6 +43,7 @@ if not config.is_script_mode():
     from . import profile
     from . import ranking
     from . import reward
+    from . import rlive
     from . import scenario
     from . import secretbox
     from . import stamp

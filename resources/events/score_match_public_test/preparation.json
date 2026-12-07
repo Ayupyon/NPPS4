@@ -1,0 +1,124 @@
+{
+  "status": "draft_not_deployed",
+  "source_rules": "resources/events/score_match_rules.json",
+  "source_sha256": "47e742dd62eaddc54e430511379320c18767eaade6cbb0f8e237d34781c16cbd",
+  "instance": "sif006-public-test-20261119-r1",
+  "changes": [
+    "Removed all 18 initial-selection UR cards from the public-test cheer roster.",
+    "Only card numbers 2220 and 2221 are eligible, each at 20% before and after idolization."
+  ],
+  "cards": [
+    {
+      "unit_id": 2227,
+      "unit_number": 2220,
+      "normal_percent": 20,
+      "idolized_percent": 20
+    },
+    {
+      "unit_id": 2228,
+      "unit_number": 2221,
+      "normal_percent": 20,
+      "idolized_percent": 20
+    }
+  ],
+  "pending": [
+    "Confirm event name and schedule/timezone; those inherited baseline values remain placeholders. Activity PT rank rewards are configured; SMpt rank rewards remain unchanged per user instruction.",
+    "Publish supplied artwork and music/cover resources; validate final download package.",
+    "Deploy candidate scoring companion and select policy on the target server; client acceptance remains pending."
+  ],
+  "live_config_changed": false,
+  "song_pool": {
+    "status": "configured_from_final_user_table",
+    "tracks": 19,
+    "configured_rows": 87,
+    "effective_rows": 104,
+    "difficulty_counts": {
+      "1": 17,
+      "2": 17,
+      "3": 17,
+      "4": 17,
+      "5": 18,
+      "6": 18
+    },
+    "song_pool_mode": "merged",
+    "exceptions": [
+      "smile smile ship Start!: MASTER only",
+      "soldier game: fixed nonrandom TECHNICAL and original MASTER",
+      "Wake up, Challenger!!: EASY through TECHNICAL; missing MASTER excluded by user"
+    ],
+    "master_selection": "Nine-lane non-AC; prefer non-swing when available, otherwise use original swing MASTER",
+    "unavailable": [
+      {
+        "track_id": 725,
+        "name": "Wake up, Challenger!!",
+        "difficulty": 6
+      }
+    ]
+  },
+  "required_server_changes": [
+    "npps4/system/score_match_play.py: preserve fixed TECHNICAL entries; apply native stars and background together",
+    "npps4/system/score_match.py: send dynamic chart metadata for new charts; load native TECHNICAL background"
+  ],
+  "point_rewards": {
+    "tiers": 28,
+    "maximum_threshold": 200000,
+    "totals": {
+      "SOCIAL_POINT": 1600,
+      "GAME_COIN": 680000,
+      "UNIT": 4,
+      "LOVECA": 370
+    },
+    "reward_card_unit_numbers": [
+      83,
+      146,
+      2220,
+      2221
+    ],
+    "reward_card_unit_ids": [
+      89,
+      28,
+      2227,
+      2228
+    ],
+    "source": "User-provided 28-tier activity PT reward table"
+  },
+  "reward_page_rotation": {
+    "source": "event_reward_info.event_point",
+    "selection": "Native cumulative-reward page selects UNIT entries with image_display_flag=1",
+    "cards": [
+      {
+        "unit_number": 2221,
+        "unit_id": 2228
+      },
+      {
+        "unit_number": 2220,
+        "unit_id": 2227
+      },
+      {
+        "unit_number": 146,
+        "unit_id": 28
+      },
+      {
+        "unit_number": 83,
+        "unit_id": 89
+      }
+    ],
+    "order_note": "Native point-reward page inserts newly found cards at front; reverse of reward threshold order.",
+    "client_code_change_required_for_selection": false,
+    "device_tested": false
+  },
+  "point_rank_rewards": {
+    "tiers": 7,
+    "reward_per_tier": {
+      "type": "LOVECA",
+      "id": 4,
+      "amount": 1008
+    },
+    "rank_ranges_unchanged": true,
+    "replaces_previous_tier_items": true
+  },
+  "rating_rank_rewards": {
+    "status": "unchanged_by_explicit_user_instruction",
+    "tiers": 9
+  }
+}

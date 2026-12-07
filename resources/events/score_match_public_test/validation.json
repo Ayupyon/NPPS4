@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "candidate_sha256": "ccbf95fa5c997cea2bbed2218d7ede13d3b2f603d29d58ede55b81127281915c",
+  "isolated_production_cheer_cases": 47,
+  "method": "Unmodified production cheer function with mocked ownership/master lookups, coroutine driven without an event loop.",
+  "verified": [
+    "Initial UR cards excluded at both ranks",
+    "Only card numbers 2220/2221 eligible at 20% at both ranks",
+    "Two eligible cards sum to 40%",
+    "Removed cards contribute zero in a mixed deck",
+    "Songs and all other rules unchanged",
+    "Scoring instance still matches"
+  ],
+  "deployment_status": "not_deployed",
+  "limitations": [
+    "Full-server integration and device tests not run"
+  ]
+}

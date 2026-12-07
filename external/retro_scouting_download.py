@@ -44,10 +44,6 @@ async def get_raw_files(request, platform, files):
             delegated.append(path)
         else:
             url = str(request.url_for("static_file", path=item["path"]))
-            # Match n4dlapi's Android resource-download compatibility handling.
-            # This applies only to public static assets, never login/gameplay APIs.
-            if int(platform) == 2 and url.startswith("https://"):
-                url = "http" + url[5:]
             result[index] = dltype.BaseInfo(
                 url=url, size=item["size"], checksums=dltype.Checksum(md5=item["md5"], sha256=item["sha256"])
             )

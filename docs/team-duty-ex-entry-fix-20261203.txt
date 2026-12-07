@@ -1,0 +1,74 @@
+协力 EX 入口修复，2026-12-03
+
+状态：修复资源候选已完成；安卓原生模拟器确认能进入房间及歌曲。
+用户最新要求：不用继续完整验证，确认能正常进入、不报错即可。后续检查已停止。
+没有生成或替换 APK / IPA；运行中的正式服务与正式账户数据库未因本次诊断修改。
+
+后续用户反馈与交接
+- 用户明确反馈：iOS 也会在点击 EXPERT 时闪退。
+- 已补充交接给 Client-side，要求双端一并纳入客户端修复与出包。
+- iOS 候选已准备，但同一根因尚未确认；不能将安卓验证结果当作 iOS 已修复的证据。
+- iOS 待玩家人工确认 EXPERT -> 任务动画 -> 房间 -> 歌曲能进入且不报错。
+
+后续 iOS 验证（用户随后明确要求“那你验证啊”）
+- 对实际 IPA 0.5.19 / 598.24 的原始 Lua 字节码和数据库执行验证；不是 iOS 图形引擎或手机测试。
+- check_ios_entry.py 执行原始 EventTeamDutyLive、LiveSetting、LiveTrack、getExtendedLiveSetting、TeamEventModel 和任务动画脚本；没有自行拼接歌曲查询结果。
+- DB_open/DB_query 是显式 SQLite 边界；图形接口仅验证动画准备参数，不渲染原生画面。asset 优先包内这一分支来自安卓原生观测，未在 iOS 引擎中观测。
+- 原始包内读取：90 条仅 10 条可解析，EXPERT 18 条仅 2 条可解析；缺失记录导致原始任务动画访问空歌曲配置报错。
+- 仅加载顺序补丁 + 原始旧包内库 + 真实下载库：90/90，EXPERT 18/18，通过原始 getter 与动画准备检查。
+- 完整候选 + 真实下载库：90/90，EXPERT 18/18。
+- 完整候选 + 缺失下载库、完整候选 + 下载库查询失败：各 90/90，EXPERT 各 18/18（均为显式边界模拟，不是引擎缺失文件测试）。
+- IPA 与已验证安卓的 7 项关键脚本/数据库解密后完全一致，详情 ios-entry-baseline.json。
+- 结果：确认 iOS 包内存在同样的曲库缺项及可触发的 Lua 故障，候选消除了这条脚本故障链。不能据此宣称当前玩家的 iOS 闪退已在手机上复现或修复通过。
+- 证据：work/coop-ex-error-20261203/check_ios_entry.py、ios-entry-validation.json、ios-entry-baseline.json。
+
+其他难度逐档核对（用户要求）
+- 已将同次实际 IPA 脚本验证的 90 条逐项结果按难度重新核对；没有将 EXPERT 的结果直接推定给其他难度。
+- EASY(1)、NORMAL(2)、HARD(3)、EXPERT(4)、MASTER(6)：每档均有 18 首，原包内库每档缺 16 首，每档均在相同的任务动画 pc:4 报错。
+- 修复候选每档 18/18，通过歌曲读取及任务动画准备检查；共 90/90。
+- 仅路径补丁 + 下载库、完整候选 + 缺失下载库、完整候选 + 查询失败回退，逐档也均 18/18（仍为显式边界验证）。
+- 旧包各难度仅 SUNNY DAY SONG 与 sweet&sweet holiday 两首可解析，其他 16 首有相同缺项。
+- song-candidate 的现有修复覆盖五档难度，无需另做仅针对 EXPERT 的补丁；仍未生成安装包。
+- 逐档记录和受影响歌名：work/coop-ex-error-20261203/all-difficulties-entry-validation.json。
+- iOS 真机和原生图形引擎未运行，此结果不等于五档真机入口均已通过。
+
+根因与更正
+- 玩家视频和安卓模拟器均在 announce_live_mission_effect.lua 的 pc:4 报错。
+- pc:4 读取 liveSetting.live_track，实际为空的是歌曲配置，不是 member_category。
+- 原始 0.5.19 模拟器完整下载后、重启后均复现。匹配接口返回 200。
+- 原生 DB 诊断：asset://localization/zh_v2/db/team_duty/team_duty.db_ 实际打开包内旧库，963 条。
+- file://external/ 对应下载库有 1043 条；690089 / 690531 等新歌别名只在下载库中。
+- 旧 member_category_overlay.lua 候选已标为 SUPERSEDED，不应出包。
+- 旧离线检查自行拼接 getExtendedLiveSetting，绕过实际数据库路径，因此不能作为本次修复证据。
+
+最终候选
+C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/work/coop-ex-error-20261203/song-candidate/
+构建：build_song_candidate.py
+源补丁：song_database_overlay.lua
+清单：song-candidate-manifest.json
+- 仅歌曲表查询优先读取下载数据库；保留原生查询、字段转换、其他活动配置的路径。
+- 同时给包内两条 team_duty.db_ 路径补充缺失的 80 条别名，现有 963 条和其他配置表保留。
+- 安卓与 iOS 均已生成三个文件的资源候选，未生成安装包。
+
+实际完成的验证
+- Android 9 x86_64 AVD SifHttps，原生 Game.so，原 0.5.19 签名 APK。
+- 使用现有服务端源码、正式库的隔离副本及临时测试凭据；没有替代活动 HTTP 接口或图形引擎。
+- 仅连接地址和账号选择使用隔离环境补丁；修复验证时已还原原始 TeamEventModel。
+- EX、4 倍 LP：任务动画 -> 房间匹配 -> 开始歌曲 / 可见谱面，均通过。
+- 本轮歌曲 CheerDay CheerGirl!!；自然失败后能显示奖励页、失败提示并返回活动主页。
+- 只确认上述流程无本次入口报错，不据此宣称所有奖励数值正确或全部活动流程通过。
+- 手机端、iOS 真机未验收。
+- 90 条歌曲的原生逐项断言脚本已准备但按用户指示未运行，不得标注 90/90。
+- 下载库缺失/损坏的引擎回退检查未执行；静态构建检查通过不等于这些运行分支已验收。
+
+证据目录（同候选上级 work/coop-ex-error-20261203）
+emulator-ex-confirmed.png：原始入口错误。
+emulator-db-diagnosis.txt：原生数据库路径和行数诊断。
+emulator-assets-error.json：原始活动脚本与安装包一致。
+emulator-fixed-after-confirm.png：任务动画正常。
+emulator-fixed-after-animation.png：正常进入房间。
+emulator-fixed-room-later.png：实际歌曲谱面。
+emulator-fixed-end-home.png：失败后返回主页。
+
+若合入后续客户端，必须用最终基线重新组合资源，移除所有隔离账号、地址和断言代码。
+本次用户明确缩小验收范围为能进入且不报错；未执行项保持上述记录，不宣称完整回归完成。

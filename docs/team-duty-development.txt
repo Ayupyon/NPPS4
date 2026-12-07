@@ -1,0 +1,168 @@
+2026-11-24 单局排名之后的个人结果页与失败流程修复：
+新增 live_list：原生 TeamEventModel.getRewardCache 会用 live_list 覆盖 live_info；原回包缺失，导致歌曲封面组件对 nil 求长度/遍历。
+result_response 同时兼容新结算及旧 reward 缓存，不重新执行奖励发放。
+失败接口与SM有重要差别：SM gameover仅确认并等待endRoom；友情大合战直接进入m_team/fail，需要完整可展示的PT结算。
+新增 gameover_wire，返回0增量PT、原总PT、0经验/金币、下一档奖励和空奖励清单，并缓存保持重试一致。
+保持现行failure_points=0；不退LP、不发通关奖励、失败不记入最佳分数。未上传结果退出或超时按失败；成功上传后断线保留结算，由worker补发一次。
+验证：47项测试通过；生产数据库副本中四人通关/主动失败/中途退出重登/超时/成功上传后退出/选队前退出及重试通过。
+iOS和安卓已发布包原始Lua均复现歌曲列表缺失及旧失败PT空字段异常；修复后真实结果模型→成绩封面、活动PT与奖励组件通过。
+图形/计时/奖励弹窗原语使用测试桩；尚不代表手机全部动画、社员展示和设备渲染均已实测，需用户复测。
+记录及部署备份：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/work/team-duty-v050/result-followup。
+本次仅服务端更新，不生成新客户端，不改数据库表结构。
+
+下次客户端更新待办（2026-11-24，用户要求暂不单独出包）：
+移除进入友情大合战时自动弹出的灰色玩法横幅（IMG_6007.JPG）。用户确认合并到下次更新。
+已删除 work/team-duty-v050/prepare_release.py 内 common/controller/event.lua 覆盖脚本的自动 growl.go 调用，保留进入页面回调和手动规则说明按钮。
+当前已安装的0.5.0 release仍包含此提示；服务端无法关闭，新打包客户端才生效。尚未重新生成安装包。
+友情大合战房间页面顶部加成仍为英文：Tap Score Up、Full Support、times。
+参考截图：C:/Users/28671/Documents/Tencent Files/2867120491/FileRecv/MobileFile/IMG_6008.JPG。
+下次生成新版客户端时一并汉化，核对双端文本/贴图及动态倍率、次数排版；保留真实加成数值。
+
+2026-11-24 演唱会成功后结果页闪退修复：
+实际 endRoom 缓存缺少 event_team_duty.mission_reward，原生 room_result.lua 对 nil 调用 next 导致异常。
+team_duty_protocol.result_response 补齐空 mission_reward 和 player_num；新结算及旧缓存都经兼容层返回。
+旧缓存不重新结算，不重发奖励，不修改活动进度或数据库结构。
+iOS/安卓原始 Lua 均复现旧回包异常；修复后原生房间结果场景回调可进入个人奖励页（图形/计时器为桩，未代替手机实测）。
+46项测试、Black检查、真实账号数据库副本上的四人结算/重试/奖励去重检查通过。
+复现、验证和部署备份：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/work/team-duty-v050/result-fix。
+
+当前版本：0.5.0 release，iOS构建598.3 / Android版本码1309110502。
+本段替代下方旧版测试规则：已扣真实LP并恢复演唱会奖励、PT/共同目标奖励、两类排名与结束结算。
+第28回专属券及饰品材料按原数量替换普通11连招募券，当前精选招募增加相应消耗入口。
+room_user_status对象回包修正并通过双端原生房间组件；171张原中文资源及总得分文字标签合入。
+代码：npps4/system/team_duty_rewards.py；配置：resources/events/team_duty_rewards_28.json。
+奖励到账去重、目标提示确认、榜单冻结存入原team_duty_payload，保留活动实例，不修改数据库结构。
+44项针对性测试及隔离数据库端到端验证通过。手机实测待用户确认。
+安装与范围说明：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/outputs/client-v0.5.0-release/更新说明.txt
+代码/数据备份、来源和验证：work/team-duty-v050/release。
+以下为旧版历史记录，不代表当前奖励或LP配置：
+
+友情大合战 0.5.0 测试开发
+
+服务端 LP 消耗更新（2026-11-23）
+已取消免费游玩。基础费用 EASY/NORMAL/HARD/EXPERT/MASTER 为 5/10/15/25/25，乘以玩家选择的 LP 倍率。
+公房匹配成功入场扣除；私房等待不扣，确认开始并进入选队时分别扣除各玩家的 LP。
+使用现有 User LP 字段和 team_duty_payload 入场费用快照、扣费记录，无数据库表结构变化。
+账号扣费与房间操作同一事务；失败回滚、请求重试不重复扣费。启用前已入场的旧房间不追扣。
+打歌失败或扣费后主动退出不返还 LP；暂不增加账号经验、金币、心、绊或正式奖励。
+只需重新登录刷新 dutyInfo，现有 test2 客户端无需重装。其固定“免费游玩”提示仍是旧文案，实际费用以难度选择和 LP 余额为准。
+验证：10项扣费测试、30项原玩法测试、独立数据库真实编队四人结算及私房扣费、双端原生 Lua 读取五档费用通过。
+隔离联调确认除预期 LP 字段和更新时间外账号字段不变；普通余额、溢出 LP、不足 LP 和并发重试均覆盖。
+记录：work/team-duty-v050/lp、server_check_lp.py、native_lp_check.py。
+
+最新补丁：0.5.0-test2
+输出目录：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/outputs/client-v0.5.0-test2
+Android版本码1309110501；iOS构建598.2。需要覆盖安装，汉化及原玩法保持。
+内置μ's版友情大合战BGM：asset_bgm_id=201，BGM_025原版MP3/OGG。
+客户端资源能力字段team_duty_assets=2；服务端对test1继续返回其内置的旧BGM，防止静音。
+24种资源能力输入、30项玩法测试、独立数据库适配、双端Lua读取、双端完整音频解码验证通过。
+尚需手机实际播放验证。原第28回回包尚未取得，选用依据与完整复刻差异见docs/team-duty-reference-28.txt。
+本次没有修改数据库表、活动实例或冻结玩法规则，也没有清空测试进度。
+
+以下为test1基础范围及记录（test2继承）：
+
+客户端
+Android：SIF-Chinese-Android-v0.5.0-test1.apk
+版本名 9.11-zh0.5.0-test1，版本码 1309110500，与 0.4.10 签名一致，可覆盖安装。
+iOS：SIF-Chinese-v0.5.0-test1-unsigned.ipa
+版本 0.5.0，构建 598.1，未签名，需通过现有签名方式安装。
+
+当前服务器地址
+https://zope-lanka-hypothetical-capitol.trycloudflare.com
+此前服务器及临时隧道处于关闭状态，本次启动生成了新地址。客户端连接设置请使用上面的地址。
+
+本版范围
+1. 首页活动入口、原生友情大合战界面、公房、六位房号私房。
+2. EASY / NORMAL / HARD / EXPERT / MASTER 五档；三首歌共十五张谱面：
+   僕らのLIVE 君とのLIFE、Sunny Day Song、Snow halation。
+3. 按房主、活动实例和难度轮换歌曲，加入他人房间跟随房主。
+4. 公房最多四人，准备等待期为60秒；缺席位由NPC同学补齐。
+   私房至少两名玩家后由房主开始，或四人到齐进入选队。
+5. 得分/PERFECT任务、话筒应援、任务评级、贡献排名、独立测试PT、共同目标与历史。
+6. 返回活动会退出未完成的旧对局；不会取消其他已开打玩家的结算。
+7. 已应用中文提示、房间号文案和六档共同目标称号；保留原有中文界面资源。
+8. 内置音乐/标题资源，沿用0.4.10的HTTPS下载、普通演唱会恢复等修复。
+
+测试规则
+现按上述 LP 消耗更新扣除真实LP；不增加账号经验、金币、心、绊或正式奖励。
+只记录本次活动独立的PT、次数、最高分及共同目标。界面上的奖励和正式排行榜入口显示测试说明。
+话筒公式使用当前暂定实现；测试PT、任务目标和NPC数值用于联调，尚不是正式活动最终参数。
+暂用通用背景和现有活动入口素材。正式奖励、排行榜结算、活动专属美术和表情同步仍待后续完善。
+活动实例 team-duty-v050-test-r1，配置 resources/events/team_duty_test.json；初始开放期约14天。
+
+建议按顺序测试
+1. 登录并进入友情大合战，检查中文文字、背景和五档难度。
+2. 单人进公房选队，等待同学补位，确认音乐、谱面、话筒及打歌背景。
+3. 完成一首，检查房间结果、测试PT、共同目标和历史；再开一局。
+4. 两台设备建/进六位房号私房，房主开始，再测试四人公房。
+5. 测试失败、退出及重进。反馈时注明系统、歌曲、难度、所在页面以及是否多人。
+
+验证边界
+30项房间与事务测试通过。真实编队适配在独立数据库副本运行：四人开打/结算、私房、账号数据不变。
+双端打补丁后的原生Lua模型读取服务端样本成功：活动首页、任务、匹配、私房、应援、结果。
+Android签名一致、16KB对齐、流式ZIP、解包MD5、资源CRC检查通过；未改动native库及DEX。
+iOS归档CRC、未改资源、文件属性、主应用和扩展版本检查通过。
+以上不代替手机实测；尚未在真实Android/iOS设备上验证安装、画面、音频和四人联机。
+
+数据库迁移
+版本 a050d017c001；新增八张独立表：
+team_duty_mutex、team_duty_event、team_duty_room、team_duty_seat、team_duty_active、team_duty_request、team_duty_progress、team_duty_payload。
+分别保存锁、规则快照、房间、席位、活跃房间、幂等请求、测试进度和原生响应快照。
+迁移前完成SQLite备份，迁移后完整性检查通过，既有表的行数保持不变。
+备份和验证记录位于 work/team-duty-v050；迁移记录 migration-apply.json 包含备份完整路径。
+
+SHA256
+Android：7cd989da45ca55e325581b7ff6a50ac9186a63ae70a1f79e6cef2ef058b08103
+iOS：2ee73b622d2555822f07b3e9799512a64acc7c3d2637bcc6c438cd0163b2f899
+
+开发文件
+npps4/game/duty.py：19个原生接口。
+npps4/system/team_duty.py：账号/编队及原生响应适配。
+npps4/system/team_duty_rooms.py：房间状态机、轮换、恢复和结算。
+npps4/system/team_duty_delivery.py：仅0.5.0协议客户端可见的入口。
+npps4/system/team_duty_worker.py：后台超时处理。
+资料与构建脚本：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/work/team-duty-v050
+验证命令：venv/Scripts/python.exe -m unittest tests.test_team_duty -q
+
+2026-11-24：结算后403、公房30秒与机器人等待循环修正
+- duty/allUserMission、endWait等原生后续调用会漏带客户端兼容标记。首次明确声明协议的已认证登录会话保存令牌SHA-256摘要和素材版本；相同会话的无标记请求继承验证结果。新登录、其他用户、显式不兼容标记仍拒绝。无明文令牌落库。
+- 配置public_wait_seconds=30，仅用于公共匹配；private_lobby仍300秒，私人选队准备沿用policy.public_wait=60秒。
+- lobby在剩余5秒时补齐机器人、冻结成员，ready_at固定在原截止时间，不在时间归零后另加5秒。轮询延迟到截止时间之后也不追加等待；4名真人准备完成可提前开始原5秒倒计时。
+- worker同时扫描最后5秒的lobby。当前房间规则hash、活动实例、排名和奖励账本不变；无数据库结构变更。
+- 验证：52项测试通过；真实账号数据库副本覆盖成功、失败、退出、超时、漏标记的endRoom/allUserMission以及扣LP/发奖重试去重；双方安装包原生CountDownTimer/Matching/room_start脚本复现旧循环，修复后正常轮询和延迟轮询均只开始1次、不返回等待室。绘制及网络使用桩，不能替代手机实测。
+- 未生成新客户端；加成英文汉化和移除进活动横幅仍按用户要求留到下次客户端更新。
+- 备份、验证脚本、报告：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/work/team-duty-v050/matching-fix。
+
+失败pt核对（未完成数值校正，不应把当前0pt视为原版规则）：
+- 原游戏帮助存档 https://llsif.gamedbs.jp/help/ 的なかよしマッチ说明：失败时的pt不会因为消耗LP倍率功能而改变；失败不发歌曲任务达成奖励，不能复活；强退仍消耗LP。
+- 早期第4回资料列EASY13、NORMAL29、HARD51、EXPERT100。来源 https://w.atwiki.jp/lovelive-sif/pages/625.html 。该表不是第28回，且不含MASTER，不能直接当作最后一期全难度数值。
+- 新版攻略 https://xn--hckp3ac2l023wu2ve.com/nakayoshi-match-pt.html 记载MASTER成功基础390，但没有失败值；不能据此未经验证地宣称MASTER失败130。
+- 本次没有调整failure_points=0，也没有按未证实的数值补发历史失败pt。仍待取得最后一期失败回包/实测证据后修正立即到账、结果页面与重试去重。当前成功pt公式也属旧测试简化公式，并未据此宣称与原版全部一致。
+
+2026-11-24：演唱会记录闪退、机器人强度与原期歌单核对
+- 原生演唱会记录的任务进度条需要 mission_result_value。旧响应缺失导致 Lua 比较 nil；现在按房间最终任务结果填写，同时补齐详情页需要的 setting_award_id。兼容旧记录，不重算历史奖励。
+- 根据用户选择启用 dynamic_bots：以房内已准备真人的编队属性、话筒及相同编队/属性/难度的近期成功成绩估算强度，适度随机头像、名字、话筒、分数和连击。此为本服近似方案，不宣称是官方 CPU 算法。
+- 头像池使用两端现有安装包都包含觉醒头像及立绘的18张初始UR；每房不重复。数据在开打前生成并保存在席位快照，轮询、重试、重启、结算和历史页面保持一致；已冻结的旧房间保留原数据。
+- 私房最后一名真人准备时先保存已验证编队，避免生成机器人时漏掉该队伍。公房仍30秒、私房大厅仍300秒、私人选队仍60秒；机器人不参与玩家排名和发奖。
+- 验证：57项自动测试通过；最终头像池另通过4项机器人回归测试。两端现有安装包的原生Lua均复现旧记录崩溃，修复响应通过36条记录的列表/详情及空列表检查。真实数据库副本覆盖公房、私房、分页、越权、重复结算、读取记录不改变LP/奖励/进度；不代替手机实测。
+- 本次不改数据库结构、不生成安装包。验证脚本和报告位于 work/team-duty-v050/history-fix。
+- 歌单核对：第28回原期18首，当前活动3首/15张谱，仅《僕らのLIVE 君とのLIFE》重合；缺17首，SUNNY DAY SONG与Snow halation属于额外测试曲。18首在本地谱面目录均有E/N/H/EX/MASTER记录；尚未逐首验证音乐/谱面文件及两端活动别名。本次仅核对，不替换曲池。完整清单见 docs/team-duty-song-audit-28.txt。
+
+2026-11-24：原版第28回18首歌单上线
+- 按原期18首与EX/MASTER音符数选谱，共90张；移出SUNNY DAY SONG和Snow halation的新匹配。旧活动实例、积分、奖励账本、排名与历史保留；旧10张非活动谱的映射继续保留以支持历史显示。
+- 无人对局时备份数据库，显式维护更新team_duty_event同一实例的rules/rule_hash，仅改songs字段；没有更改数据库结构。常规请求仍拒绝随意修改已发布规则。轮换列表在曲池变化时重建。
+- minimum_song_asset_revision=4：直接请求和登录会话缓存都检查资源版本，旧包不进入新曲池；无标记的后续原生请求仍能继承已验证的新版本会话。
+- 新包0.5.0-pool18：iOS 598.4未签名IPA，Android 1309110503同证书签名APK。内置18首MP3/OGG及封面、标题；90张谱面仍由服务端下发。移除自动进入横幅，房间加成以原生中文文本替换英文显示，保留原动画时钟和回调。
+- 验证：59项回归测试；数据库副本内90张谱面完成匹配/机器人补位/开打/结算/重复请求/历史；双端90条原生数据库映射和6类加成回调通过；双端133条新旧历史及空列表通过；所有36个音频文件完整解码。APK签名、对齐、ZIP流式读取与双端CRC均通过。不替代手机实测。
+- 发布目录：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/outputs/client-v0.5.0-pool18
+- 备份、迁移脚本和检查报告：work/team-duty-v050/original-pool；原隧道网址保留。
+
+2026-11-25：pool18 客户端在机器人入房后、显示加成前崩溃修复
+- 用户在 iOS 反馈；从两端已发布 pool18 安装包加载真实 UI_Form、SWFPlayer 和 TeamBonusEffect Lua 均复现同一错误：加成汉化使用了不存在的 getWrappedLabelTask。改为原生支持的 setNodeLabelText；保留原动画时钟及完成回调。
+- 上一条记录所称“6类加成回调通过”仅基于带错误接口的 UI 替身，不能证明真实界面兼容。已移除该替身测试；新的回归直接执行安装包内的 UI_Form/SWFPlayer，只模拟引擎边界。
+- 新测试覆盖每端6类加成、单/双加成标志共12例；验证中文节点赋值、延迟回调仅一次、重复清理及提前退出取消回调。旧包复现失败、新包全部通过；尚无真机复测结果。
+- 新包0.5.0-pool18-fix1：iOS构建598.5未签名IPA；Android版本名9.11-zh0.5.0-rel03、版本码1309110504，同证书签名APK。双端游戏资源仅team_bonus.lua一项变化；18首曲库、资源协议版本4及其余资源保持原样。
+- 打包逐项校验未改资源，双端CRC通过；Android签名匹配、16KB对齐及流式ZIP检查通过。此次没有修改服务端、数据库或活动进度，也没有重启服务和隧道。用户需更换客户端安装包。
+- 发布目录：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/outputs/client-v0.5.0-pool18-fix1
+- 复现、回归和包差异记录：work/team-duty-v050/bonus-fix/{reproduction,fixed-validation,package-diff}.json。
+- 验证命令：NPPS4/venv/Scripts/python.exe work/team-duty-v050/bonus-fix/check_bonus.py --fixed（在LoveLive Private Server工作目录执行）；不加--fixed可复现旧包错误。

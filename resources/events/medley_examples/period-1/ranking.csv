@@ -1,0 +1,3 @@
+﻿metric,first,last,key,kind,item_id,amount
+pt,1,3,pt-top3,coin,0,100
+score,1,3,score-top3,coin,0,100

@@ -1,0 +1,51 @@
+{
+  "status": "offline_checks_passed_not_deployed",
+  "candidate_sha256": "ccbf95fa5c997cea2bbed2218d7ede13d3b2f603d29d58ede55b81127281915c",
+  "new_pool_tests_passed": 9,
+  "existing_random_chart_tests_passed": 7,
+  "production_serialization_chart_cases": 104,
+  "randomized_chart_cases": 510,
+  "technical_star_and_background_changes": [
+    {
+      "name": "決めたよHand in Hand",
+      "expert_stars": 10,
+      "technical_stars": 11,
+      "expert_background": 10,
+      "technical_background": 32
+    },
+    {
+      "name": "SUNNY DAY SONG",
+      "expert_stars": 10,
+      "technical_stars": 11,
+      "expert_background": 10,
+      "technical_background": 32
+    },
+    {
+      "name": "ユメノトビラ",
+      "expert_stars": 10,
+      "technical_stars": 11,
+      "expert_background": 10,
+      "technical_background": 32
+    },
+    {
+      "name": "KiRa-KiRa Sensation!",
+      "expert_stars": 10,
+      "technical_stars": 11,
+      "expert_background": 10,
+      "technical_background": 32
+    },
+    {
+      "name": "君のこころは輝いてるかい？",
+      "expert_stars": 9,
+      "technical_stars": 10,
+      "expert_background": 9,
+      "technical_background": 10
+    }
+  ],
+  "client_package_generated": false,
+  "native_client_validation": "not_run: existing Lua bridge is Python 3.12 only; current interpreter is 3.13; dependency retrieval unavailable",
+  "full_async_server_regression": "not_run: async event loop startup hangs in current sandbox",
+  "device_tested": false,
+  "previous_candidate_sha256": "85e29cd8af91c4c922073dd97b50436ab8938e2d0008970d00f7dbdc90b5738e",
+  "cheer_update_revalidation": "9 public-test tests passed after removal of initial UR bonuses and update to two 20% reward cards; song pool unchanged."
+}

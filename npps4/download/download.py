@@ -89,6 +89,8 @@ async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformTyp
 
     published: dict[int, dltype.BaseInfo] = {}
     delegated: list[str] = []
+    from ..system import score_match_delivery
+
     store = event_presentation.get_store(pathlib.Path(config.ROOT_DIR))
     for index, filename in enumerate(files):
         name = filename.removeprefix("external/")
@@ -96,7 +98,13 @@ async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformTyp
             delegated.append(filename)
             continue
         try:
-            asset = store.raw_file(request, platform, name)
+            sm_asset = event_presentation.ASSET.fullmatch(name)
+            try:
+                sm_releases = score_match_delivery.store.read_catalog()["releases"]
+            except (OSError, ValueError, TypeError, KeyError):
+                sm_releases = {}
+            selected = score_match_delivery.store if sm_asset and sm_asset[1] in sm_releases else store
+            asset = selected.raw_file(request, platform, name)
         except (OSError, ValueError, TypeError, KeyError):
             asset = None
         published[index] = asset or dltype.BaseInfo(url="", size=0, checksums=dltype.Checksum(md5="", sha256=""))

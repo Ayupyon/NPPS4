@@ -6,6 +6,7 @@ from .. import idol
 from .. import util
 from ..system import common
 from ..system import mail
+from ..system import user
 
 from typing import Any
 
@@ -61,6 +62,7 @@ class MailResponse(pydantic.BaseModel):
     notice_list: list[dict[str, Any]]
     next_id: int = 0
     has_next: bool = False
+    friend_greet_cnt: int | None = None
 
 
 @idol.register("notice", "noticeMarquee")
@@ -83,7 +85,11 @@ async def notice_noticefriendvariety(
 async def notice_friend_greeting(context: idol.SchoolIdolUserParams, request: InboxRequest) -> MailResponse:
     request.check()
     notices, next_id, has_next = await mail.inbox(context, request.next_id)
-    return MailResponse(notice_list=notices, next_id=next_id, has_next=has_next)
+    # Reading a page must not clear the badge for unread mail on other pages.
+    await context.db.main.flush()
+    current = await user.get_current(context)
+    unread, _ = await mail.summary(context, current.id)
+    return MailResponse(notice_list=notices, next_id=next_id, has_next=has_next, friend_greet_cnt=unread)
 
 
 @idol.register("notice", "noticeUserGreetingHistory", batchable=False)

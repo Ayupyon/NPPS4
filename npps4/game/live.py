@@ -8,6 +8,9 @@ import pydantic
 
 from .. import const
 from .. import idol
+from ..system import score_match_delivery
+from ..system import team_duty_delivery
+from ..system.medley import entry as medley_entry
 from .. import util
 from ..config import config
 from ..db import main
@@ -21,6 +24,7 @@ from ..system import item
 from ..system import live
 from ..system import live_model
 from ..system import marathon
+from ..system import score_match
 from ..system import master_challenge
 from ..system import museum
 from ..system import ranking
@@ -347,6 +351,9 @@ async def live_livestatus(context: idol.SchoolIdolUserParams) -> LiveStatusRespo
 
 
 @idol.register("live", "schedule", exclude_none=True)
+@medley_entry.endpoint("live")
+@team_duty_delivery.endpoint("live", "schedule")
+@score_match_delivery.endpoint("live", "schedule")
 async def live_schedule(context: idol.SchoolIdolUserParams) -> LiveScheduleResponse:
     ts = util.time()
     _, event_rule = await marathon.visible_period(context)
@@ -542,6 +549,13 @@ async def live_precisescore(
 
 @idol.register("live", "play", xmc_verify=idol.XMCVerifyMode.CROSS)
 async def live_play(context: idol.SchoolIdolUserParams, request: LivePlayRequest) -> LivePlayResponse | marathon.Wire:
+    if score_match.POLICY["enabled"]:
+        await score_match.lock(context)
+        await score_match.sweep(context)
+        if (
+            await score_match.sql(context, "SELECT 1 FROM sif006_active WHERE user_id=:u", u=context.token.user_id)
+        ).scalar():
+            score_match.reject("finish Score Match before another live")
     if marathon.enabled():
         with marathon.live_scope(context):
             return await marathon.play(context, request, play_live)
@@ -653,7 +667,9 @@ async def start_live(
 
     calculator = advanced.TeamStatCalculator(context)
     museum_data = await museum.get_museum_info_data(context, current_user)
-    deck_units = [await unit.get_unit(context, i) for i in deck_data[1]]
+    deck_units = util.ensure_no_none(
+        await unit.get_units(context, current_user, deck_data[1]), ValueError, "incomplete deck"
+    )
     stats = await calculator.get_live_stats(
         request.unit_deck_id,
         deck_units,
@@ -726,6 +742,7 @@ async def settle_live_reward(context: idol.SchoolIdolUserParams, request: LiveRe
     current_user = await user.get_current(context)
     live_in_progress = await live.get_live_in_progress(context, current_user)
     if live_in_progress is None:
+        reward_egg.capture_failed_live(context, current_user.id)
         raise idol.error.IdolError(detail="attempt to finish live show without playing", http_code=403)
     trusted_song = reward_egg.get_policy() is not None and await reward_egg.verify_live_binding(
         context, live_in_progress, request.live_difficulty_id
@@ -745,6 +762,14 @@ async def settle_live_reward(context: idol.SchoolIdolUserParams, request: LiveRe
 
     if request.max_combo > len(beatmap_data.notes_list):
         raise idol.error.IdolError(detail="...", http_code=423)
+
+    current_deck = await unit.load_unit_deck(context, current_user, live_in_progress.unit_deck_id)
+    if current_deck is None:
+        raise idol.error.IdolError(idol.error.ERROR_CODE_LIVE_INVALID_UNIT_DECK)
+    # Keep these objects alive for the whole settlement: the ORM identity map uses weak references.
+    deck_units = util.ensure_no_none(
+        await unit.get_units(context, current_user, current_deck[1]), ValueError, "incomplete deck"
+    )
 
     # Get old data
     live_clear_data = await live.get_live_clear_data(context, current_user, request.live_difficulty_id, True)
@@ -849,28 +874,20 @@ async def settle_live_reward(context: idol.SchoolIdolUserParams, request: LiveRe
     song_category = None
     if trusted_song:
         song_category = (await live.get_live_track_info(context, live_setting.live_track_id)).member_category
-    effort_result, _ = await effort.add_effort(
-        context, current_user, score * live_in_progress.lp_factor, offer_after_live=True, song_category=song_category
+    effort_result, limited_effort_box = await effort.settle_live(
+        context, current_user, score * live_in_progress.lp_factor, song_category
     )
-    for eff in effort_result:
-        for r in eff.rewards:
-            add_result = await advanced.add_item(context, current_user, r)
-            if not add_result.success:
-                # TODO: Message
-                await reward.add_item(
-                    context, current_user, r, "FIXME: Live Show! Clear message for JP", "Live Show! Clear"
-                )
-                r.reward_box_flag = True
+    await effort.grant_box_rewards(
+        context, current_user, effort_result, "FIXME: Live Show! Clear message for JP", "Live Show! Clear"
+    )
 
     # Get current deck
-    current_deck = await unit.load_unit_deck(context, current_user, live_in_progress.unit_deck_id)
     subscenario_unlocks: list[int] = []
     assert current_deck is not None
     unit_types_in_deck: set[int] = set()
     unit_deck_full_info: list[unit_model.UnitInfoData] = []
     unit_deck_unit_ids: list[int] = []
-    for unit_owning_user_id in current_deck[1]:
-        unit_data = await unit.get_unit(context, unit_owning_user_id)
+    for unit_data in deck_units:
         unit.validate_unit(current_user, unit_data)
 
         unit_info = await unit.get_unit_info(context, unit_data.unit_id)
@@ -1002,7 +1019,7 @@ async def settle_live_reward(context: idol.SchoolIdolUserParams, request: LiveRe
         reward_unit_list=reward_unit_list,
         unlocked_subscenario_ids=subscenario_unlocks,
         effort_point=effort_result,
-        limited_effort_box=await reward_egg.offer_info(context, current_user.id),
+        limited_effort_box=limited_effort_box,
         unit_list=[
             LiveRewardResponseUnitList.from_unit_data(
                 unit_data_full, position=i + 1, before_love=before_after_loves.before[i]
@@ -1010,7 +1027,7 @@ async def settle_live_reward(context: idol.SchoolIdolUserParams, request: LiveRe
             for i, unit_data_full in enumerate(unit_deck_full_info)
         ],
         before_user_info=old_user_info,
-        after_user_info=await user.get_user_info(context, current_user),
+        after_user_info=user_info,
         next_level_info=next_level_info,
         goal_accomp_info=LiveRewardGoalAccomplishedInfo(
             achieved_ids=accomplished_live_goals, rewards=live_goal_rewards

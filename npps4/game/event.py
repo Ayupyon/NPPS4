@@ -4,11 +4,16 @@ import pathlib
 import pydantic
 
 from .. import idol
+from ..system import score_match_delivery
+from ..system import team_duty_delivery
+from ..system.medley import entry as medley_entry
 from .. import util
 from ..config import config
 from ..download import event_presentation
 from ..system import common
 from ..system import marathon
+from ..system.medley import catalog as medley_catalog
+from ..system import score_match
 
 from typing import Any
 
@@ -64,6 +69,9 @@ class PresentationResponse(pydantic.RootModel[dict[str, Any]]):
 
 
 @idol.register("event", "eventList")
+@medley_entry.endpoint("event")
+@team_duty_delivery.endpoint("event", "eventList")
+@score_match_delivery.endpoint("event", "eventList")
 async def event_eventlist(context: idol.SchoolIdolUserParams) -> marathon.Wire:
     if not marathon.enabled():
         raise idol.error.by_code(idol.error.ERROR_CODE_EVENT_NO_EVENT_DATA)
@@ -99,10 +107,27 @@ async def event_eventlist(context: idol.SchoolIdolUserParams) -> marathon.Wire:
 
 @idol.register("event", "eventYellDeck", batchable=False)
 async def event_yell_deck(context: idol.SchoolIdolUserParams, request: marathon.CheerRequest) -> None:
+    from ..system import team_duty
+
+    if team_duty.CONFIG.get("enabled") and team_duty.POLICY and request.event_id == team_duty.POLICY.event_id:
+        return await team_duty.save_cheer(context, request)
+    if request.event_id in medley_catalog.PACKAGES:
+        from . import festival
+
+        await festival.run(
+            festival.service(context),
+            request.event_id,
+            "yell",
+            dict(unit_deck_detail=[row.model_dump() for row in request.unit_deck_detail]),
+        )
+        return
+    if score_match.handles(request.event_id):
+        return await score_match.save_cheer(context, request)
     await marathon.save_cheer(context, request)
 
 
 @idol.register("event", "presentation", batchable=False)
+@score_match_delivery.endpoint("event", "presentation")
 async def event_presentation_info(
     context: idol.SchoolIdolAuthParams, request: PresentationRequest
 ) -> PresentationResponse:

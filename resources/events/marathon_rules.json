@@ -1195,5 +1195,8 @@
         ]
       }
     }
-  }
+  },
+  "hidden_period_keys": [
+    "sif005-love-heart-history-20261109-r1"
+  ]
 }

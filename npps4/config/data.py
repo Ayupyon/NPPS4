@@ -136,6 +136,7 @@ class _Gameplay(pydantic.BaseModel):
     daily_friend_scout: bool = False
     scout_audit: bool = False
     friend_mail: bool = False
+    score_match_policy: str | None = None
     marathon_policy: str | None = None
     event_client_resources: bool = False
     reward_egg_policy: str | None = None

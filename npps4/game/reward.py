@@ -1,5 +1,6 @@
 import enum
 import json
+import re
 
 import pydantic
 
@@ -23,6 +24,19 @@ from ..system import user
 from typing import Any
 
 
+def present_message(message: str) -> str:
+    """Older MF gifts stored their ledger key in the player-visible message."""
+    if not message.startswith("MF "):
+        return message
+    match = re.fullmatch(r"MF [0-9]+ (pt|rank:pt|rank:score):[a-zA-Z0-9_.-]{1,80}", message)
+    if match:
+        labels = {"pt": "累计 PT 奖励", "rank:pt": "活动 PT 排名奖励", "rank:score": "歌曲分数排名奖励"}
+        return f"Medley Festival {labels[match[1]]}"
+    if re.fullmatch(r"MF [0-9]+ drop:[0-9a-f]{32}:[0-9]+", message):
+        return "Medley Festival 演出奖励"
+    return message
+
+
 class IncentiveItem(pydantic.BaseModel):
     model_config = pydantic.ConfigDict(extra="allow")
 
@@ -44,7 +58,7 @@ class IncentiveItem(pydantic.BaseModel):
             add_type=const.ADD_TYPE(i.add_type),
             amount=i.amount,
             item_category_id=0,
-            incentive_message=i.get_message(context.lang),
+            incentive_message=present_message(i.get_message(context.lang)),
             insert_date=util.timestamp_to_datetime(i.insert_date),
             remaining_time="Forever" if i.expire_date == 0 else util.timestamp_to_datetime(i.expire_date),
         )

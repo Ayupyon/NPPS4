@@ -8,6 +8,7 @@ from . import advanced
 from . import common
 from . import item
 from . import item_model
+from . import reward
 from . import reward_egg
 from .. import const
 from .. import data
@@ -63,6 +64,16 @@ class EffortPointInfo(common.BeforeAfter[int]):
     live_effort_point_box_spec_id: int
     capacity: int
     rewards: list[pydantic.SerializeAsAny[common.AnyItem]]
+
+
+async def grant_box_rewards(
+    context: idol.BasicSchoolIdolContext, user: main.User, boxes: list[EffortPointInfo], reason_jp: str, reason_en: str
+) -> None:
+    for box in boxes:
+        rows = []
+        for prize in box.rewards:
+            rows.extend(row for row, _ in await reward.deliver_live_item(context, user, prize, reason_jp, reason_en))
+        box.rewards = rows
 
 
 class EggProgress(EffortPointInfo):
@@ -202,3 +213,11 @@ async def add_effort(
 
     await context.db.main.flush()
     return result, offer_limited_box_id
+
+
+async def settle_live(
+    context: idol.BasicSchoolIdolContext, player: main.User, amount: int, song_category: int | None
+) -> tuple[list[EffortPointInfo], dict[str, int] | list[object]]:
+    """Snapshot progress and the pending choice together, in the live reward transaction."""
+    boxes, _ = await add_effort(context, player, amount, offer_after_live=True, song_category=song_category)
+    return boxes, await reward_egg.offer_info(context, player.id)

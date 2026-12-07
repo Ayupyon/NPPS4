@@ -1,0 +1,80 @@
+第一期友情大合战歌单／奖励切换记录（2026-12-02）
+
+状态：已上线；手机实机验收待完成。没有生成 APK／IPA。
+范围：按用户确认保留现有机制，只替换歌曲、PT 奖励和两类排名奖励。共同目标奖励保持现状。
+保持：MASTER 难度、LP／PT 公式、应援加成、机器人和匹配机制、累计每 1 亿一档／10 亿完成十档共同目标、账号进度和已领取记录。
+页面、banner 和 BGM 未改。下载包没有活动页面／banner／UI 资源；现有 event-art ZIP 哈希一致。
+
+原版依据：日服第 1 回（2017-07-20 ～ 2017-07-31）。
+https://xn--hckp3ac2l023wu2ve.com/1st-nakayoshi-match.html
+原始 event_common.db_：event_id 102；PT reward_id 3834～3890；活动排名组 710～716。
+EASY／NORMAL／HARD／EXPERT 使用原版歌曲谱面；MASTER 保留现有机制，补用对应歌曲原生 MASTER 谱面。
+
+歌曲（18 首，每首 5 个难度，共 90 张谱面）：
+- WAO-WAO Powerful day!（track_id 450，EXPERT 592 notes）
+- Happy maker!（track_id 299，EXPERT 555 notes）
+- Love marginal（track_id 11，EXPERT 498 notes）
+- CheerDay CheerGirl!（track_id 494，EXPERT 480 notes）
+- ススメ→トゥモロウ（track_id 25，EXPERT 474 notes）
+- Oh,Love＆Peace!（track_id 10，EXPERT 457 notes）
+- 好きですが好きですか？（track_id 445，EXPERT 596 notes）
+- SUNNY DAY SONG（track_id 442，EXPERT 566 notes）
+- スピカテリブル（track_id 395，EXPERT 544 notes）
+- sweet&sweet holiday（track_id 12，EXPERT 471 notes）
+- Pure girls project（track_id 123，EXPERT 469 notes）
+- これから（track_id 511，EXPERT 307 notes）
+- Super LOVE=Super LIVE!（track_id 458，EXPERT 599 notes）
+- NO EXIT ORION（track_id 464，EXPERT 581 notes）
+- LOVELESS WORLD（track_id 186，EXPERT 550 notes）
+- Paradise Live（track_id 146，EXPERT 509 notes）
+- UNBALANCED LOVE（track_id 193，EXPERT 435 notes）
+- Wonderful Rush（track_id 9，EXPERT 386 notes）
+
+奖励：
+- 累计 PT：57 档，最后一档 160000 PT。
+- 小泉花阳 SR（卡号 #1254，unit_id 1268）：25000、60000、100000 PT。
+- 活动 PT 排名：7 档；南小鸟 SR（卡号 #1253，unit_id 1267），采用第一期原版分档。
+- 单曲分数排名：9 档，原版贴纸奖励。普通招募券使用单次招募券 ITEM 1。
+- 共同目标奖励没有替换，仍为现有十档及原有节点。
+- 已领取的同一 PT 档位不重复补发或改发；新表中已达到但未领取的档位会在下一次正常结算时按现有逻辑发放。
+
+累计 PT 档位：
+20, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5750, 6500, 7250, 8000, 8750, 9500, 11000, 12500, 15000, 17500, 20000, 22500, 25000, 27500, 30000, 32500, 35000, 37500, 40000, 42500, 45000, 47500, 50000, 52500, 55000, 57500, 60000, 62500, 65000, 67500, 70000, 75000, 80000, 90000, 100000, 110000, 120000, 130000, 140000, 150000, 160000
+
+活动排名档位：
+1～10000, 10001～50000, 50001～120000, 120001～250000, 250001～450000, 450001～700000, 700001～1000000
+
+分数排名档位：
+1～10000, 10001～30000, 30001～50000, 50001～75000, 75001～120000, 120001～250000, 250001～450000, 450001～700000, 700001～1000000
+
+下载和版本兼容：
+- 沿用 Android／iOS 0.5.17 的真实 type-5 登录下载流程；package_id 959488693。
+- 包大小 57793923 bytes（约 55.1 MiB）；SHA256 b95a401c907535b5e3531a1326a8dc00956de46ebec029d905fb132e0c484bf6。
+- 完整退出并重新打开游戏，完成资源下载后再进协力。已下载的包通过客户端原生 receipt 排除，避免重复下载。
+- 旧登录会话尚未完成下载时不能获得新歌单，提示完整重启下载；不再错误要求旧的 0.5.0 版本。
+- 保留原有数据库谱面行与历史记录资源。新包不会被当前其他活动的下载包覆盖。
+
+验证证据（本目录为 work/coop-first-20261202）：
+- regression.json：35 项内容授权、活动入口、LP、奖励和共同目标回归通过。
+- rewards-validation.json：3 项原版奖励测试通过，57／7／9 档奖励生成、领取防重复、共同目标不变。
+- pool-flow-validation.json：隔离数据库副本中，90 张谱面逐一走通匹配、选队、机器人补位、演唱会、结算重试、记录查询。
+- native-validation.json：两端 0.5.17 实际 Lua／数据库，各 90 个谱面映射和 64 个 LINK 图片依赖通过。
+- resources-report.json：18 首歌曲的 MP3／OGG 共 36 条音频流均可解码，缺失资源数 0。
+- download-native-validation.json：实际包内 Lua 的 type-5 请求、receipt 识别、下载完成回调顺序通过；引擎边界使用替身，不是实机测试。
+- live-content-validation.json：运行服务上双端协议共 24 个请求符合预期（20 个 200，4 个预期的下载未完成拦截 403）；实际 ZIP GET 校验哈希，实际 lbonus/execute 成功，入口及奖励 57／7／9 档正确。测试账号已清理。
+- final-validation.json：公网首页及资源 HEAD 200；沿用原隧道和 URL；真实账号活动进度逐行等于上线前备份。
+
+部署：
+- 游戏服务 PID 38248；沿用 tunnel PID 22984，地址没有变化。
+- 数据库迁移仍为 f03951376002，没有新增或修改表结构。
+- 只更新 team_duty_event 当前实例的 rules／rule_hash；切换事务只修改 1 行，全部表行数保持。
+- 上线前确认没有正在进行的普通／SM／MF／协力演唱会，正常关闭游戏进程后切换，隧道没有重启。
+- 备份：main-before-round1.sqlite3；原配置和代码在 before/；最终源码与资源哈希在 release-lock.json。
+
+仍需手机验收：
+1. 完整重登，资源下载完成后进入协力活动；页面和 banner 应与原先一致。
+2. 各难度进入选队、匹配、加成和演唱会；新歌的标题、图标、音乐、谱面正常。
+3. 成功／失败结算、PT 奖励和礼物盒显示；查看原有记录；再次登录不重复下载。
+4. 以上未获得真机操作或日志证据，不能据离线与协议检查宣称不存在实机闪退。
+
+本次未处理不属于此次歌单／奖励替换范围的其他客户端待办。

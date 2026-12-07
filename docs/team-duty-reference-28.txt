@@ -1,0 +1,48 @@
+当前版本：0.5.0 release，iOS构建598.3 / Android版本码1309110502。
+本段替代下方旧版测试规则：已扣真实LP并恢复演唱会奖励、PT/共同目标奖励、两类排名与结束结算。
+第28回专属券及饰品材料按原数量替换普通11连招募券，当前精选招募增加相应消耗入口。
+room_user_status对象回包修正并通过双端原生房间组件；171张原中文资源及总得分文字标签合入。
+代码：npps4/system/team_duty_rewards.py；配置：resources/events/team_duty_rewards_28.json。
+奖励到账去重、目标提示确认、榜单冻结存入原team_duty_payload，保留活动实例，不修改数据库结构。
+44项针对性测试及隔离数据库端到端验证通过。手机实测待用户确认。
+安装与范围说明：C:/Users/28671/Documents/ChatGPT/LoveLive Private Server/outputs/client-v0.5.0-release/更新说明.txt
+代码/数据备份、来源和验证：work/team-duty-v050/release。
+以下为旧版历史记录，不代表当前奖励或LP配置：
+
+友情大合战复刻参考：日服第28回
+
+参考期
+原活动：第28回 なかよしマッチ（最后一期），2023-03-05 16:00 至 2023-03-15 14:59，日本时间。
+原客户端 event_common.db_：event_id=231、event_category_id=6、member_category=1（μ's）。
+资料站顺序号229与客户端event_id=231不是同一个编号。
+活动列表：https://llwiki.org/mediawiki/index.php?title=LoveLive!學園偶像祭活動列表&variant=zh-hans
+原游戏帮助存档：https://llsif.gamedbs.jp/help/
+
+当前部署与参考期分离
+仍使用测试活动ID 102、实例 team-duty-v050-test-r1；参考期不是重置现有测试数据的理由。
+规则、房间、个人PT、歌曲轮换和账号状态沿用test1。本次没有增加或修改数据库表。
+以后更新以原生59.4客户端逻辑和第28回原资料为依据；不明确的公式保留待核实标记。
+
+0.5.0-test2 BGM调整
+选用 asset_bgm_id=201 -> assets/sound/ui/bgm/BGM_025.mp3。
+iOS原版MP3及Android原版OGG均从已有原客户端bootstrap归档提取，保留原始加密字节，不转码。
+双端音源约140.9秒，原生模型读取dutyInfo中的asset_bgm_id；Android声音引擎使用同名OGG。
+原生sound.playBGM仅调用AssetPath/SND_Open，没有缺文件时自动下载的逻辑。
+现有上游getfile对该资源返回size=0，因此test2内置音源，不依赖空的下载地址。
+新包发送team_duty_assets=2；旧test1保留其已有BGM，避免收到未内置的音源编号。
+presentation配置不进入冻结的玩法policy；调整BGM不改现有活动规则快照。
+
+BGM资料的核实边界
+原asset.db_确认201与BGM_025的映射；已有duty接口参考实现使用201。
+第28回原数据库确认μ's阵营；音源目录列出独立的Companion Match Event (μ's)。
+目录：https://www.smashcustommusic.net/song/123821
+选用μ's版原友情大合战BGM是上述证据支持的判断。
+尚未取得第28回dutyInfo原始回包或当期完整录屏，不能声称已逐字节确认该期服务端BGM值。
+手机实际播放仍由测试确认；桌面验证覆盖完整音频解码与双端原生Lua取值。
+
+与完整原活动仍有差异
+已可测：原生中文页面、公房/私房、四人协作、SCORE/PERFECT任务、应援、评级与贡献排名、历史、按房主轮换。
+待补齐：第28回完整曲库与专属美术、房间表情同步、正式LP与演唱会奖励、PT奖励、PT/SCORE排行榜与结算。
+待核实：最终话筒公式、逐曲任务目标、共同目标的阶段与奖励，以及失败/超时的原版结算细节。
+当前三首歌、免费玩法、测试PT和单个共同目标仍是联调用配置；不等于第28回全部规则。
+原期属于关服前大感谢祭，包含当期专用招募券。重现正式奖励前还需把相关招募池、券与奖励链接通。

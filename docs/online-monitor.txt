@@ -1,0 +1,49 @@
+NPPS4 在线人数监测工具
+
+启动：双击仓库根目录“在线人数监测.lnk”，无 CMD 窗口。
+原 Online-Monitor.cmd 仍可使用，启动后立即退出，不再随 CMD 关闭查看窗口。
+查看窗口启动失败时弹窗提示，详情保存到 data/online-monitor/dashboard.log。
+现有 Start-Test-Server.cmd 在本地服务就绪后也会自动启动后台采集。
+查看窗口可以关闭，后台采集仍继续；重复打开不会启动重复采集器。
+重启电脑后需打开上述任一工具恢复采集。休眠、关机和采集器停止期间无法补回数据。
+
+统计内容
+1. 当前活跃在线账号数：session.user_id 去重；最近 60 秒内有请求。
+   不统计未登录会话、user_id=0、未来时间戳；多设备同一账号只算一次。
+2. 指定时段的采样峰值和首次达到该峰值的时间。
+   支持 1 小时、24 小时、7 天、30 天、全部记录，以及自定义本机日期时间。
+   自定义格式：2026-12-02 18:00:00，选择“自定义”后点击查询。
+3. 监测以来采样峰值，跨窗口关闭和进程重启保留。
+4. 开服以来峰值：未知。安装监测前未保存完整在线历史，不能通过现存 session 表可靠还原。
+   不能将监测以来峰值称为开服以来峰值；若以后找到完整历史，需要另行核验和导入。
+5. 导出所选时段 CSV，含 UNIX 秒、本机时间、人数和失败信息。
+
+统计局限
+这是服务端请求活跃度估计，不是客户端连接状态或真正同时在线人数。
+无心跳时，停留、后台或演出超过 1 分钟没有请求可能被视为离线。
+退出后从最后一次请求起约 1 分钟消失，另有采样和界面刷新的数秒延迟。
+每 5 秒采集，两个采样点之间的短暂峰值可能遗漏。
+服务不可达、数据库读取错误记为 NULL/未知，不作为 0 人。有效零人数正常计入。
+查询范围早于首次记录，包含失败点，或采集点相隔超过 15 秒，界面提示记录不完整。
+最近采集距现在超过 15 秒时，当前人数显示未知。曲线以每像素最小值/最大值保留峰值。
+界面使用 Windows 本机时区，数据库使用 UNIX 时间；夏令时重叠时可输入含时区偏移的 ISO 时间。
+
+数据与运行位置
+游戏来源：本仓库 config.toml 的 database.url（支持 NPPS4_CONFIG / NPPS4_CONFIG_DATABASE_URL）。
+当前工具专用于本机 SQLite 与 http://127.0.0.1:51376/，不自动识别其他部署。
+游戏数据库使用 SQLite mode=ro，仅读取 session.user_id / last_accessed。
+不读取账号口令、会话 token，也不把账号明细写入统计库。
+历史库：data/online-monitor/history-60s.sqlite3；独立于游戏数据库，无游戏表结构变更。
+2026-12-03 起改为 1 分钟口径，峰值从切换后重新累计。
+原 5 分钟口径的 data/online-monitor/history.sqlite3 保留，不与新峰值混合。
+日志：data/online-monitor/collector.log。
+历史不自动清理；请连同服务器备份保存。运行中备份应使用 SQLite backup API，不能只复制主文件。
+数据源、1 分钟窗口和 5 秒频率绑定到历史库，改变口径不会静默合并旧数据。
+
+命令行（仓库根目录）
+venv\Scripts\python.exe tools\online_monitor.py --start-collector
+venv\Scripts\python.exe tools\online_monitor.py --status
+venv\Scripts\python.exe -m unittest discover -s tests -p test_online_monitor.py -v
+
+后台进程命令行为 tools\online_monitor.py --collect。如需停止采集，可在任务管理器中
+核对命令行后只结束该进程；不要结束运行 npps4 的游戏服务进程。重新打开工具可恢复。

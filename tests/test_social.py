@@ -396,11 +396,13 @@ class SocialTest(unittest.IsolatedAsyncioTestCase):
 
         first = (await self.post("notice/noticeFriendGreeting", self.bob, next_id=0))["response_data"]
         self.assertTrue(first["has_next"])
+        self.assertEqual(first["friend_greet_cnt"], 2)
         self.assertEqual([row["notice_id"] for row in first["notice_list"]], list(range(42, 2, -1)))
         self.assertEqual((await self.post("login/topInfo", self.bob))["response_data"]["friend_greet_cnt"], 2)
         last = (await self.post("notice/noticeFriendGreeting", self.bob, next_id=first["next_id"]))["response_data"]
         self.assertEqual([row["notice_id"] for row in last["notice_list"]], [2, 1])
         self.assertEqual((last["has_next"], last["next_id"]), (False, 0))
+        self.assertEqual(last["friend_greet_cnt"], 0)
         self.assertEqual((await self.post("login/topInfo", self.bob))["response_data"]["friend_greet_cnt"], 0)
 
         newer = (await self.post("notice/noticeUserGreetingHistory", self.alice, notice_id=1, is_previous=False))[

@@ -1,0 +1,152 @@
+[
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_01.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 142466,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_01.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_01.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_01.texb"
+  },
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_02.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 137239,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_02.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_02.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_02.texb"
+  },
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_03.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 123292,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_03.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_03.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_03.texb"
+  },
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_04.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 148585,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_04.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_04.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_04.texb"
+  },
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_05.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 132807,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_05.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_05.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_05.texb"
+  },
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_06.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 108711,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_06.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_06.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_06.texb"
+  },
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_07.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 152956,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_07.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_07.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_07.texb"
+  },
+  {
+    "path": "external/assets/image/event/contents/e_bt_03_08.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 127686,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/event/contents/tx_e_bt_03_08.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fevent%2Fcontents%2Fe_bt_03_08.png.imag"
+    },
+    "texture": "external/assets/image/event/contents/tx_e_bt_03_08.texb"
+  },
+  {
+    "path": "external/assets/image/gui/scorematch/ScoreMatch_Button-01_Base-01.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 10834,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/gui/scorematch/tx_button.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fgui%2Fscorematch%2FScoreMatch_Button-01_Base-01.png.imag"
+    },
+    "texture": "external/assets/image/gui/scorematch/tx_button.texb"
+  },
+  {
+    "path": "external/assets/image/gui/event/Event_Balloon-01_Text-01.png.imag",
+    "info": {
+      "kind": "image",
+      "extension": ".imag",
+      "size": 176279,
+      "texture": {
+        "server": "CN",
+        "path": "external/assets/image/gui/event/tx_event.texb"
+      },
+      "mime": "image/png",
+      "url": "/assetBrowser/api/content?server=CN&path=external%2Fassets%2Fimage%2Fgui%2Fevent%2FEvent_Balloon-01_Text-01.png.imag"
+    },
+    "texture": "external/assets/image/gui/event/tx_event.texb"
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "scope": "Actual 0.5.16/0.5.17 AssetPath and menu Lua with explicit HTTP/file/module boundaries; isolated candidate endpoint and real HTTP static download. Not native-device verification.",
+  "native": {
+    "ios": {
+      "client_sha256": "d8f59c1162e7a0fa14c3cc07e145bd24720309115ab6b17364070c676cff1552",
+      "actual_assetpath_and_menu": true,
+      "installed_link_targets_covered": true,
+      "new_path_absent_from_installer": true,
+      "modules": {
+        "common/assets.lua": "320136d53082b401b59ed41c87955e25eb30570f7f98bedcc4ecaef097f9b513",
+        "common/download/prepare.lua": "88ec42455621e8e71aa5058cdf1fa210fd2e5da3d65eb512ddf3f946c759df74",
+        "common/event/contents.lua": "a7ae86c0f44d24df7a358d3bb70504416ebd67c33f5fee3a9e45f5a1da053681",
+        "m_team/model/team_event.lua": "f761cedefb744445352fc1eeff5eddb5130ab1b739d3589ab7624ff2a0ad6cce",
+        "m_event_menu/model/event_menu.lua": "d972cdad111e7c45821adb0787ff0b8c11b09399e8d2ef2f2445e3215c98bdb2"
+      },
+      "first_login_offers": true,
+      "installed_marker_excluded": true,
+      "background_paths_verified": true,
+      "menu_alias_verified": true
+    },
+    "android": {
+      "client_sha256": "79af64991f2776404710c1b2eb0668c0a508c6d977bb9c28cde3e150f244cf1f",
+      "actual_assetpath_and_menu": true,
+      "installed_link_targets_covered": true,
+      "new_path_absent_from_installer": true,
+      "modules": {
+        "common/assets.lua": "c9efb219a417e41f424987d91736c41bc6a4323e2f67ad4c7ab68500bf757823",
+        "common/download/prepare.lua": "88ec42455621e8e71aa5058cdf1fa210fd2e5da3d65eb512ddf3f946c759df74",
+        "common/event/contents.lua": "a7ae86c0f44d24df7a358d3bb70504416ebd67c33f5fee3a9e45f5a1da053681",
+        "m_team/model/team_event.lua": "f761cedefb744445352fc1eeff5eddb5130ab1b739d3589ab7624ff2a0ad6cce",
+        "m_event_menu/model/event_menu.lua": "d972cdad111e7c45821adb0787ff0b8c11b09399e8d2ef2f2445e3215c98bdb2"
+      },
+      "first_login_offers": true,
+      "installed_marker_excluded": true,
+      "background_paths_verified": true,
+      "menu_alias_verified": true
+    },
+    "ios-0517": {
+      "client_sha256": "803dad95c7570a2de658c0eb069d4cd008b7aee9631a7f29925fe16e32e7c673",
+      "actual_assetpath_and_menu": true,
+      "installed_link_targets_covered": true,
+      "new_path_absent_from_installer": true,
+      "modules": {
+        "common/assets.lua": "320136d53082b401b59ed41c87955e25eb30570f7f98bedcc4ecaef097f9b513",
+        "common/download/prepare.lua": "88ec42455621e8e71aa5058cdf1fa210fd2e5da3d65eb512ddf3f946c759df74",
+        "common/event/contents.lua": "a7ae86c0f44d24df7a358d3bb70504416ebd67c33f5fee3a9e45f5a1da053681",
+        "m_team/model/team_event.lua": "f761cedefb744445352fc1eeff5eddb5130ab1b739d3589ab7624ff2a0ad6cce",
+        "m_event_menu/model/event_menu.lua": "d972cdad111e7c45821adb0787ff0b8c11b09399e8d2ef2f2445e3215c98bdb2"
+      },
+      "first_login_offers": true,
+      "installed_marker_excluded": true,
+      "background_paths_verified": true,
+      "menu_alias_verified": true
+    },
+    "android-0517": {
+      "client_sha256": "309cc80cf012869e851d57c9f91fc2415ffaec83661b4a189ee8802f63732b46",
+      "actual_assetpath_and_menu": true,
+      "installed_link_targets_covered": true,
+      "new_path_absent_from_installer": true,
+      "modules": {
+        "common/assets.lua": "c9efb219a417e41f424987d91736c41bc6a4323e2f67ad4c7ab68500bf757823",
+        "common/download/prepare.lua": "88ec42455621e8e71aa5058cdf1fa210fd2e5da3d65eb512ddf3f946c759df74",
+        "common/event/contents.lua": "a7ae86c0f44d24df7a358d3bb70504416ebd67c33f5fee3a9e45f5a1da053681",
+        "m_team/model/team_event.lua": "f761cedefb744445352fc1eeff5eddb5130ab1b739d3589ab7624ff2a0ad6cce",
+        "m_event_menu/model/event_menu.lua": "d972cdad111e7c45821adb0787ff0b8c11b09399e8d2ef2f2445e3215c98bdb2"
+      },
+      "first_login_offers": true,
+      "installed_marker_excluded": true,
+      "background_paths_verified": true,
+      "menu_alias_verified": true
+    }
+  },
+  "server": {
+    "Android": {
+      "http_sha256": "7d0afa0d93c6a059bfb287d081fa7401905736fd42a7646271974f3ab8fcbe75",
+      "retry": true,
+      "installed_skipped": true,
+      "other_packages_preserved": true,
+      "hidden_event_skipped": true
+    },
+    "iOS": {
+      "http_sha256": "7d0afa0d93c6a059bfb287d081fa7401905736fd42a7646271974f3ab8fcbe75",
+      "retry": true,
+      "installed_skipped": true,
+      "other_packages_preserved": true,
+      "hidden_event_skipped": true
+    }
+  },
+  "server_descriptor_path": "assets/image/event/art_20261202/coop_banner.png",
+  "configuration_unchanged": true,
+  "verified_at": "2026-12-02T10:00:15.621981+00:00"
+}

@@ -1,0 +1,132 @@
+{
+  "ios": [
+    {
+      "image": "assets/image/event/banner/e_cp_07.png.imag",
+      "installed_link_target": "localization/zh_lite_v211/assets/image/event/banner/tx_e_cp_07.texb",
+      "target_in_old_update": false,
+      "registered_images": [
+        "Iassets/image/event/banner/e_cp_07.png.imag",
+        "Iassets/image/event/banner/e_cp_07se.png.imag"
+      ]
+    },
+    {
+      "image": "en/assets/image/event/banner/e_cp_07.png.imag",
+      "installed_link_target": "localization/zh_lite_v211/en/assets/image/event/banner/tx_e_cp_07.texb",
+      "target_in_old_update": false,
+      "registered_images": [
+        "Ien/assets/image/event/banner/e_cp_07.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/banner/e_cp_07se.png.imag",
+      "installed_link_target": "localization/zh_lite_v211/assets/image/event/banner/tx_e_cp_07.texb",
+      "target_in_old_update": false,
+      "registered_images": [
+        "Iassets/image/event/banner/e_cp_07.png.imag",
+        "Iassets/image/event/banner/e_cp_07se.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/origin28/top_01bg.png.imag",
+      "installed_link_target": "assets/image/event/origin28/tx_top_01bg.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/origin28/top_01bg.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/origin28/top_01navi.png.imag",
+      "installed_link_target": "assets/image/event/origin28/tx_top_01navi.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/origin28/top_01navi.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/mf_first/banner.png.imag",
+      "installed_link_target": "assets/image/event/mf_first/tx_banner.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/mf_first/banner.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/mf_first/background.png.imag",
+      "installed_link_target": "assets/image/event/mf_first/tx_background.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/mf_first/background.png.imag"
+      ]
+    }
+  ],
+  "android": [
+    {
+      "image": "assets/image/event/banner/e_cp_07.png.imag",
+      "installed_link_target": "assets/image/event/banner/tx_e_cp_07.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/banner/e_cp_07.png.imag",
+        "Iassets/image/event/banner/e_cp_07se.png.imag"
+      ]
+    },
+    {
+      "image": "en/assets/image/event/banner/e_cp_07.png.imag",
+      "installed_link_target": "en/assets/image/event/banner/tx_e_cp_07.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Ien/assets/image/event/banner/e_cp_07.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/banner/e_cp_07se.png.imag",
+      "installed_link_target": "assets/image/event/banner/tx_e_cp_07.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/banner/e_cp_07.png.imag",
+        "Iassets/image/event/banner/e_cp_07se.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/origin28/top_01bg.png.imag",
+      "installed_link_target": "assets/image/event/origin28/tx_top_01bg.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/origin28/top_01bg.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/origin28/top_01navi.png.imag",
+      "installed_link_target": "assets/image/event/origin28/tx_top_01navi.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/origin28/top_01navi.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/mf_first/banner.png.imag",
+      "installed_link_target": "assets/image/event/mf_first/tx_banner.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/mf_first/banner.png.imag"
+      ]
+    },
+    {
+      "image": "assets/image/event/mf_first/background.png.imag",
+      "installed_link_target": "assets/image/event/mf_first/tx_background.texb",
+      "target_in_old_update": true,
+      "registered_images": [
+        "Iassets/image/event/mf_first/background.png.imag"
+      ]
+    }
+  ],
+  "other_published_overlaps": [
+    {
+      "path": "event-home/releases/fa6840fad99fb6ad90d4b785b8796f4a/package.zip",
+      "files": []
+    },
+    {
+      "path": "event-home/releases/c052f299e6da57f5e30c154c29aef362/package.zip",
+      "files": []
+    }
+  ]
+}

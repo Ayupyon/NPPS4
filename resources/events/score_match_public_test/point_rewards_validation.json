@@ -1,0 +1,40 @@
+{
+  "status": "offline_preview_checks_passed",
+  "candidate_sha256": "af4c9f0b6e7919313f77f47775f848585c2c64c9414790bd1f51a805f2783eab",
+  "tiers_checked": 28,
+  "totals": {
+    "friend_points": 1600,
+    "gold": 680000,
+    "loveca": 370,
+    "cards": 4
+  },
+  "rotation_unit_ids": [
+    2228,
+    2227,
+    28,
+    89
+  ],
+  "rotation_unit_numbers": [
+    2221,
+    2220,
+    146,
+    83
+  ],
+  "preview_method": "Production make_item and preview_items functions; card materialization/category lookups stubbed using verified local master rows; real item schemas.",
+  "existing_clients": [
+    {
+      "platform": "ios",
+      "decoded_reward_page_sha256": "0bcb8fcd7c3dfa095b2f4352a3de4f84009819e877e3a73d5f1df0db6e8b2d4a",
+      "native_display_flag_and_rotation_references_present": true
+    },
+    {
+      "platform": "android",
+      "decoded_reward_page_sha256": "0bcb8fcd7c3dfa095b2f4352a3de4f84009819e877e3a73d5f1df0db6e8b2d4a",
+      "native_display_flag_and_rotation_references_present": true
+    }
+  ],
+  "other_rules_unchanged": true,
+  "client_package_generated": false,
+  "deployed": false,
+  "device_tested": false
+}

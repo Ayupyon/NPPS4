@@ -40591,6 +40591,11 @@
 						{
 							"cost_type": 3001,
 							"cost_amount": 50
+						},
+						{
+							"cost_type": 1000,
+							"cost_item_id": 8,
+							"cost_amount": 1
 						}
 					],
 					"unit_count": 11,
@@ -40883,7 +40888,7 @@
 							"cost_amount": 0
 						}
 					],
-					"unit_count": 11
+					"unit_count": 10
 				}
 			],
 			"animation_layout_type": 1,
