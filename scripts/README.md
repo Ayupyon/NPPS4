@@ -27,8 +27,9 @@ python -m npps4 script settle_marathon plan --period-key sif005-love-heart-histo
 
 Review the plan's rankings and rewards. Stop every server or script writing to
 this database and make a database backup using the database's native tools.
-Back up `config.toml`, then point `gameplay.marathon_policy` at the reviewed target
-file. Do not start the server between changing the configuration and applying:
+Back up `config.toml` and your schedule file, then point the Marathon entry in
+`gameplay.event_schedule` at the reviewed target file. Do not start the server between
+changing the configuration and applying:
 
 ```sh
 python -m npps4 script settle_marathon apply --plan settlement-plan.json --server-stopped --backup-confirmed
