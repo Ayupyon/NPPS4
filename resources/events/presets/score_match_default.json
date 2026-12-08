@@ -1,0 +1,62 @@
+{
+  "event_type": "score_match",
+  "rules": {
+    "allowed_factors": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "difficulty_extension_note": "Local test extension: EXPERT and MASTER both cost 25 LP and use base 272 PT / failed 91 PT. MASTER uses the EXPERT basic EXP/coin tier; this is not a claim of exact historical first-event balance.",
+    "initial_rating": 1000,
+    "live_seconds": 360,
+    "lp": {
+      "1": 5,
+      "2": 10,
+      "3": 15,
+      "4": 25,
+      "6": 25
+    },
+    "matching_seconds": 30,
+    "point_rank_rewards": [],
+    "point_rewards": [],
+    "poll_seconds": 2,
+    "pt_base": {
+      "1": 36,
+      "2": 89,
+      "3": 163,
+      "4": 272,
+      "6": 272
+    },
+    "pt_failed": {
+      "1": 12,
+      "2": 30,
+      "3": 55,
+      "4": 91,
+      "6": 91
+    },
+    "rank_percent": [
+      125,
+      115,
+      105,
+      100
+    ],
+    "rating_rank_rewards": [],
+    "rounding": "half_up_after_all_bonuses_test_policy",
+    "schema": 1,
+    "score_percent": [
+      120,
+      115,
+      110,
+      105,
+      100
+    ],
+    "test_rating_delta": [
+      30,
+      10,
+      -10,
+      -30
+    ],
+    "version": "zero-scheduled-20261121-r1"
+  }
+}

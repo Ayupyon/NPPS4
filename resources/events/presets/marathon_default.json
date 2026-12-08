@@ -1,0 +1,43 @@
+{
+  "event_type": "marathon",
+  "rules": {
+    "version": "history-rewards-r2",
+    "allowed_factors": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "normal_token_count": {
+      "1": 5,
+      "2": 10,
+      "3": 15,
+      "4": 20,
+      "5": 20
+    },
+    "normal_point_per_token": 1,
+    "cheer_sources": [
+      "normal",
+      "event"
+    ],
+    "score_percent_by_rank": [
+      120,
+      115,
+      110,
+      105,
+      100
+    ],
+    "combo_percent_by_rank": [
+      110,
+      108,
+      105,
+      102,
+      100
+    ],
+    "minimum_reward_points": 1,
+    "minimum_reward_clears": 1,
+    "point_rewards": [],
+    "point_rank_rewards": [],
+    "score_rank_rewards": []
+  }
+}
