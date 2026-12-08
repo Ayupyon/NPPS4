@@ -1,3 +1,4 @@
+from tests import event_fixtures
 import copy
 import hashlib
 import json
@@ -88,7 +89,7 @@ class RandomChartTest(unittest.TestCase):
         self.assertNotIn("5", old["lp"])
 
     def test_all_real_expert_charts_preserve_notes_and_avoid_collisions(self):
-        for song in sm.POLICY["songs"]:
+        for song in event_fixtures.score_match_rules()["songs"]:
             if song["difficulty"] != 4:
                 continue
             source = json.loads(

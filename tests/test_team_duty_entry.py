@@ -6,7 +6,7 @@ import unittest
 
 from npps4 import idol
 from npps4.system import team_duty as duty
-from npps4.system import team_duty_delivery as delivery
+from npps4.system.events import delivery
 from tests import test_team_duty_billing as fixture
 
 
@@ -15,19 +15,11 @@ class EntryTest(unittest.IsolatedAsyncioTestCase):
     call = fixture.BillingTest.call
 
     async def select(self, module, raw, token="selector-login", uid=1, rollback=False):
-        async def base(c):
-            if module == "event":
-                return duty.Wire(dict(target_list=[]))
-            if module == "live":
-                return duty.Wire(dict(event_list=[]))
-            return duty.Wire(dict(banner_list=[]))
-
-        action = {"event": "eventList", "live": "schedule", "banner": "bannerList"}[module]
         async with idol.BasicSchoolIdolContext() as c:
             c.token = types.SimpleNamespace(user_id=uid)
             c.token_text = token
             c.raw_request_data = raw
-            value = (await delivery.endpoint(module, action)(base)(c)).root
+            value = {"target_list": await delivery.listings(c)}
             if rollback:
                 raise RuntimeError("rollback")
             return value
@@ -36,18 +28,20 @@ class EntryTest(unittest.IsolatedAsyncioTestCase):
         return dict(team_duty_protocol=1, team_duty_assets=4, mf_assets="mf-jp01-r1")
 
     async def test_all_selectors_enable_first_markerless_duty_info(self):
-        duty.CONFIG["minimum_song_asset_revision"] = 4
+        duty.configuration()["minimum_song_asset_revision"] = 4
         for module in ("event", "live", "banner"):
             with self.subTest(module=module):
                 token = "selector-" + module
                 await self.select(module, self.markers(), token)
                 info = await self.call(1, "dutyInfo", token=token, client=dict(module="duty", action="dutyInfo"))
                 self.assertEqual(info["base_info"]["event_id"], self.policy.event_id)
-                self.assertEqual(info["base_info"]["asset_bgm_id"], duty.CONFIG["presentation"]["asset_bgm_id"])
+                self.assertEqual(
+                    info["base_info"]["asset_bgm_id"], duty.configuration()["presentation"]["asset_bgm_id"]
+                )
                 self.assertTrue(await self.call(1, "allUserMission", token=token, client={}))
 
     async def test_parallel_login_batch_and_markerless_duty_info(self):
-        duty.CONFIG["minimum_song_asset_revision"] = 4
+        duty.configuration()["minimum_song_asset_revision"] = 4
         batch = [
             dict(module=m, action=a, **self.markers()) for m, a in (("live", "schedule"), ("festival", "festivalInfo"))
         ]
@@ -62,7 +56,7 @@ class EntryTest(unittest.IsolatedAsyncioTestCase):
                 await self.call(uid, "dutyInfo", client={}, token=token)
 
     async def test_explicit_incompatible_or_partial_markers_do_not_inherit(self):
-        duty.CONFIG["minimum_song_asset_revision"] = 4
+        duty.configuration()["minimum_song_asset_revision"] = 4
         await self.select("live", self.markers())
         for raw in (
             dict(team_duty_protocol=0, team_duty_assets=4),
@@ -77,7 +71,7 @@ class EntryTest(unittest.IsolatedAsyncioTestCase):
                     await self.call(1, "dutyInfo", client=raw, token="selector-login")
 
     async def test_old_client_cannot_create_a_selector_receipt(self):
-        duty.CONFIG["minimum_song_asset_revision"] = 4
+        duty.configuration()["minimum_song_asset_revision"] = 4
         for raw in ({}, dict(team_duty_protocol=1, team_duty_assets=3), "invalid-json"):
             value = await self.select("event", raw)
             self.assertEqual(value["target_list"], [])

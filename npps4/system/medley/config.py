@@ -257,7 +257,7 @@ class Event(Model):
             <= self.open_at
             <= self.start_at
             < self.end_at
-            < self.settle_until
+            <= self.settle_until
             <= self.claim_until
             <= self.close_at
         ):

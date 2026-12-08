@@ -992,38 +992,7 @@ class Engine:
     ) -> dict:
         if self.now < package.event.settle_until:
             raise MFError("ranking may freeze only after settlement grace")
-        if not state.frozen:
-            rows = list(
-                (
-                    await self.db.scalars(
-                        sqlalchemy.select(tables.Progress).where(
-                            tables.Progress.event_id == package.event.instance_id, tables.Progress.plays > 0
-                        )
-                    )
-                ).all()
-            )
-
-            def ranks(values: list[int]) -> dict[int, int]:
-                result = {}
-                for i, value in enumerate(sorted(values, reverse=True), 1):
-                    result.setdefault(value, i)
-                return result
-
-            pt_ranks = ranks([r.pt for r in rows])
-            score_ranks = ranks([r.best_score for r in rows])
-            for row in rows:
-                self.db.add(
-                    tables.Ranking(
-                        event_id=row.event_id,
-                        user_id=row.user_id,
-                        pt=row.pt,
-                        score=row.best_score,
-                        pt_rank=pt_ranks[row.pt],
-                        score_rank=score_ranks[row.best_score],
-                    )
-                )
-            state.frozen = True
-            await self.db.flush()
+        await freeze_ranking(self.db, state, package)
         return {
             "event_id": package.event.instance_id,
             "frozen": True,
@@ -1088,3 +1057,53 @@ class Engine:
             "rank_rewards_supported": bool(package.event.rank_rewards),
             "assets": package.event.assets.model_dump(),
         }
+
+
+async def freeze_registered(database: sqlalchemy.ext.asyncio.AsyncSession, package: config.Package) -> None:
+    event_id = package.event.instance_id
+    locked = await database.execute(
+        sqlalchemy.update(tables.EventState)
+        .where(tables.EventState.event_id == event_id, tables.EventState.frozen.is_(False))
+        .values(revision=tables.EventState.revision + 1)
+    )
+    if locked.rowcount:
+        state = await database.get(tables.EventState, event_id, populate_existing=True)
+        if state is not None and state.package_sha256 == package.sha256:
+            await freeze_ranking(database, state, package)
+
+
+async def freeze_ranking(
+    database: sqlalchemy.ext.asyncio.AsyncSession, state: tables.EventState, package: config.Package
+) -> None:
+    if not state.frozen:
+        rows = list(
+            (
+                await database.scalars(
+                    sqlalchemy.select(tables.Progress).where(
+                        tables.Progress.event_id == package.event.instance_id, tables.Progress.plays > 0
+                    )
+                )
+            ).all()
+        )
+
+        def ranks(values: list[int]) -> dict[int, int]:
+            result = {}
+            for i, value in enumerate(sorted(values, reverse=True), 1):
+                result.setdefault(value, i)
+            return result
+
+        pt_ranks = ranks([r.pt for r in rows])
+        score_ranks = ranks([r.best_score for r in rows])
+        for row in rows:
+            database.add(
+                tables.Ranking(
+                    event_id=row.event_id,
+                    user_id=row.user_id,
+                    pt=row.pt,
+                    score=row.best_score,
+                    pt_rank=pt_ranks[row.pt],
+                    score_rank=score_ranks[row.best_score],
+                )
+            )
+        state.frozen = True
+        await database.flush()

@@ -1,0 +1,4996 @@
+{
+  "event": {
+    "schema_version": 1,
+    "instance_id": 39,
+    "historical_period": "JP-037 / 第1回 Medley Festival / 2014-12-05",
+    "native_test_revision": "mf-jp01-r1",
+    "name": "第一期 Medley Festival",
+    "member_category": 1,
+    "open_at": 1796421600,
+    "start_at": 1796421600,
+    "end_at": 1796594400,
+    "settle_until": 1796598000,
+    "claim_until": 1797199200,
+    "close_at": 1797199200,
+    "template_version": "modern_mf_candidate_0.12",
+    "template_sha256": "158bfca37da25978813d0731964369c8da97bf35c8560dc462821c1f0cb9999b",
+    "songs": [
+      {
+        "track_id": 5,
+        "title": "夏色えがおで1,2,Jump!",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 13,
+        "live_difficulty_id": 300025,
+        "notes": 85,
+        "score_s": 19975,
+        "score_limits": [
+          7990,
+          11985,
+          15980,
+          19975
+        ],
+        "combo_limits": [
+          26,
+          43,
+          60,
+          85
+        ],
+        "chart_sha256": "0291c04032a0cbd1daf7648d3554820d051d28fd54d6fb61e5fe92adfa3a8253",
+        "resource_verified": false
+      },
+      {
+        "track_id": 5,
+        "title": "夏色えがおで1,2,Jump!",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 14,
+        "live_difficulty_id": 300026,
+        "notes": 146,
+        "score_s": 52560,
+        "score_limits": [
+          17520,
+          35040,
+          43800,
+          52560
+        ],
+        "combo_limits": [
+          44,
+          73,
+          102,
+          146
+        ],
+        "chart_sha256": "eb710843e847fb5d24e022eebc1b17794e31867dc11d67d7a2f33cee4d5c7047",
+        "resource_verified": false
+      },
+      {
+        "track_id": 5,
+        "title": "夏色えがおで1,2,Jump!",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 15,
+        "live_difficulty_id": 300027,
+        "notes": 225,
+        "score_s": 119700,
+        "score_limits": [
+          34200,
+          85500,
+          102600,
+          119700
+        ],
+        "combo_limits": [
+          68,
+          113,
+          158,
+          225
+        ],
+        "chart_sha256": "15bdc190e3ea1bfa96c9ea1795b2ef96f83d936ab837bc6eb4aa9e5e740bb750",
+        "resource_verified": false
+      },
+      {
+        "track_id": 5,
+        "title": "夏色えがおで1,2,Jump!",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 77,
+        "live_difficulty_id": 300041,
+        "notes": 370,
+        "score_s": 242905,
+        "score_limits": [
+          74740,
+          205535,
+          224220,
+          242905
+        ],
+        "combo_limits": [
+          111,
+          185,
+          259,
+          370
+        ],
+        "chart_sha256": "d5858f188637a43474ee4f1b59a324112dc19f6670da8c176a066d1364a292c1",
+        "resource_verified": false
+      },
+      {
+        "track_id": 5,
+        "title": "夏色えがおで1,2,Jump!",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 577,
+        "live_difficulty_id": 300855,
+        "notes": 786,
+        "score_s": 580854,
+        "score_limits": [
+          165846,
+          415008,
+          497538,
+          580854
+        ],
+        "combo_limits": [
+          236,
+          393,
+          551,
+          786
+        ],
+        "chart_sha256": "1062c2c350257ae0778338d599a4821a32a50e32dacf8cd650dc9586596cefa9",
+        "resource_verified": false
+      },
+      {
+        "track_id": 10,
+        "title": "Oh,Love＆Peace!",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 28,
+        "live_difficulty_id": 900028,
+        "notes": 113,
+        "score_s": 27968,
+        "score_limits": [
+          11187,
+          16781,
+          22374,
+          27968
+        ],
+        "combo_limits": [
+          34,
+          57,
+          79,
+          113
+        ],
+        "chart_sha256": "b52556ecd5501fba97fd5081b86bd9b9f990e8548a9e90d87a528a50aee40790",
+        "resource_verified": false
+      },
+      {
+        "track_id": 10,
+        "title": "Oh,Love＆Peace!",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 29,
+        "live_difficulty_id": 900029,
+        "notes": 183,
+        "score_s": 71370,
+        "score_limits": [
+          23790,
+          47580,
+          59475,
+          71370
+        ],
+        "combo_limits": [
+          55,
+          92,
+          128,
+          183
+        ],
+        "chart_sha256": "096be68fad022090c5dcbbb6babc32cf79ce97cc3a8bcd9cf2a9ba86ae42af2a",
+        "resource_verified": false
+      },
+      {
+        "track_id": 10,
+        "title": "Oh,Love＆Peace!",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 30,
+        "live_difficulty_id": 900030,
+        "notes": 255,
+        "score_s": 149048,
+        "score_limits": [
+          42585,
+          106463,
+          127755,
+          149048
+        ],
+        "combo_limits": [
+          77,
+          128,
+          179,
+          255
+        ],
+        "chart_sha256": "595a686b98f5c001247726c0b6668872169c77fc0f61fb75798dbb35dcc94507",
+        "resource_verified": false
+      },
+      {
+        "track_id": 10,
+        "title": "Oh,Love＆Peace!",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 96,
+        "live_difficulty_id": 900096,
+        "notes": 457,
+        "score_s": 308932,
+        "score_limits": [
+          95056,
+          261404,
+          285168,
+          308932
+        ],
+        "combo_limits": [
+          138,
+          229,
+          320,
+          457
+        ],
+        "chart_sha256": "c315502a8398645820306142c50e612d69b4f5c4f30372bbe553a124faf3affd",
+        "resource_verified": false
+      },
+      {
+        "track_id": 10,
+        "title": "Oh,Love＆Peace!",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 608,
+        "live_difficulty_id": 900608,
+        "notes": 658,
+        "score_s": 486262,
+        "score_limits": [
+          138838,
+          347424,
+          416514,
+          486262
+        ],
+        "combo_limits": [
+          198,
+          329,
+          461,
+          658
+        ],
+        "chart_sha256": "8179c8beeba6599eaee31eca23dbcb3bb5993c91ec63340b9277aebd84789f86",
+        "resource_verified": false
+      },
+      {
+        "track_id": 23,
+        "title": "ラブノベルス",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 65,
+        "live_difficulty_id": 900065,
+        "notes": 98,
+        "score_s": 22050,
+        "score_limits": [
+          8820,
+          13230,
+          17640,
+          22050
+        ],
+        "combo_limits": [
+          30,
+          49,
+          69,
+          98
+        ],
+        "chart_sha256": "686c3c732eaa69200d66ca9b86ee8bbd48da5900006b736022d78951d65341df",
+        "resource_verified": false
+      },
+      {
+        "track_id": 23,
+        "title": "ラブノベルス",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 66,
+        "live_difficulty_id": 900066,
+        "notes": 167,
+        "score_s": 56112,
+        "score_limits": [
+          18704,
+          37408,
+          46760,
+          56112
+        ],
+        "combo_limits": [
+          51,
+          84,
+          117,
+          167
+        ],
+        "chart_sha256": "b7bd2ca58764f6dd8915cdbd34275e0d25ce3f064de5171d564d20ed1c3fa55b",
+        "resource_verified": false
+      },
+      {
+        "track_id": 23,
+        "title": "ラブノベルス",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 67,
+        "live_difficulty_id": 900067,
+        "notes": 266,
+        "score_s": 130340,
+        "score_limits": [
+          37240,
+          93100,
+          111720,
+          130340
+        ],
+        "combo_limits": [
+          80,
+          133,
+          187,
+          266
+        ],
+        "chart_sha256": "c006211c72351bd3576f124dfc2aeb7878ddd59c42a3f5cd2eaa0d95461311da",
+        "resource_verified": false
+      },
+      {
+        "track_id": 23,
+        "title": "ラブノベルス",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 114,
+        "live_difficulty_id": 900114,
+        "notes": 439,
+        "score_s": 301045,
+        "score_limits": [
+          92629,
+          254730,
+          277887,
+          301045
+        ],
+        "combo_limits": [
+          132,
+          220,
+          308,
+          439
+        ],
+        "chart_sha256": "93a23593ccf24d925f98140ee434501e9dfb9a47ab0fcf65a74bdbe9b3984316",
+        "resource_verified": false
+      },
+      {
+        "track_id": 23,
+        "title": "ラブノベルス",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 650,
+        "live_difficulty_id": 900650,
+        "notes": 600,
+        "score_s": 443400,
+        "score_limits": [
+          126600,
+          316800,
+          379800,
+          443400
+        ],
+        "combo_limits": [
+          180,
+          300,
+          420,
+          600
+        ],
+        "chart_sha256": "0a3d881be1bd159352ff17982ed49adb7f78e34b5ddf3639a53a65ee199b7bdb",
+        "resource_verified": false
+      },
+      {
+        "track_id": 40,
+        "title": "これからのSomeday",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 93,
+        "live_difficulty_id": 900093,
+        "notes": 133,
+        "score_s": 35578,
+        "score_limits": [
+          14231,
+          21347,
+          28462,
+          35578
+        ],
+        "combo_limits": [
+          40,
+          67,
+          94,
+          133
+        ],
+        "chart_sha256": "bf35e9f166da9b6b721b2017ca05b4fb6608372fbd191eb4667daf29b67d4a4a",
+        "resource_verified": false
+      },
+      {
+        "track_id": 40,
+        "title": "これからのSomeday",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 94,
+        "live_difficulty_id": 900094,
+        "notes": 187,
+        "score_s": 81906,
+        "score_limits": [
+          27302,
+          54604,
+          68255,
+          81906
+        ],
+        "combo_limits": [
+          57,
+          94,
+          131,
+          187
+        ],
+        "chart_sha256": "3722050b75981a0ddf2ebaaa3b1e0cca4f171de232afc1a8e057694cb51bd525",
+        "resource_verified": false
+      },
+      {
+        "track_id": 40,
+        "title": "これからのSomeday",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 95,
+        "live_difficulty_id": 900095,
+        "notes": 316,
+        "score_s": 206822,
+        "score_limits": [
+          59092,
+          147730,
+          177276,
+          206822
+        ],
+        "combo_limits": [
+          95,
+          158,
+          222,
+          316
+        ],
+        "chart_sha256": "763c336f7f3651a6f628e73957ef756d3365c1899cb91817d66a1078f64b99df",
+        "resource_verified": false
+      },
+      {
+        "track_id": 40,
+        "title": "これからのSomeday",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 115,
+        "live_difficulty_id": 900115,
+        "notes": 487,
+        "score_s": 348205,
+        "score_limits": [
+          107140,
+          294635,
+          321420,
+          348205
+        ],
+        "combo_limits": [
+          147,
+          244,
+          341,
+          487
+        ],
+        "chart_sha256": "f30442f927ad5219cbdbafa118ca7184e4396f4d16a026b7da2f46bbf51b86b3",
+        "resource_verified": false
+      },
+      {
+        "track_id": 40,
+        "title": "これからのSomeday",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 655,
+        "live_difficulty_id": 900655,
+        "notes": 678,
+        "score_s": 501042,
+        "score_limits": [
+          143058,
+          357984,
+          429174,
+          501042
+        ],
+        "combo_limits": [
+          204,
+          339,
+          475,
+          678
+        ],
+        "chart_sha256": "17f92e147fd9d6b4d2c02ff6a0bfdff120047acdfe35710c6372ae6b98308a31",
+        "resource_verified": false
+      },
+      {
+        "track_id": 67,
+        "title": "Cutie Panther",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 117,
+        "live_difficulty_id": 900117,
+        "notes": 146,
+        "score_s": 36500,
+        "score_limits": [
+          14600,
+          21900,
+          29200,
+          36500
+        ],
+        "combo_limits": [
+          44,
+          73,
+          103,
+          146
+        ],
+        "chart_sha256": "9f1d3ac2d5e878ecabe6bea489b7d55295a5ad1a0e9b12f56e568ac8cf68cc90",
+        "resource_verified": false
+      },
+      {
+        "track_id": 67,
+        "title": "Cutie Panther",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 118,
+        "live_difficulty_id": 900118,
+        "notes": 207,
+        "score_s": 81972,
+        "score_limits": [
+          27324,
+          54648,
+          68310,
+          81972
+        ],
+        "combo_limits": [
+          63,
+          104,
+          145,
+          207
+        ],
+        "chart_sha256": "071c018c12ce43fdcc72afc11433dd9657e523aecbdc2e29da89ac5951a5f667",
+        "resource_verified": false
+      },
+      {
+        "track_id": 67,
+        "title": "Cutie Panther",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 119,
+        "live_difficulty_id": 900119,
+        "notes": 339,
+        "score_s": 201705,
+        "score_limits": [
+          57630,
+          144075,
+          172890,
+          201705
+        ],
+        "combo_limits": [
+          102,
+          170,
+          238,
+          339
+        ],
+        "chart_sha256": "0645b15011cfeb3901f60d7fff1ba84be234fdc141325488558bcae70d4761f7",
+        "resource_verified": false
+      },
+      {
+        "track_id": 67,
+        "title": "Cutie Panther",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 120,
+        "live_difficulty_id": 900120,
+        "notes": 509,
+        "score_s": 349047,
+        "score_limits": [
+          107399,
+          295348,
+          322197,
+          349047
+        ],
+        "combo_limits": [
+          153,
+          255,
+          357,
+          509
+        ],
+        "chart_sha256": "be2f4191d4688208802eb28112fd12c3f0e245c9c3ddb70a71b5acfa86e479bf",
+        "resource_verified": false
+      },
+      {
+        "track_id": 67,
+        "title": "Cutie Panther",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 700,
+        "live_difficulty_id": 900700,
+        "notes": 800,
+        "score_s": 591200,
+        "score_limits": [
+          168800,
+          422400,
+          506400,
+          591200
+        ],
+        "combo_limits": [
+          240,
+          400,
+          560,
+          800
+        ],
+        "chart_sha256": "096bbbc7fc7cc21ff58dbc1a535ff8c3d5d95675ba2eab727d5c3467091d5af0",
+        "resource_verified": false
+      },
+      {
+        "track_id": 166,
+        "title": "Music S.T.A.R.T!!",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 145,
+        "live_difficulty_id": 900145,
+        "notes": 141,
+        "score_s": 39480,
+        "score_limits": [
+          15792,
+          23688,
+          31584,
+          39480
+        ],
+        "combo_limits": [
+          43,
+          71,
+          99,
+          141
+        ],
+        "chart_sha256": "d02adf290029c413b0d65cec5a49322ca67fd90b3572d1692430ba04fcd57068",
+        "resource_verified": false
+      },
+      {
+        "track_id": 166,
+        "title": "Music S.T.A.R.T!!",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 146,
+        "live_difficulty_id": 900146,
+        "notes": 216,
+        "score_s": 99144,
+        "score_limits": [
+          33048,
+          66096,
+          82728,
+          99144
+        ],
+        "combo_limits": [
+          65,
+          108,
+          152,
+          216
+        ],
+        "chart_sha256": "aff4019b028394bedd40da64a38215bad54c31d2d95d3a4c81b8db692f8b16b2",
+        "resource_verified": false
+      },
+      {
+        "track_id": 166,
+        "title": "Music S.T.A.R.T!!",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 147,
+        "live_difficulty_id": 900147,
+        "notes": 325,
+        "score_s": 220675,
+        "score_limits": [
+          63050,
+          157625,
+          189150,
+          220675
+        ],
+        "combo_limits": [
+          98,
+          163,
+          228,
+          325
+        ],
+        "chart_sha256": "5f3dc1528f08af2f819e1d977dc938b02fa55074f73f23e896043af1a0cc7924",
+        "resource_verified": false
+      },
+      {
+        "track_id": 166,
+        "title": "Music S.T.A.R.T!!",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 202,
+        "live_difficulty_id": 900202,
+        "notes": 551,
+        "score_s": 377986,
+        "score_limits": [
+          116261,
+          320131,
+          348783,
+          377986
+        ],
+        "combo_limits": [
+          166,
+          276,
+          386,
+          551
+        ],
+        "chart_sha256": "946d5873301e88a96dad942c9e431a78e09e52a7f7034520b364b0a3b310d044",
+        "resource_verified": false
+      },
+      {
+        "track_id": 166,
+        "title": "Music S.T.A.R.T!!",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 688,
+        "live_difficulty_id": 900688,
+        "notes": 802,
+        "score_s": 592678,
+        "score_limits": [
+          169222,
+          423456,
+          507666,
+          592678
+        ],
+        "combo_limits": [
+          241,
+          401,
+          562,
+          802
+        ],
+        "chart_sha256": "3ab1cd7702163e4988d59ea620f7afcad1846b130205b7003a62fbcbff35ef40",
+        "resource_verified": false
+      },
+      {
+        "track_id": 214,
+        "title": "それは僕たちの奇跡",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 181,
+        "live_difficulty_id": 300138,
+        "notes": 110,
+        "score_s": 31680,
+        "score_limits": [
+          12650,
+          19030,
+          25300,
+          31680
+        ],
+        "combo_limits": [
+          33,
+          55,
+          77,
+          110
+        ],
+        "chart_sha256": "167ba74efc3fe28fa0982fd639748c07be5d38d27bad32825c400e58ec89eb02",
+        "resource_verified": false
+      },
+      {
+        "track_id": 214,
+        "title": "それは僕たちの奇跡",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 182,
+        "live_difficulty_id": 300139,
+        "notes": 200,
+        "score_s": 93600,
+        "score_limits": [
+          31200,
+          62400,
+          78000,
+          93600
+        ],
+        "combo_limits": [
+          60,
+          100,
+          140,
+          200
+        ],
+        "chart_sha256": "ac626e90e188817fa82e304d8d6a9b49f064722405e0240baed4f6db0f01807b",
+        "resource_verified": false
+      },
+      {
+        "track_id": 214,
+        "title": "それは僕たちの奇跡",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 183,
+        "live_difficulty_id": 300140,
+        "notes": 334,
+        "score_s": 230460,
+        "score_limits": [
+          65798,
+          164662,
+          197394,
+          230460
+        ],
+        "combo_limits": [
+          101,
+          167,
+          234,
+          334
+        ],
+        "chart_sha256": "c04296162bf10a1d8c9a323a015ca5230746adaae15b9665d9283d77c49ab474",
+        "resource_verified": false
+      },
+      {
+        "track_id": 214,
+        "title": "それは僕たちの奇跡",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 233,
+        "live_difficulty_id": 300183,
+        "notes": 460,
+        "score_s": 315560,
+        "score_limits": [
+          97060,
+          267260,
+          291180,
+          315560
+        ],
+        "combo_limits": [
+          138,
+          230,
+          322,
+          460
+        ],
+        "chart_sha256": "7315f96870acf39c095cd7ce9e98233fff2fd081ea2aba0571773a411b72cc12",
+        "resource_verified": false
+      },
+      {
+        "track_id": 214,
+        "title": "それは僕たちの奇跡",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 719,
+        "live_difficulty_id": 300658,
+        "notes": 634,
+        "score_s": 468526,
+        "score_limits": [
+          133774,
+          334752,
+          401322,
+          468526
+        ],
+        "combo_limits": [
+          191,
+          317,
+          444,
+          634
+        ],
+        "chart_sha256": "ceb7826f0ee27c44e9c2bd44de38991b008dbb3f1816bce240555c6bc8534a71",
+        "resource_verified": false
+      },
+      {
+        "track_id": 299,
+        "title": "Happy maker!",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 251,
+        "live_difficulty_id": 300188,
+        "notes": 112,
+        "score_s": 39200,
+        "score_limits": [
+          11200,
+          28000,
+          33600,
+          39200
+        ],
+        "combo_limits": [
+          34,
+          56,
+          79,
+          112
+        ],
+        "chart_sha256": "3d8ffebba11f41dd0f489fda9172594e74fd7db34f1a3ca102fa3a7529808ee7",
+        "resource_verified": false
+      },
+      {
+        "track_id": 299,
+        "title": "Happy maker!",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 252,
+        "live_difficulty_id": 300189,
+        "notes": 221,
+        "score_s": 102102,
+        "score_limits": [
+          29172,
+          72930,
+          87516,
+          102102
+        ],
+        "combo_limits": [
+          67,
+          111,
+          155,
+          221
+        ],
+        "chart_sha256": "e1745ba24710688b1f3603a48cfcb0da2141cd802a4af99a4538d2d7a49bb996",
+        "resource_verified": false
+      },
+      {
+        "track_id": 299,
+        "title": "Happy maker!",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 253,
+        "live_difficulty_id": 300190,
+        "notes": 345,
+        "score_s": 205275,
+        "score_limits": [
+          58650,
+          146625,
+          175950,
+          205275
+        ],
+        "combo_limits": [
+          104,
+          173,
+          242,
+          345
+        ],
+        "chart_sha256": "bab5757b9963659269a1cba03df1a2d56ffd27cf6a08ff64931ec2eea60050a5",
+        "resource_verified": false
+      },
+      {
+        "track_id": 299,
+        "title": "Happy maker!",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 306,
+        "live_difficulty_id": 300216,
+        "notes": 555,
+        "score_s": 410145,
+        "score_limits": [
+          117105,
+          293040,
+          351315,
+          410145
+        ],
+        "combo_limits": [
+          167,
+          278,
+          389,
+          555
+        ],
+        "chart_sha256": "ab482ec486e6a165d553ae6d1ec45fe37d517db54f160ca84d5203338e4713f4",
+        "resource_verified": false
+      },
+      {
+        "track_id": 299,
+        "title": "Happy maker!",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 794,
+        "live_difficulty_id": 300854,
+        "notes": 924,
+        "score_s": 595634,
+        "score_limits": [
+          170066,
+          425568,
+          510198,
+          595634
+        ],
+        "combo_limits": [
+          278,
+          462,
+          647,
+          924
+        ],
+        "chart_sha256": "6aa2aed86081d5cbaf2910e44dcf2c73922f8cdff40b366cfde0ba8c44018854",
+        "resource_verified": false
+      },
+      {
+        "track_id": 7,
+        "title": "もぎゅっと“love”で接近中！",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 19,
+        "live_difficulty_id": 300001,
+        "notes": 89,
+        "score_s": 21360,
+        "score_limits": [
+          8544,
+          12816,
+          17088,
+          21360
+        ],
+        "combo_limits": [
+          27,
+          45,
+          62,
+          89
+        ],
+        "chart_sha256": "8644312c39cdef559479750a7dc3f8fddca53f33959351b1f59fc7993a7a10bd",
+        "resource_verified": false
+      },
+      {
+        "track_id": 7,
+        "title": "もぎゅっと“love”で接近中！",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 20,
+        "live_difficulty_id": 300002,
+        "notes": 143,
+        "score_s": 53196,
+        "score_limits": [
+          17732,
+          35464,
+          44330,
+          53196
+        ],
+        "combo_limits": [
+          43,
+          72,
+          100,
+          143
+        ],
+        "chart_sha256": "13192eb0a015e2cd5da9915d871fd59624045a874332dd65267f7b38fd7a4f39",
+        "resource_verified": false
+      },
+      {
+        "track_id": 7,
+        "title": "もぎゅっと“love”で接近中！",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 21,
+        "live_difficulty_id": 300003,
+        "notes": 224,
+        "score_s": 123872,
+        "score_limits": [
+          35392,
+          88480,
+          106176,
+          123872
+        ],
+        "combo_limits": [
+          67,
+          112,
+          157,
+          224
+        ],
+        "chart_sha256": "81fd6173e9bd5e2ba0459380d9108592ac5e00e832b3c8350931eeb5a9d26ea5",
+        "resource_verified": false
+      },
+      {
+        "track_id": 7,
+        "title": "もぎゅっと“love”で接近中！",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 78,
+        "live_difficulty_id": 300042,
+        "notes": 391,
+        "score_s": 260504,
+        "score_limits": [
+          80155,
+          220427,
+          240465,
+          260504
+        ],
+        "combo_limits": [
+          118,
+          196,
+          274,
+          391
+        ],
+        "chart_sha256": "da2db850d1091655438531310b77f51ea2fa4858bfa82975c622923f5660f008",
+        "resource_verified": false
+      },
+      {
+        "track_id": 7,
+        "title": "もぎゅっと“love”で接近中！",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 583,
+        "live_difficulty_id": 300687,
+        "notes": 575,
+        "score_s": 424925,
+        "score_limits": [
+          121325,
+          303600,
+          363975,
+          424925
+        ],
+        "combo_limits": [
+          173,
+          288,
+          403,
+          575
+        ],
+        "chart_sha256": "38c751c03dfaf5af4f81556ef7145c6bc77ce07d65512456e18ed3428ed8a75e",
+        "resource_verified": false
+      },
+      {
+        "track_id": 39,
+        "title": "Listen to my heart!!",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 90,
+        "live_difficulty_id": 900090,
+        "notes": 131,
+        "score_s": 32750,
+        "score_limits": [
+          13100,
+          19650,
+          26200,
+          32750
+        ],
+        "combo_limits": [
+          40,
+          66,
+          92,
+          131
+        ],
+        "chart_sha256": "fdee5ee9d5adb6db9abef976af8d55ac1a82c8a41b1ba1b759d360de233a6031",
+        "resource_verified": false
+      },
+      {
+        "track_id": 39,
+        "title": "Listen to my heart!!",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 91,
+        "live_difficulty_id": 900091,
+        "notes": 215,
+        "score_s": 85140,
+        "score_limits": [
+          28380,
+          56760,
+          70950,
+          85140
+        ],
+        "combo_limits": [
+          65,
+          108,
+          151,
+          215
+        ],
+        "chart_sha256": "c56d0352a9edcaa722e87354cb18c551d00eb5dd754f0a32caaf674ea8eb279d",
+        "resource_verified": false
+      },
+      {
+        "track_id": 39,
+        "title": "Listen to my heart!!",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 92,
+        "live_difficulty_id": 900092,
+        "notes": 343,
+        "score_s": 204085,
+        "score_limits": [
+          58310,
+          145775,
+          174930,
+          204085
+        ],
+        "combo_limits": [
+          103,
+          172,
+          241,
+          343
+        ],
+        "chart_sha256": "bba4cc250039269064d5c869cf0c1457df9b62a08868495593262c793d60eb33",
+        "resource_verified": false
+      },
+      {
+        "track_id": 39,
+        "title": "Listen to my heart!!",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 97,
+        "live_difficulty_id": 900097,
+        "notes": 473,
+        "score_s": 324360,
+        "score_limits": [
+          99803,
+          274458,
+          299409,
+          324360
+        ],
+        "combo_limits": [
+          142,
+          237,
+          331,
+          473
+        ],
+        "chart_sha256": "95e93bfd6b8c4302445b539701204ecaf136345cf10a8ade23b09b18902b650c",
+        "resource_verified": false
+      },
+      {
+        "track_id": 39,
+        "title": "Listen to my heart!!",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 687,
+        "live_difficulty_id": 900687,
+        "notes": 745,
+        "score_s": 550555,
+        "score_limits": [
+          157195,
+          393360,
+          471585,
+          550555
+        ],
+        "combo_limits": [
+          224,
+          373,
+          522,
+          745
+        ],
+        "chart_sha256": "7ff8c02298ac0af3ee516eedb3dbce395417d58214bce59c794c2b32571c6294",
+        "resource_verified": false
+      },
+      {
+        "track_id": 51,
+        "title": "after school NAVIGATORS",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 105,
+        "live_difficulty_id": 900105,
+        "notes": 143,
+        "score_s": 35750,
+        "score_limits": [
+          14300,
+          21450,
+          28600,
+          35750
+        ],
+        "combo_limits": [
+          43,
+          72,
+          101,
+          143
+        ],
+        "chart_sha256": "6e33d6172e296d1ca0ccb9ee9e315b1d66d09f841412932eaea04cc01a58a73c",
+        "resource_verified": false
+      },
+      {
+        "track_id": 51,
+        "title": "after school NAVIGATORS",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 106,
+        "live_difficulty_id": 900106,
+        "notes": 218,
+        "score_s": 86328,
+        "score_limits": [
+          28776,
+          57552,
+          71940,
+          86328
+        ],
+        "combo_limits": [
+          66,
+          109,
+          153,
+          218
+        ],
+        "chart_sha256": "5b759ffa2a55394907389c481a49cc8d265d0babe360b6c91a1b7652e147aa16",
+        "resource_verified": false
+      },
+      {
+        "track_id": 51,
+        "title": "after school NAVIGATORS",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 107,
+        "live_difficulty_id": 900107,
+        "notes": 334,
+        "score_s": 198730,
+        "score_limits": [
+          56780,
+          141950,
+          170340,
+          198730
+        ],
+        "combo_limits": [
+          101,
+          167,
+          234,
+          334
+        ],
+        "chart_sha256": "31f06ae42276faa7db13fce2e8935bfde760ce6e5a04b67928337205a05c30ac",
+        "resource_verified": false
+      },
+      {
+        "track_id": 51,
+        "title": "after school NAVIGATORS",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 108,
+        "live_difficulty_id": 900108,
+        "notes": 492,
+        "score_s": 337389,
+        "score_limits": [
+          103812,
+          285483,
+          311436,
+          337389
+        ],
+        "combo_limits": [
+          148,
+          246,
+          344,
+          492
+        ],
+        "chart_sha256": "c4ee92c1862349f31e83c5dfd24a85532ed134e86b6fcf98452c0e62b9666967",
+        "resource_verified": false
+      },
+      {
+        "track_id": 51,
+        "title": "after school NAVIGATORS",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 699,
+        "live_difficulty_id": 900699,
+        "notes": 732,
+        "score_s": 540948,
+        "score_limits": [
+          154452,
+          386496,
+          463356,
+          540948
+        ],
+        "combo_limits": [
+          220,
+          366,
+          513,
+          732
+        ],
+        "chart_sha256": "f340c613ddbf4c0f30eed9071d1da8f0b0b2082928286384df44d27d65cb5f85",
+        "resource_verified": false
+      },
+      {
+        "track_id": 141,
+        "title": "タカラモノズ",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 129,
+        "live_difficulty_id": 900129,
+        "notes": 142,
+        "score_s": 39050,
+        "score_limits": [
+          15620,
+          23430,
+          31240,
+          39050
+        ],
+        "combo_limits": [
+          43,
+          71,
+          99,
+          142
+        ],
+        "chart_sha256": "a939a960ee4a9e268a976808133112cbaaa15d3fba10b3c1f857a931205ad6ee",
+        "resource_verified": false
+      },
+      {
+        "track_id": 141,
+        "title": "タカラモノズ",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 130,
+        "live_difficulty_id": 900130,
+        "notes": 213,
+        "score_s": 96489,
+        "score_limits": [
+          32163,
+          64326,
+          80408,
+          96489
+        ],
+        "combo_limits": [
+          64,
+          107,
+          149,
+          213
+        ],
+        "chart_sha256": "d1799452e7a2535f4ce63278cd0000f9978b85d9f30e0a4ea31b325d8c7ea887",
+        "resource_verified": false
+      },
+      {
+        "track_id": 141,
+        "title": "タカラモノズ",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 131,
+        "live_difficulty_id": 900131,
+        "notes": 383,
+        "score_s": 257376,
+        "score_limits": [
+          73536,
+          183840,
+          220608,
+          257376
+        ],
+        "combo_limits": [
+          115,
+          192,
+          268,
+          383
+        ],
+        "chart_sha256": "41d3183be5fe8aad757bd5aa5da899c6c1b4e5b31b10c94b648ddc96cb55c1da",
+        "resource_verified": false
+      },
+      {
+        "track_id": 141,
+        "title": "タカラモノズ",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 164,
+        "live_difficulty_id": 900164,
+        "notes": 499,
+        "score_s": 360278,
+        "score_limits": [
+          110778,
+          304889,
+          332334,
+          360278
+        ],
+        "combo_limits": [
+          150,
+          250,
+          350,
+          499
+        ],
+        "chart_sha256": "6d9ed07576aa50a1428b03bbfb478dbc41592328f5c689b9ac53656989b07efd",
+        "resource_verified": false
+      },
+      {
+        "track_id": 141,
+        "title": "タカラモノズ",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 681,
+        "live_difficulty_id": 900681,
+        "notes": 735,
+        "score_s": 543165,
+        "score_limits": [
+          155085,
+          388080,
+          465255,
+          543165
+        ],
+        "combo_limits": [
+          221,
+          368,
+          515,
+          735
+        ],
+        "chart_sha256": "6b58311f8842c58ffb6f70a0f268cda25df0f72b3b73dbb5dc8973b31c9f968f",
+        "resource_verified": false
+      },
+      {
+        "track_id": 143,
+        "title": "キミのくせに！",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 133,
+        "live_difficulty_id": 900133,
+        "notes": 94,
+        "score_s": 23500,
+        "score_limits": [
+          9400,
+          14100,
+          18800,
+          23500
+        ],
+        "combo_limits": [
+          28,
+          47,
+          66,
+          94
+        ],
+        "chart_sha256": "0b3b4bcb2d6770db629a5ffa79a0270a3179b435b9298db2fadbd70e9995a4e2",
+        "resource_verified": false
+      },
+      {
+        "track_id": 143,
+        "title": "キミのくせに！",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 134,
+        "live_difficulty_id": 900134,
+        "notes": 149,
+        "score_s": 59004,
+        "score_limits": [
+          19668,
+          39336,
+          49170,
+          59004
+        ],
+        "combo_limits": [
+          45,
+          75,
+          104,
+          149
+        ],
+        "chart_sha256": "ce26a971f828ee5ca981f851e2fce21fe4f130a723059ac2f3fa37f872d972c4",
+        "resource_verified": false
+      },
+      {
+        "track_id": 143,
+        "title": "キミのくせに！",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 135,
+        "live_difficulty_id": 900135,
+        "notes": 275,
+        "score_s": 163625,
+        "score_limits": [
+          46750,
+          116875,
+          140250,
+          163625
+        ],
+        "combo_limits": [
+          83,
+          138,
+          193,
+          275
+        ],
+        "chart_sha256": "afa17152e4e95f303431f6fc3b34765935a9268fcbf5401ae893a097e0178b42",
+        "resource_verified": false
+      },
+      {
+        "track_id": 143,
+        "title": "キミのくせに！",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 136,
+        "live_difficulty_id": 900136,
+        "notes": 390,
+        "score_s": 267443,
+        "score_limits": [
+          82290,
+          226298,
+          246870,
+          267443
+        ],
+        "combo_limits": [
+          117,
+          195,
+          273,
+          390
+        ],
+        "chart_sha256": "80178e36ada4c26fb30327879c5baccd8c7f8e6cafb04bbf4ac725e0f7927b05",
+        "resource_verified": false
+      },
+      {
+        "track_id": 143,
+        "title": "キミのくせに！",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 720,
+        "live_difficulty_id": 900720,
+        "notes": 589,
+        "score_s": 435271,
+        "score_limits": [
+          124279,
+          310992,
+          372837,
+          435271
+        ],
+        "combo_limits": [
+          177,
+          295,
+          413,
+          589
+        ],
+        "chart_sha256": "81ed8572f15a2f71fe0bdfcf8163a8ba0c871264627db6cc5e4308383f07cc0a",
+        "resource_verified": false
+      },
+      {
+        "track_id": 207,
+        "title": "孤独なHeaven",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 172,
+        "live_difficulty_id": 900172,
+        "notes": 130,
+        "score_s": 32500,
+        "score_limits": [
+          13000,
+          19500,
+          26000,
+          32500
+        ],
+        "combo_limits": [
+          39,
+          65,
+          91,
+          130
+        ],
+        "chart_sha256": "f6974e0b6c5cd35c03b4b0555110b787e3104223b442bdf49c22a5d0f7e30e62",
+        "resource_verified": false
+      },
+      {
+        "track_id": 207,
+        "title": "孤独なHeaven",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 173,
+        "live_difficulty_id": 900173,
+        "notes": 248,
+        "score_s": 98208,
+        "score_limits": [
+          32736,
+          65472,
+          81840,
+          98208
+        ],
+        "combo_limits": [
+          75,
+          124,
+          174,
+          248
+        ],
+        "chart_sha256": "fe53b44cd40789f2202a4df935c4b2d3fa7be6b6af274970524d8cb9d1bf27c3",
+        "resource_verified": false
+      },
+      {
+        "track_id": 207,
+        "title": "孤独なHeaven",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 174,
+        "live_difficulty_id": 900174,
+        "notes": 394,
+        "score_s": 234430,
+        "score_limits": [
+          66980,
+          167450,
+          200940,
+          234430
+        ],
+        "combo_limits": [
+          119,
+          197,
+          276,
+          394
+        ],
+        "chart_sha256": "7c34721c270e7883d5608a7cc3fd255d272fd6120685c63e9f57bb0864c1b3c6",
+        "resource_verified": false
+      },
+      {
+        "track_id": 207,
+        "title": "孤独なHeaven",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 175,
+        "live_difficulty_id": 900175,
+        "notes": 541,
+        "score_s": 371126,
+        "score_limits": [
+          114151,
+          314321,
+          342453,
+          371126
+        ],
+        "combo_limits": [
+          163,
+          271,
+          379,
+          541
+        ],
+        "chart_sha256": "b3a3089fc45b6ccbfe4ceccb564f74d0c85af81a9c94c9ed969c2c23a9c7484b",
+        "resource_verified": false
+      },
+      {
+        "track_id": 207,
+        "title": "孤独なHeaven",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 806,
+        "live_difficulty_id": 900806,
+        "notes": 808,
+        "score_s": 538731,
+        "score_limits": [
+          153819,
+          384912,
+          461457,
+          538731
+        ],
+        "combo_limits": [
+          243,
+          404,
+          566,
+          808
+        ],
+        "chart_sha256": "dcd4c685bfd2083f6cfbbd3dd77bc26636260ba889d956bc8b208720f628b2a3",
+        "resource_verified": false
+      },
+      {
+        "track_id": 242,
+        "title": "ユメノトビラ",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 207,
+        "live_difficulty_id": 300156,
+        "notes": 143,
+        "score_s": 58630,
+        "score_limits": [
+          16731,
+          41899,
+          50193,
+          58630
+        ],
+        "combo_limits": [
+          43,
+          72,
+          101,
+          143
+        ],
+        "chart_sha256": "db49fae23f55690fb291b296a6b1ffec2f5a016f4684d3c4f9a0e32146cb7ad1",
+        "resource_verified": false
+      },
+      {
+        "track_id": 242,
+        "title": "ユメノトビラ",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 208,
+        "live_difficulty_id": 300157,
+        "notes": 227,
+        "score_s": 125531,
+        "score_limits": [
+          35866,
+          89665,
+          107598,
+          125531
+        ],
+        "combo_limits": [
+          69,
+          114,
+          159,
+          227
+        ],
+        "chart_sha256": "b6fc7accfabd454a67d608ed6e580de05d2a9ba4f7d50eb1fbe468ccf7a92dfd",
+        "resource_verified": false
+      },
+      {
+        "track_id": 242,
+        "title": "ユメノトビラ",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 209,
+        "live_difficulty_id": 300158,
+        "notes": 360,
+        "score_s": 250920,
+        "score_limits": [
+          71640,
+          179280,
+          214920,
+          250920
+        ],
+        "combo_limits": [
+          108,
+          180,
+          252,
+          360
+        ],
+        "chart_sha256": "2ea82a10e2c5070277975cfd3d66eea3806cc77572d74964e5c97188321dbc85",
+        "resource_verified": false
+      },
+      {
+        "track_id": 242,
+        "title": "ユメノトビラ",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 257,
+        "live_difficulty_id": 300198,
+        "notes": 577,
+        "score_s": 426403,
+        "score_limits": [
+          121747,
+          304656,
+          365241,
+          426403
+        ],
+        "combo_limits": [
+          174,
+          289,
+          404,
+          577
+        ],
+        "chart_sha256": "88d5a855c80de70bd255819cda3598ef0e8be6b5cd4400779643e7cb9baa4419",
+        "resource_verified": false
+      },
+      {
+        "track_id": 242,
+        "title": "ユメノトビラ",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 744,
+        "live_difficulty_id": 300678,
+        "notes": 866,
+        "score_s": 554250,
+        "score_limits": [
+          158250,
+          396000,
+          474750,
+          554250
+        ],
+        "combo_limits": [
+          260,
+          433,
+          607,
+          866
+        ],
+        "chart_sha256": "a2a5e61883f88f9fdd4ef1a26002c92faff901a20ae16f7f60379cb08b47ba0b",
+        "resource_verified": false
+      },
+      {
+        "track_id": 286,
+        "title": "KiRa-KiRa Sensation!",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 240,
+        "live_difficulty_id": 900240,
+        "notes": 114,
+        "score_s": 39900,
+        "score_limits": [
+          11400,
+          28500,
+          34200,
+          39900
+        ],
+        "combo_limits": [
+          35,
+          57,
+          80,
+          114
+        ],
+        "chart_sha256": "12bcab47464770b803284c66648c6b834a0ea56a2ecc45a4ef1bf8dd4c89ba3e",
+        "resource_verified": false
+      },
+      {
+        "track_id": 286,
+        "title": "KiRa-KiRa Sensation!",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 241,
+        "live_difficulty_id": 900241,
+        "notes": 211,
+        "score_s": 97482,
+        "score_limits": [
+          27852,
+          69630,
+          83556,
+          97482
+        ],
+        "combo_limits": [
+          64,
+          106,
+          148,
+          211
+        ],
+        "chart_sha256": "b8d505377a76787c4322591a3d9faf5ee20b9de796302abc323671b7729a0380",
+        "resource_verified": false
+      },
+      {
+        "track_id": 286,
+        "title": "KiRa-KiRa Sensation!",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 242,
+        "live_difficulty_id": 900242,
+        "notes": 340,
+        "score_s": 202300,
+        "score_limits": [
+          57800,
+          144500,
+          173400,
+          202300
+        ],
+        "combo_limits": [
+          102,
+          170,
+          238,
+          340
+        ],
+        "chart_sha256": "364ddf71755a4821329f8261a4f43a61d5860a1e8f5eed74934f3879daecedfb",
+        "resource_verified": false
+      },
+      {
+        "track_id": 286,
+        "title": "KiRa-KiRa Sensation!",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 284,
+        "live_difficulty_id": 900284,
+        "notes": 503,
+        "score_s": 371717,
+        "score_limits": [
+          106133,
+          265584,
+          318399,
+          371717
+        ],
+        "combo_limits": [
+          151,
+          252,
+          353,
+          503
+        ],
+        "chart_sha256": "6aa286338c24a7e9d3b119a3f62cd58fc78d142943ff1fd87e0f8b87782a1309",
+        "resource_verified": false
+      },
+      {
+        "track_id": 286,
+        "title": "KiRa-KiRa Sensation!",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 788,
+        "live_difficulty_id": 900788,
+        "notes": 754,
+        "score_s": 487740,
+        "score_limits": [
+          139260,
+          348480,
+          417780,
+          487740
+        ],
+        "combo_limits": [
+          227,
+          377,
+          528,
+          754
+        ],
+        "chart_sha256": "d68a267908f9b19014620a4ba7b52a1aea0a0ebac41285ebf158edf379bb4879",
+        "resource_verified": false
+      },
+      {
+        "track_id": 3,
+        "title": "Snow halation",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 7,
+        "live_difficulty_id": 900007,
+        "notes": 81,
+        "score_s": 18630,
+        "score_limits": [
+          7452,
+          11178,
+          14904,
+          18630
+        ],
+        "combo_limits": [
+          24,
+          41,
+          57,
+          81
+        ],
+        "chart_sha256": "9e6f5bad0a8faad0f4c6bc90985cbc817e27f503551789cb94df8d140894b215",
+        "resource_verified": false
+      },
+      {
+        "track_id": 3,
+        "title": "Snow halation",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 8,
+        "live_difficulty_id": 900008,
+        "notes": 139,
+        "score_s": 48372,
+        "score_limits": [
+          16124,
+          32248,
+          40310,
+          48372
+        ],
+        "combo_limits": [
+          42,
+          70,
+          97,
+          139
+        ],
+        "chart_sha256": "3bbc9f95ffc8a5a1f859025554c6c897bb24b7389d403ee4191bac05690d57ff",
+        "resource_verified": false
+      },
+      {
+        "track_id": 3,
+        "title": "Snow halation",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 9,
+        "live_difficulty_id": 900009,
+        "notes": 206,
+        "score_s": 105266,
+        "score_limits": [
+          30076,
+          75190,
+          90228,
+          105266
+        ],
+        "combo_limits": [
+          62,
+          103,
+          144,
+          206
+        ],
+        "chart_sha256": "6501c050f2f434d0eb84d0ab76021c80717f1da55dd5cc1244ad2a042f6cee9e",
+        "resource_verified": false
+      },
+      {
+        "track_id": 3,
+        "title": "Snow halation",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 75,
+        "live_difficulty_id": 900075,
+        "notes": 355,
+        "score_s": 226135,
+        "score_limits": [
+          69580,
+          191345,
+          208740,
+          226135
+        ],
+        "combo_limits": [
+          107,
+          178,
+          249,
+          355
+        ],
+        "chart_sha256": "daa010e273c983a028eb4f7f0765141fedf5ae2e81ea0ca665c553644bb376da",
+        "resource_verified": false
+      },
+      {
+        "track_id": 3,
+        "title": "Snow halation",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 563,
+        "live_difficulty_id": 900563,
+        "notes": 551,
+        "score_s": 407189,
+        "score_limits": [
+          116261,
+          290928,
+          348783,
+          407189
+        ],
+        "combo_limits": [
+          166,
+          276,
+          386,
+          551
+        ],
+        "chart_sha256": "27e3135ee064a0f2d156e9f4c4ff32966b9120a4690392f7d2676325e5f65bd3",
+        "resource_verified": false
+      },
+      {
+        "track_id": 9,
+        "title": "Wonderful Rush",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 25,
+        "live_difficulty_id": 300028,
+        "notes": 111,
+        "score_s": 27195,
+        "score_limits": [
+          10878,
+          16317,
+          21756,
+          27195
+        ],
+        "combo_limits": [
+          33,
+          56,
+          78,
+          111
+        ],
+        "chart_sha256": "4ad50e961da897401edeec67567bb1ff3a22e0a228a85d15c0afa3cd08b98520",
+        "resource_verified": false
+      },
+      {
+        "track_id": 9,
+        "title": "Wonderful Rush",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 26,
+        "live_difficulty_id": 300029,
+        "notes": 172,
+        "score_s": 66048,
+        "score_limits": [
+          22016,
+          44032,
+          55040,
+          66048
+        ],
+        "combo_limits": [
+          52,
+          86,
+          120,
+          172
+        ],
+        "chart_sha256": "d3d43f3df2a72dfe545afa8f64b51bf6a2e9c60909b7c05c23c82135d64f9b98",
+        "resource_verified": false
+      },
+      {
+        "track_id": 9,
+        "title": "Wonderful Rush",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 27,
+        "live_difficulty_id": 300030,
+        "notes": 247,
+        "score_s": 141778,
+        "score_limits": [
+          40508,
+          101270,
+          121524,
+          141778
+        ],
+        "combo_limits": [
+          74,
+          124,
+          173,
+          247
+        ],
+        "chart_sha256": "1bc53b1e0f5882cd16cc0cb481c36ab7652eef501c5ab0dfdf48b4bec9c72e68",
+        "resource_verified": false
+      },
+      {
+        "track_id": 9,
+        "title": "Wonderful Rush",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 89,
+        "live_difficulty_id": 300047,
+        "notes": 386,
+        "score_s": 259682,
+        "score_limits": [
+          79902,
+          219731,
+          239706,
+          259682
+        ],
+        "combo_limits": [
+          116,
+          193,
+          271,
+          386
+        ],
+        "chart_sha256": "a849ad0718d9490549af7cd3736c6ae58e0d4aea8129177e4a077308dce393e7",
+        "resource_verified": false
+      },
+      {
+        "track_id": 9,
+        "title": "Wonderful Rush",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 589,
+        "live_difficulty_id": 300849,
+        "notes": 616,
+        "score_s": 455224,
+        "score_limits": [
+          129976,
+          325248,
+          389928,
+          455224
+        ],
+        "combo_limits": [
+          185,
+          308,
+          432,
+          616
+        ],
+        "chart_sha256": "53094ecca8597f2cc874d0af716ea7c743ee4781c94b4cb71b15f3863240e93f",
+        "resource_verified": false
+      },
+      {
+        "track_id": 14,
+        "title": "WILD STARS",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 40,
+        "live_difficulty_id": 900040,
+        "notes": 119,
+        "score_s": 30048,
+        "score_limits": [
+          12019,
+          18029,
+          24038,
+          30048
+        ],
+        "combo_limits": [
+          36,
+          60,
+          84,
+          119
+        ],
+        "chart_sha256": "d3c803e391c5f5a87d46260558d688744aba07d13f72a8997d42cc4c0a89145d",
+        "resource_verified": false
+      },
+      {
+        "track_id": 14,
+        "title": "WILD STARS",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 41,
+        "live_difficulty_id": 900041,
+        "notes": 181,
+        "score_s": 72219,
+        "score_limits": [
+          24073,
+          48146,
+          60183,
+          72219
+        ],
+        "combo_limits": [
+          55,
+          91,
+          127,
+          181
+        ],
+        "chart_sha256": "a9d6ca4c65d22dbdf966b6b7df8fae262fdc522292b019583c206106e534ac36",
+        "resource_verified": false
+      },
+      {
+        "track_id": 14,
+        "title": "WILD STARS",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 42,
+        "live_difficulty_id": 900042,
+        "notes": 280,
+        "score_s": 169540,
+        "score_limits": [
+          48440,
+          121100,
+          145320,
+          169540
+        ],
+        "combo_limits": [
+          84,
+          140,
+          196,
+          280
+        ],
+        "chart_sha256": "58ed6768dbe57d851389164c16975ac1950e22b7c8155881d4aee34e2ff059fc",
+        "resource_verified": false
+      },
+      {
+        "track_id": 14,
+        "title": "WILD STARS",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 104,
+        "live_difficulty_id": 900104,
+        "notes": 476,
+        "score_s": 327964,
+        "score_limits": [
+          100912,
+          277508,
+          302736,
+          327964
+        ],
+        "combo_limits": [
+          143,
+          238,
+          334,
+          476
+        ],
+        "chart_sha256": "a49957adb3b242ed9e1b2ef9b0f5ac32d724ba867cfa997391ba4d0d3a4c0ceb",
+        "resource_verified": false
+      },
+      {
+        "track_id": 14,
+        "title": "WILD STARS",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 614,
+        "live_difficulty_id": 900614,
+        "notes": 719,
+        "score_s": 531341,
+        "score_limits": [
+          151709,
+          379632,
+          455127,
+          531341
+        ],
+        "combo_limits": [
+          216,
+          360,
+          504,
+          719
+        ],
+        "chart_sha256": "78e78d7cf4de1cc9379cf52877dde8d747e53470f76d26ee534214e9a658e36d",
+        "resource_verified": false
+      },
+      {
+        "track_id": 21,
+        "title": "輝夜の城で踊りたい",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 61,
+        "live_difficulty_id": 900061,
+        "notes": 110,
+        "score_s": 28325,
+        "score_limits": [
+          11330,
+          16995,
+          22660,
+          28325
+        ],
+        "combo_limits": [
+          33,
+          55,
+          77,
+          110
+        ],
+        "chart_sha256": "0b847f6fe9af49082ba242452d9d633f3261a876da23590f3d1eb32dc3ab9201",
+        "resource_verified": false
+      },
+      {
+        "track_id": 21,
+        "title": "輝夜の城で踊りたい",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 62,
+        "live_difficulty_id": 900062,
+        "notes": 178,
+        "score_s": 73692,
+        "score_limits": [
+          24564,
+          49128,
+          61410,
+          73692
+        ],
+        "combo_limits": [
+          54,
+          89,
+          125,
+          178
+        ],
+        "chart_sha256": "691621835b7f551ca35f86442d013f0c9bb9e7409677f3efb00803cd7fdb0d41",
+        "resource_verified": false
+      },
+      {
+        "track_id": 21,
+        "title": "輝夜の城で踊りたい",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 63,
+        "live_difficulty_id": 900063,
+        "notes": 280,
+        "score_s": 175420,
+        "score_limits": [
+          50120,
+          125300,
+          150360,
+          175420
+        ],
+        "combo_limits": [
+          84,
+          140,
+          196,
+          280
+        ],
+        "chart_sha256": "e17eeb2ea6797389512984898ef3f4bb2f688372b150d853873fc049bd454540",
+        "resource_verified": false
+      },
+      {
+        "track_id": 21,
+        "title": "輝夜の城で踊りたい",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 79,
+        "live_difficulty_id": 900079,
+        "notes": 421,
+        "score_s": 295542,
+        "score_limits": [
+          90936,
+          250074,
+          272808,
+          295542
+        ],
+        "combo_limits": [
+          127,
+          211,
+          295,
+          421
+        ],
+        "chart_sha256": "f0df599e9b850a76681b268686a586d9a2e98c987210bcd260c4042562a021cd",
+        "resource_verified": false
+      },
+      {
+        "track_id": 21,
+        "title": "輝夜の城で踊りたい",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 628,
+        "live_difficulty_id": 900628,
+        "notes": 667,
+        "score_s": 492913,
+        "score_limits": [
+          140737,
+          352176,
+          422211,
+          492913
+        ],
+        "combo_limits": [
+          201,
+          334,
+          467,
+          667
+        ],
+        "chart_sha256": "ba403c8512b8a89c12122f9c6e9f6c874de800e60a15ca5d02b4e80b71c60688",
+        "resource_verified": false
+      },
+      {
+        "track_id": 146,
+        "title": "Paradise Live",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 137,
+        "live_difficulty_id": 900137,
+        "notes": 125,
+        "score_s": 34375,
+        "score_limits": [
+          13750,
+          20625,
+          27500,
+          34375
+        ],
+        "combo_limits": [
+          38,
+          63,
+          88,
+          125
+        ],
+        "chart_sha256": "8c1cec8b958469d1710b38069484a032ea58d37062b985682bb7f60dc4213bdf",
+        "resource_verified": false
+      },
+      {
+        "track_id": 146,
+        "title": "Paradise Live",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 138,
+        "live_difficulty_id": 900138,
+        "notes": 209,
+        "score_s": 95304,
+        "score_limits": [
+          31768,
+          63536,
+          79420,
+          95304
+        ],
+        "combo_limits": [
+          63,
+          105,
+          146,
+          209
+        ],
+        "chart_sha256": "5e89f530e203d04a38d1a19b017e3fadd51bfe14c0b7f45a729ef211a2b28861",
+        "resource_verified": false
+      },
+      {
+        "track_id": 146,
+        "title": "Paradise Live",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 139,
+        "live_difficulty_id": 900139,
+        "notes": 321,
+        "score_s": 216836,
+        "score_limits": [
+          61953,
+          154883,
+          185859,
+          216836
+        ],
+        "combo_limits": [
+          96,
+          161,
+          225,
+          321
+        ],
+        "chart_sha256": "9723e3ee76b6308ddda19ca13d2d425e848c5f4232c3223de8d19cc82315d3b4",
+        "resource_verified": false
+      },
+      {
+        "track_id": 146,
+        "title": "Paradise Live",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 185,
+        "live_difficulty_id": 900185,
+        "notes": 509,
+        "score_s": 367498,
+        "score_limits": [
+          112998,
+          310999,
+          338994,
+          367498
+        ],
+        "combo_limits": [
+          153,
+          255,
+          357,
+          509
+        ],
+        "chart_sha256": "6a35fcf103d3b4fca49e673bb869f8a8e383067b87333dd98ba6b4ee724faf9f",
+        "resource_verified": false
+      },
+      {
+        "track_id": 146,
+        "title": "Paradise Live",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 686,
+        "live_difficulty_id": 900686,
+        "notes": 761,
+        "score_s": 562379,
+        "score_limits": [
+          160571,
+          401808,
+          481713,
+          562379
+        ],
+        "combo_limits": [
+          229,
+          381,
+          533,
+          761
+        ],
+        "chart_sha256": "4a6215d8397526508d2d70f9dac7eb5e5b9db8f0c83effdc0a3a71b6c3fdc60d",
+        "resource_verified": false
+      },
+      {
+        "track_id": 186,
+        "title": "LOVELESS WORLD",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 153,
+        "live_difficulty_id": 300133,
+        "notes": 128,
+        "score_s": 36224,
+        "score_limits": [
+          14464,
+          21760,
+          28928,
+          36224
+        ],
+        "combo_limits": [
+          39,
+          64,
+          90,
+          128
+        ],
+        "chart_sha256": "3098d04f1263e23e8481271ac90e3514723a4c0a2cecddb93210bc68e3ddeb9c",
+        "resource_verified": false
+      },
+      {
+        "track_id": 186,
+        "title": "LOVELESS WORLD",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 154,
+        "live_difficulty_id": 300134,
+        "notes": 226,
+        "score_s": 104412,
+        "score_limits": [
+          34804,
+          69608,
+          87010,
+          104412
+        ],
+        "combo_limits": [
+          68,
+          113,
+          159,
+          226
+        ],
+        "chart_sha256": "91a65ecc5292ceb5d8b376df80ac5fd153137ba155f3025814e22564a1ffe19d",
+        "resource_verified": false
+      },
+      {
+        "track_id": 186,
+        "title": "LOVELESS WORLD",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 155,
+        "live_difficulty_id": 300135,
+        "notes": 355,
+        "score_s": 242465,
+        "score_limits": [
+          69225,
+          173240,
+          207675,
+          242465
+        ],
+        "combo_limits": [
+          107,
+          178,
+          249,
+          355
+        ],
+        "chart_sha256": "4678b864411cee1bb4a0e0926be810b8d8d7c051f8a3b4a85c474e08c41259b0",
+        "resource_verified": false
+      },
+      {
+        "track_id": 186,
+        "title": "LOVELESS WORLD",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 213,
+        "live_difficulty_id": 300167,
+        "notes": 550,
+        "score_s": 406450,
+        "score_limits": [
+          116050,
+          290400,
+          348150,
+          406450
+        ],
+        "combo_limits": [
+          165,
+          275,
+          385,
+          550
+        ],
+        "chart_sha256": "88c083c0120e2bf797bba5158de9d4deb735a5a4c0f0d14fe9acadcccfcba41d",
+        "resource_verified": false
+      },
+      {
+        "track_id": 186,
+        "title": "LOVELESS WORLD",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 698,
+        "live_difficulty_id": 300650,
+        "notes": 771,
+        "score_s": 569769,
+        "score_limits": [
+          162681,
+          407088,
+          488043,
+          569769
+        ],
+        "combo_limits": [
+          232,
+          386,
+          540,
+          771
+        ],
+        "chart_sha256": "c05f3d94a98d5f1b04727c3022f946fc1fd6e973aed3326588b6b028f459e7dd",
+        "resource_verified": false
+      },
+      {
+        "track_id": 313,
+        "title": "だってだって噫無情",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 262,
+        "live_difficulty_id": 900262,
+        "notes": 102,
+        "score_s": 35700,
+        "score_limits": [
+          10200,
+          25500,
+          30600,
+          35700
+        ],
+        "combo_limits": [
+          31,
+          51,
+          72,
+          102
+        ],
+        "chart_sha256": "40165eaaca53a196d72a86a5182f724f3347d53628f4d810e3c2b16eec45143e",
+        "resource_verified": false
+      },
+      {
+        "track_id": 313,
+        "title": "だってだって噫無情",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 263,
+        "live_difficulty_id": 900263,
+        "notes": 211,
+        "score_s": 97482,
+        "score_limits": [
+          27852,
+          69630,
+          83556,
+          97482
+        ],
+        "combo_limits": [
+          64,
+          106,
+          148,
+          211
+        ],
+        "chart_sha256": "617e2012115a0bac35773f1d00c345fc9a44d24297a1f0055aa722802f772fd5",
+        "resource_verified": false
+      },
+      {
+        "track_id": 313,
+        "title": "だってだって噫無情",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 264,
+        "live_difficulty_id": 900264,
+        "notes": 392,
+        "score_s": 233240,
+        "score_limits": [
+          66640,
+          166600,
+          199920,
+          233240
+        ],
+        "combo_limits": [
+          118,
+          196,
+          275,
+          392
+        ],
+        "chart_sha256": "5428b740f31b52ce67ffc1986e354f7aa9640bc4c522e18ddab5c5c8e0150f23",
+        "resource_verified": false
+      },
+      {
+        "track_id": 313,
+        "title": "だってだって噫無情",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 324,
+        "live_difficulty_id": 900324,
+        "notes": 532,
+        "score_s": 393148,
+        "score_limits": [
+          112252,
+          280896,
+          336756,
+          393148
+        ],
+        "combo_limits": [
+          160,
+          266,
+          373,
+          532
+        ],
+        "chart_sha256": "d6e7f018fe2ff9da99d4cfb64d0df3c18b10061f5c584e4612a12f55ffca69c0",
+        "resource_verified": false
+      },
+      {
+        "track_id": 313,
+        "title": "だってだって噫無情",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 737,
+        "live_difficulty_id": 900737,
+        "notes": 771,
+        "score_s": 569769,
+        "score_limits": [
+          162681,
+          407088,
+          488043,
+          569769
+        ],
+        "combo_limits": [
+          232,
+          386,
+          540,
+          771
+        ],
+        "chart_sha256": "cdfafaeb27ddff8a88e51b9daf4929db8f55c5ddd048be32643b69630d86fb6b",
+        "resource_verified": false
+      },
+      {
+        "track_id": 314,
+        "title": "冬がくれた予感",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 265,
+        "live_difficulty_id": 900265,
+        "notes": 99,
+        "score_s": 34650,
+        "score_limits": [
+          9900,
+          24750,
+          29700,
+          34650
+        ],
+        "combo_limits": [
+          30,
+          50,
+          70,
+          99
+        ],
+        "chart_sha256": "5402cb0bce3213cc519ddab492cbbcf6b022e65d7bf504fab61971211dee472c",
+        "resource_verified": false
+      },
+      {
+        "track_id": 314,
+        "title": "冬がくれた予感",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 266,
+        "live_difficulty_id": 900266,
+        "notes": 181,
+        "score_s": 83622,
+        "score_limits": [
+          23892,
+          59730,
+          71676,
+          83622
+        ],
+        "combo_limits": [
+          55,
+          91,
+          127,
+          181
+        ],
+        "chart_sha256": "86ff639d4b52629538a75c5e5844582a30d1a548c0312c4f477323c7351dec56",
+        "resource_verified": false
+      },
+      {
+        "track_id": 314,
+        "title": "冬がくれた予感",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 267,
+        "live_difficulty_id": 900267,
+        "notes": 317,
+        "score_s": 188615,
+        "score_limits": [
+          53890,
+          134725,
+          161670,
+          188615
+        ],
+        "combo_limits": [
+          96,
+          159,
+          222,
+          317
+        ],
+        "chart_sha256": "0deddfbb4347337ddfbe80d62c60a8de3aaa23c97cd9403dbd550e66408fce2f",
+        "resource_verified": false
+      },
+      {
+        "track_id": 314,
+        "title": "冬がくれた予感",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 539,
+        "live_difficulty_id": 900539,
+        "notes": 429,
+        "score_s": 317031,
+        "score_limits": [
+          90519,
+          226512,
+          271557,
+          317031
+        ],
+        "combo_limits": [
+          129,
+          215,
+          301,
+          429
+        ],
+        "chart_sha256": "a24e16e319ab0c948e1b0986bf0dfe3e4ded340c10bd93ed8ef9f94acbf98324",
+        "resource_verified": false
+      },
+      {
+        "track_id": 314,
+        "title": "冬がくれた予感",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 975,
+        "live_difficulty_id": 900975,
+        "notes": 629,
+        "score_s": 464831,
+        "score_limits": [
+          132719,
+          332112,
+          398157,
+          464831
+        ],
+        "combo_limits": [
+          189,
+          315,
+          441,
+          629
+        ],
+        "chart_sha256": "81a37a99cfe0e6095bd4922f8c8873d11965c1ae83f4a307adc36b4a04d9f006",
+        "resource_verified": false
+      },
+      {
+        "track_id": 1,
+        "title": "僕らのLIVE 君とのLIFE",
+        "attribute": 1,
+        "difficulty": 1,
+        "live_setting_id": 1,
+        "live_difficulty_id": 300061,
+        "notes": 95,
+        "score_s": 21375,
+        "score_limits": [
+          8550,
+          12825,
+          17100,
+          21375
+        ],
+        "combo_limits": [
+          29,
+          48,
+          67,
+          95
+        ],
+        "chart_sha256": "a78769c43178178273d510836192ad40b936039c19935bb072beb3b2b282b838",
+        "resource_verified": false
+      },
+      {
+        "track_id": 1,
+        "title": "僕らのLIVE 君とのLIFE",
+        "attribute": 1,
+        "difficulty": 2,
+        "live_setting_id": 2,
+        "live_difficulty_id": 300062,
+        "notes": 120,
+        "score_s": 40320,
+        "score_limits": [
+          13440,
+          26880,
+          33600,
+          40320
+        ],
+        "combo_limits": [
+          36,
+          60,
+          84,
+          120
+        ],
+        "chart_sha256": "d71893acea585c8c0198e15093eb66d292425fbbdbfd4f00106c1a4748637143",
+        "resource_verified": false
+      },
+      {
+        "track_id": 1,
+        "title": "僕らのLIVE 君とのLIFE",
+        "attribute": 1,
+        "difficulty": 3,
+        "live_setting_id": 3,
+        "live_difficulty_id": 300063,
+        "notes": 181,
+        "score_s": 88690,
+        "score_limits": [
+          25340,
+          63350,
+          76020,
+          88690
+        ],
+        "combo_limits": [
+          54,
+          91,
+          127,
+          181
+        ],
+        "chart_sha256": "a77d816137b33a03338f06c370e24c3968a2109ff57dd3a050a5dfdd65e8f5b5",
+        "resource_verified": false
+      },
+      {
+        "track_id": 1,
+        "title": "僕らのLIVE 君とのLIFE",
+        "attribute": 1,
+        "difficulty": 4,
+        "live_setting_id": 64,
+        "live_difficulty_id": 300037,
+        "notes": 348,
+        "score_s": 221676,
+        "score_limits": [
+          68208,
+          187572,
+          204624,
+          221676
+        ],
+        "combo_limits": [
+          105,
+          174,
+          244,
+          348
+        ],
+        "chart_sha256": "98438a84a987918ba1f72c70e0dd2191df43e45cac41cd4924bcf1cef6411b03",
+        "resource_verified": false
+      },
+      {
+        "track_id": 1,
+        "title": "僕らのLIVE 君とのLIFE",
+        "attribute": 1,
+        "difficulty": 6,
+        "live_setting_id": 529,
+        "live_difficulty_id": 300858,
+        "notes": 697,
+        "score_s": 515083,
+        "score_limits": [
+          147067,
+          368016,
+          441201,
+          515083
+        ],
+        "combo_limits": [
+          210,
+          349,
+          488,
+          697
+        ],
+        "chart_sha256": "1ddf48a20584b273bb1fe04560c8c83a3c91c72911691a0332961247c60b164f",
+        "resource_verified": false
+      },
+      {
+        "track_id": 123,
+        "title": "Pure girls project",
+        "attribute": 2,
+        "difficulty": 1,
+        "live_setting_id": 125,
+        "live_difficulty_id": 900125,
+        "notes": 129,
+        "score_s": 32250,
+        "score_limits": [
+          12900,
+          19350,
+          25800,
+          32250
+        ],
+        "combo_limits": [
+          39,
+          65,
+          90,
+          129
+        ],
+        "chart_sha256": "0423540ac2cea1a1395ab3e802dc517f7cca29c6642020661282d4ba12fa3ee4",
+        "resource_verified": false
+      },
+      {
+        "track_id": 123,
+        "title": "Pure girls project",
+        "attribute": 2,
+        "difficulty": 2,
+        "live_setting_id": 126,
+        "live_difficulty_id": 900126,
+        "notes": 212,
+        "score_s": 83952,
+        "score_limits": [
+          27984,
+          55968,
+          69960,
+          83952
+        ],
+        "combo_limits": [
+          64,
+          106,
+          148,
+          212
+        ],
+        "chart_sha256": "fc3caff53b8f07131b02669112abbb49fd2cd1c87c7e1176ea3392d4da4e2342",
+        "resource_verified": false
+      },
+      {
+        "track_id": 123,
+        "title": "Pure girls project",
+        "attribute": 2,
+        "difficulty": 3,
+        "live_setting_id": 127,
+        "live_difficulty_id": 900127,
+        "notes": 316,
+        "score_s": 188020,
+        "score_limits": [
+          53720,
+          134300,
+          161160,
+          188020
+        ],
+        "combo_limits": [
+          95,
+          158,
+          221,
+          316
+        ],
+        "chart_sha256": "052c72326755e945980e0eaca24134beafd69e884dbab88e61cd4e6f6d394824",
+        "resource_verified": false
+      },
+      {
+        "track_id": 123,
+        "title": "Pure girls project",
+        "attribute": 2,
+        "difficulty": 4,
+        "live_setting_id": 128,
+        "live_difficulty_id": 900128,
+        "notes": 469,
+        "score_s": 321617,
+        "score_limits": [
+          98959,
+          272138,
+          296877,
+          321617
+        ],
+        "combo_limits": [
+          141,
+          235,
+          328,
+          469
+        ],
+        "chart_sha256": "3bc97a1f90fe79e3c819947e11cedec6de117ed0d9381ebe7cadad3d0bd32769",
+        "resource_verified": false
+      },
+      {
+        "track_id": 123,
+        "title": "Pure girls project",
+        "attribute": 2,
+        "difficulty": 6,
+        "live_setting_id": 748,
+        "live_difficulty_id": 900748,
+        "notes": 808,
+        "score_s": 528016,
+        "score_limits": [
+          150760,
+          377256,
+          452279,
+          528016
+        ],
+        "combo_limits": [
+          243,
+          404,
+          566,
+          808
+        ],
+        "chart_sha256": "daab8da10a1b96b70726d89bfb2e6a421bbc4c8dc559c04b311f87384376229c",
+        "resource_verified": false
+      },
+      {
+        "track_id": 6,
+        "title": "Mermaid festa vol.1",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 16,
+        "live_difficulty_id": 900016,
+        "notes": 99,
+        "score_s": 23513,
+        "score_limits": [
+          9405,
+          14107,
+          18810,
+          23513
+        ],
+        "combo_limits": [
+          30,
+          50,
+          70,
+          99
+        ],
+        "chart_sha256": "dbfdd0df7b8cb2c9f5731abcf0992cc4616fc7b9fce2ead9f7a66070d6f10c4f",
+        "resource_verified": false
+      },
+      {
+        "track_id": 6,
+        "title": "Mermaid festa vol.1",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 17,
+        "live_difficulty_id": 900017,
+        "notes": 158,
+        "score_s": 57828,
+        "score_limits": [
+          19276,
+          38552,
+          48190,
+          57828
+        ],
+        "combo_limits": [
+          47,
+          79,
+          111,
+          158
+        ],
+        "chart_sha256": "c9cd0f89ca80ea157d09196c3d4ce4a289e7e230e9f50072b3057fd7533f9dfe",
+        "resource_verified": false
+      },
+      {
+        "track_id": 6,
+        "title": "Mermaid festa vol.1",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 18,
+        "live_difficulty_id": 900018,
+        "notes": 237,
+        "score_s": 128573,
+        "score_limits": [
+          36735,
+          91838,
+          110205,
+          128573
+        ],
+        "combo_limits": [
+          71,
+          119,
+          166,
+          237
+        ],
+        "chart_sha256": "34ade4cdc9f5cd05a781770d75a0968494fc2f352a350e7eed5ae4523f6c340c",
+        "resource_verified": false
+      },
+      {
+        "track_id": 6,
+        "title": "Mermaid festa vol.1",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 84,
+        "live_difficulty_id": 900084,
+        "notes": 431,
+        "score_s": 285753,
+        "score_limits": [
+          87924,
+          241791,
+          263772,
+          285753
+        ],
+        "combo_limits": [
+          130,
+          216,
+          302,
+          431
+        ],
+        "chart_sha256": "fbee9c35a7c13ea6c423aaea127573a05f65327b008eb5b349a764d164963300",
+        "resource_verified": false
+      },
+      {
+        "track_id": 6,
+        "title": "Mermaid festa vol.1",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 582,
+        "live_difficulty_id": 900582,
+        "notes": 722,
+        "score_s": 533558,
+        "score_limits": [
+          152342,
+          381216,
+          457026,
+          533558
+        ],
+        "combo_limits": [
+          217,
+          361,
+          506,
+          722
+        ],
+        "chart_sha256": "f7ca1a7c325bb5989f3139d2800efb93012b01c602e6242ab31bbf6e1f573fa3",
+        "resource_verified": false
+      },
+      {
+        "track_id": 197,
+        "title": "LONELIEST BABY",
+        "attribute": 3,
+        "difficulty": 1,
+        "live_setting_id": 161,
+        "live_difficulty_id": 900161,
+        "notes": 142,
+        "score_s": 40470,
+        "score_limits": [
+          16188,
+          24282,
+          32376,
+          40470
+        ],
+        "combo_limits": [
+          43,
+          71,
+          100,
+          142
+        ],
+        "chart_sha256": "9b54806275f8b5093a73b10fa2359772f8a54ecdd8677f19172378fdee4a0406",
+        "resource_verified": false
+      },
+      {
+        "track_id": 197,
+        "title": "LONELIEST BABY",
+        "attribute": 3,
+        "difficulty": 2,
+        "live_setting_id": 162,
+        "live_difficulty_id": 900162,
+        "notes": 252,
+        "score_s": 117180,
+        "score_limits": [
+          39060,
+          78120,
+          97776,
+          117180
+        ],
+        "combo_limits": [
+          76,
+          126,
+          177,
+          252
+        ],
+        "chart_sha256": "32578917d1199bd72d4052e65e59b6ecee9e6426d958b57ebdacc9eb6ae07d15",
+        "resource_verified": false
+      },
+      {
+        "track_id": 197,
+        "title": "LONELIEST BABY",
+        "attribute": 3,
+        "difficulty": 3,
+        "live_setting_id": 163,
+        "live_difficulty_id": 900163,
+        "notes": 389,
+        "score_s": 266854,
+        "score_limits": [
+          76244,
+          190610,
+          228732,
+          266854
+        ],
+        "combo_limits": [
+          117,
+          195,
+          273,
+          389
+        ],
+        "chart_sha256": "718a1b5c7394a9fcccd367ed5162c8e942ebd7a5a40d701aedba030e3223409c",
+        "resource_verified": false
+      },
+      {
+        "track_id": 197,
+        "title": "LONELIEST BABY",
+        "attribute": 3,
+        "difficulty": 4,
+        "live_setting_id": 221,
+        "live_difficulty_id": 900221,
+        "notes": 515,
+        "score_s": 380585,
+        "score_limits": [
+          108665,
+          271920,
+          325995,
+          380585
+        ],
+        "combo_limits": [
+          155,
+          258,
+          361,
+          515
+        ],
+        "chart_sha256": "a51d3551826a0cd1efc44782675dd274cdd97087f71b89649c8d3db6bdc6d8b9",
+        "resource_verified": false
+      },
+      {
+        "track_id": 197,
+        "title": "LONELIEST BABY",
+        "attribute": 3,
+        "difficulty": 6,
+        "live_setting_id": 721,
+        "live_difficulty_id": 900721,
+        "notes": 755,
+        "score_s": 557945,
+        "score_limits": [
+          159305,
+          398640,
+          477915,
+          557945
+        ],
+        "combo_limits": [
+          227,
+          378,
+          529,
+          755
+        ],
+        "chart_sha256": "f54af12ed3e12ad789bd9a5803f29ca683b67c96e3a1551b83a9f2890063064f",
+        "resource_verified": false
+      }
+    ],
+    "rewards": [
+      {
+        "key": "jp-037-t3-r1",
+        "threshold": 20,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 5000
+      },
+      {
+        "key": "jp-037-t3-r2",
+        "threshold": 100,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 300
+      },
+      {
+        "key": "jp-037-t3-r3",
+        "threshold": 500,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r4",
+        "threshold": 1000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 5000
+      },
+      {
+        "key": "jp-037-t3-r5",
+        "threshold": 2000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r6",
+        "threshold": 3000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 400
+      },
+      {
+        "key": "jp-037-t3-r7",
+        "threshold": 4500,
+        "kind": "unit",
+        "item_id": 477,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r8",
+        "threshold": 6000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 10000
+      },
+      {
+        "key": "jp-037-t3-r9",
+        "threshold": 8000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r10",
+        "threshold": 10000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 15000
+      },
+      {
+        "key": "jp-037-t3-r11",
+        "threshold": 12500,
+        "kind": "unit",
+        "item_id": 89,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r12",
+        "threshold": 15000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 500
+      },
+      {
+        "key": "jp-037-t3-r13",
+        "threshold": 17500,
+        "kind": "unit",
+        "item_id": 29,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r14",
+        "threshold": 20000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 20000
+      },
+      {
+        "key": "jp-037-t3-r15",
+        "threshold": 22500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 500
+      },
+      {
+        "key": "jp-037-t3-r16",
+        "threshold": 25000,
+        "kind": "unit",
+        "item_id": 478,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r17",
+        "threshold": 27500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 750
+      },
+      {
+        "key": "jp-037-t3-r18",
+        "threshold": 30000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 25000
+      },
+      {
+        "key": "jp-037-t3-r19",
+        "threshold": 32500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 750
+      },
+      {
+        "key": "jp-037-t3-r20",
+        "threshold": 35000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r21",
+        "threshold": 37500,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 30000
+      },
+      {
+        "key": "jp-037-t3-r22",
+        "threshold": 40000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 750
+      },
+      {
+        "key": "jp-037-t3-r23",
+        "threshold": 42500,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r24",
+        "threshold": 45000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 40000
+      },
+      {
+        "key": "jp-037-t3-r25",
+        "threshold": 47500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 1000
+      },
+      {
+        "key": "jp-037-t3-r26",
+        "threshold": 50000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r27",
+        "threshold": 52500,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 50000
+      },
+      {
+        "key": "jp-037-t3-r28",
+        "threshold": 55000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 1000
+      },
+      {
+        "key": "jp-037-t3-r29",
+        "threshold": 57500,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 60000
+      },
+      {
+        "key": "jp-037-t3-r30",
+        "threshold": 60000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 2
+      },
+      {
+        "key": "jp-037-t3-r31",
+        "threshold": 64000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 1500
+      },
+      {
+        "key": "jp-037-t3-r32",
+        "threshold": 70000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 2
+      },
+      {
+        "key": "jp-037-t3-r33",
+        "threshold": 80000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 3
+      }
+    ],
+    "rank_rewards": [
+      {
+        "metric": "pt",
+        "first": 1,
+        "last": 9000,
+        "reward": {
+          "key": "jp-037-t4-r1",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 478,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 1,
+        "last": 9000,
+        "reward": {
+          "key": "jp-037-t4-r2",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 1,
+        "last": 9000,
+        "reward": {
+          "key": "jp-037-t4-r3",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 9001,
+        "last": 45000,
+        "reward": {
+          "key": "jp-037-t4-r4",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 478,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 9001,
+        "last": 45000,
+        "reward": {
+          "key": "jp-037-t4-r5",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 9001,
+        "last": 45000,
+        "reward": {
+          "key": "jp-037-t4-r6",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 45001,
+        "last": 108000,
+        "reward": {
+          "key": "jp-037-t4-r7",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 45001,
+        "last": 108000,
+        "reward": {
+          "key": "jp-037-t4-r8",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 45001,
+        "last": 108000,
+        "reward": {
+          "key": "jp-037-t4-r9",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 3
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 108001,
+        "last": 225000,
+        "reward": {
+          "key": "jp-037-t4-r10",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 108001,
+        "last": 225000,
+        "reward": {
+          "key": "jp-037-t4-r11",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 108001,
+        "last": 225000,
+        "reward": {
+          "key": "jp-037-t4-r12",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 225001,
+        "last": 405000,
+        "reward": {
+          "key": "jp-037-t4-r13",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 225001,
+        "last": 405000,
+        "reward": {
+          "key": "jp-037-t4-r14",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 4
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 405001,
+        "last": 630000,
+        "reward": {
+          "key": "jp-037-t4-r15",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 405001,
+        "last": 630000,
+        "reward": {
+          "key": "jp-037-t4-r16",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 630001,
+        "last": 900000,
+        "reward": {
+          "key": "jp-037-t4-r17",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 1
+        }
+      }
+    ],
+    "yell": [
+      {
+        "unit_id": 478,
+        "amount": 10,
+        "rank_max_amount": 20
+      },
+      {
+        "unit_id": 477,
+        "amount": 5,
+        "rank_max_amount": 10
+      }
+    ],
+    "assets": {
+      "background": "assets/image/event/mf_first/background.png",
+      "banner": "assets/image/event/mf_first/banner.png",
+      "title": "assets/image/event/mf_first/title.png",
+      "bgm_id": 1,
+      "files": {
+        "assets/image/event/mf_first/banner.png": "48ccbc8d05370e114b1f349722eadcc90131a4296dd87be9db30f68d9c8a24cf",
+        "assets/image/event/mf_first/background.png": "1c0a979997cb79adc20552aa2de3c06f823572aa51cd574cfebcc9cb0f8df9d6",
+        "assets/image/event/mf_first/title.png": "e653553744cf1c69fcc5c285b5461fc9f0b63d33fedf5cc156ab85befeabc8fd"
+      },
+      "binding_verified": false
+    }
+  },
+  "rules": {
+    "version": "modern_mf_candidate_0.12",
+    "provenance": "custom_candidate",
+    "description": "离线候选：LP/基础PT及安可条件来自当前中文包；完整PT/安可收益/任务规则为待确认自定义实验值",
+    "lp": {
+      "1": 4,
+      "2": 8,
+      "3": 12,
+      "4": 20,
+      "6": 20
+    },
+    "base_pt": {
+      "1": 31,
+      "2": 72,
+      "3": 126,
+      "4": 241,
+      "6": 382
+    },
+    "exp": {
+      "1": 12,
+      "2": 26,
+      "3": 46,
+      "4": 83,
+      "6": 83
+    },
+    "coin": {
+      "1": 100,
+      "2": 200,
+      "3": 300,
+      "4": 500,
+      "6": 700
+    },
+    "bond": {
+      "1": 10,
+      "2": 20,
+      "3": 30,
+      "4": 45,
+      "6": 60
+    },
+    "count_percent": [
+      100,
+      100,
+      100
+    ],
+    "lp_factors": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "score_percent": [
+      120,
+      115,
+      110,
+      105,
+      100
+    ],
+    "combo_percent": [
+      108,
+      106,
+      104,
+      102,
+      100
+    ],
+    "reroll_cost": 5000,
+    "reroll_limit": 10,
+    "allow_waiting_yell": false,
+    "max_yell_percent": 2600,
+    "arrangements": [
+      {
+        "item_id": 7,
+        "name": "提升报酬概率",
+        "cost": 10000,
+        "effect": "drop",
+        "value": 20
+      },
+      {
+        "item_id": 6,
+        "name": "完美支援",
+        "cost": 5000,
+        "effect": "perfect_support",
+        "value": 5
+      },
+      {
+        "item_id": 1,
+        "name": "提升经验值",
+        "cost": 3000,
+        "effect": "exp",
+        "value": 10
+      },
+      {
+        "item_id": 4,
+        "name": "提升点击分数",
+        "cost": 2500,
+        "effect": "score",
+        "value": 10
+      },
+      {
+        "item_id": 5,
+        "name": "提升特技发动率",
+        "cost": 2500,
+        "effect": "skill",
+        "value": 10
+      },
+      {
+        "item_id": 2,
+        "name": "提升活动点",
+        "cost": 1000,
+        "effect": "pt",
+        "value": 10
+      },
+      {
+        "item_id": 8,
+        "name": "声援奖励确定",
+        "cost": 5000,
+        "effect": "guest",
+        "value": 100
+      }
+    ],
+    "guest_rate": 50,
+    "guest_pt_percent": 0,
+    "song_guest_policy": "festival_2017_v1",
+    "missions": [
+      {
+        "mission_id": 1,
+        "metric": "clear",
+        "target": 3,
+        "attempts": 3,
+        "time_limit": 3600,
+        "pt": 50,
+        "include_encore": true
+      },
+      {
+        "mission_id": 2,
+        "metric": "combo",
+        "target": 600,
+        "attempts": 3,
+        "time_limit": 3600,
+        "pt": 100,
+        "include_encore": true
+      }
+    ],
+    "mission_table": "ww17_v1",
+    "encore_enabled": true,
+    "encore_counts_for_pt_rank": true,
+    "encore_tiers": [
+      {
+        "main_count": 1,
+        "rate": 1,
+        "combo": 0,
+        "perfect": 0,
+        "minimum_difficulty": 2,
+        "minimum_count": 1,
+        "additional_combo": 0,
+        "additional_perfect": 0
+      },
+      {
+        "main_count": 2,
+        "rate": 4,
+        "combo": 0,
+        "perfect": 0,
+        "minimum_difficulty": 2,
+        "minimum_count": 1,
+        "additional_combo": 0,
+        "additional_perfect": 0
+      },
+      {
+        "main_count": 3,
+        "rate": 25,
+        "combo": 0,
+        "perfect": 0,
+        "minimum_difficulty": 2,
+        "minimum_count": 1,
+        "additional_combo": 0,
+        "additional_perfect": 0
+      },
+      {
+        "main_count": 3,
+        "rate": 30,
+        "combo": 50,
+        "perfect": 70,
+        "minimum_difficulty": 2,
+        "minimum_count": 1,
+        "additional_combo": 0,
+        "additional_perfect": 0
+      },
+      {
+        "main_count": 3,
+        "rate": 50,
+        "combo": 70,
+        "perfect": 95,
+        "minimum_difficulty": 2,
+        "minimum_count": 1,
+        "additional_combo": 0,
+        "additional_perfect": 0
+      }
+    ],
+    "drops": [
+      {
+        "grade": "gold",
+        "weight": 505,
+        "reward": {
+          "key": "gold.ticket",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "grade": "gold",
+        "weight": 65,
+        "reward": {
+          "key": "gold.sr_support",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 383,
+          "amount": 1
+        },
+        "unit_pool": [
+          383,
+          384,
+          385,
+          386
+        ]
+      },
+      {
+        "grade": "gold",
+        "weight": 495,
+        "reward": {
+          "key": "gold.r_member",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 31,
+          "amount": 1
+        },
+        "unit_pool": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          339,
+          340,
+          341,
+          342,
+          343,
+          344,
+          345,
+          346,
+          347,
+          430,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          437,
+          438,
+          494,
+          495,
+          496,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          681,
+          682,
+          683,
+          684,
+          685,
+          686,
+          687,
+          688,
+          689
+        ]
+      },
+      {
+        "grade": "gold",
+        "weight": 490,
+        "reward": {
+          "key": "gold.r_training",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 28,
+          "amount": 1
+        },
+        "unit_pool": [
+          28,
+          29,
+          30
+        ]
+      },
+      {
+        "grade": "gold",
+        "weight": 445,
+        "reward": {
+          "key": "gold.r_support",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 379,
+          "amount": 1
+        },
+        "unit_pool": [
+          379,
+          380,
+          381,
+          382
+        ]
+      },
+      {
+        "grade": "silver",
+        "weight": 30,
+        "reward": {
+          "key": "silver.ticket",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "grade": "silver",
+        "weight": 525,
+        "reward": {
+          "key": "silver.r_member",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 31,
+          "amount": 1
+        },
+        "unit_pool": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          339,
+          340,
+          341,
+          342,
+          343,
+          344,
+          345,
+          346,
+          347,
+          430,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          437,
+          438,
+          494,
+          495,
+          496,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          681,
+          682,
+          683,
+          684,
+          685,
+          686,
+          687,
+          688,
+          689
+        ]
+      },
+      {
+        "grade": "silver",
+        "weight": 1185,
+        "reward": {
+          "key": "silver.exp_material",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 89,
+          "amount": 1
+        },
+        "unit_pool": [
+          89,
+          1024,
+          1072
+        ]
+      },
+      {
+        "grade": "silver",
+        "weight": 105,
+        "reward": {
+          "key": "silver.r_training",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 28,
+          "amount": 1
+        },
+        "unit_pool": [
+          28,
+          29,
+          30
+        ]
+      },
+      {
+        "grade": "silver",
+        "weight": 135,
+        "reward": {
+          "key": "silver.r_support",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 379,
+          "amount": 1
+        },
+        "unit_pool": [
+          379,
+          380,
+          381,
+          382
+        ]
+      },
+      {
+        "grade": "silver",
+        "weight": 1650,
+        "reward": {
+          "key": "silver.coin",
+          "threshold": 1,
+          "kind": "coin",
+          "item_id": 0,
+          "amount": 50000
+        }
+      },
+      {
+        "grade": "silver",
+        "weight": 2370,
+        "reward": {
+          "key": "silver.n_member",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 485,
+          "amount": 1
+        },
+        "unit_pool": [
+          485,
+          493,
+          508,
+          510,
+          524,
+          526,
+          532,
+          534,
+          539,
+          544,
+          550,
+          552,
+          558,
+          560,
+          575,
+          577,
+          582,
+          587,
+          593,
+          598,
+          603,
+          606,
+          612,
+          633,
+          638,
+          640,
+          646,
+          648,
+          653,
+          656,
+          662,
+          664,
+          669,
+          672,
+          678,
+          680,
+          695,
+          698,
+          704,
+          706,
+          711,
+          723,
+          729,
+          731,
+          736,
+          741,
+          747,
+          750,
+          764,
+          769,
+          775,
+          777,
+          782,
+          787,
+          802,
+          813,
+          818,
+          821,
+          836,
+          838,
+          846,
+          849,
+          858,
+          860,
+          865,
+          868,
+          877,
+          879,
+          884,
+          886,
+          895,
+          898,
+          903,
+          906,
+          960,
+          963,
+          968,
+          971,
+          977,
+          983,
+          988,
+          994,
+          1000,
+          1005,
+          1010,
+          1015,
+          1021,
+          1028,
+          1033,
+          1038,
+          1044,
+          1051,
+          1058,
+          1063,
+          1069,
+          1076,
+          1081,
+          1090,
+          1105,
+          1110,
+          1115,
+          1120,
+          1126,
+          1132,
+          1137,
+          1143,
+          1149,
+          1154,
+          1159,
+          1164,
+          1172,
+          1178,
+          1183,
+          1188,
+          1194,
+          1199,
+          1204,
+          1209,
+          1215,
+          1221,
+          1226,
+          1232,
+          1238,
+          1252,
+          1266,
+          1271,
+          1277,
+          1283,
+          1288,
+          1293,
+          1299,
+          1304,
+          1309,
+          1314,
+          1329,
+          1338,
+          1343,
+          1348,
+          1360,
+          1368,
+          1373,
+          1378,
+          1384,
+          1395,
+          1412,
+          1420,
+          1426,
+          1434,
+          1440,
+          1445,
+          1460,
+          1469,
+          1474,
+          1480,
+          1489,
+          1499,
+          1513,
+          1521,
+          1548,
+          1557,
+          1563,
+          1573,
+          2081,
+          2088,
+          2093,
+          2110,
+          2119,
+          2134,
+          2148,
+          2153,
+          2159,
+          2165,
+          2184,
+          2190,
+          2196,
+          2202,
+          2208,
+          2214,
+          2219,
+          2224,
+          2231,
+          2237,
+          2243,
+          2248,
+          2258,
+          2264,
+          2270,
+          2276,
+          2281,
+          2287,
+          2294,
+          2299,
+          2305,
+          2312,
+          2321,
+          2326,
+          2335,
+          2357,
+          2370,
+          2375,
+          2386,
+          2389,
+          2400,
+          2403,
+          2414,
+          2418,
+          2432,
+          2435,
+          2443,
+          2444,
+          2445,
+          2446,
+          2447
+        ]
+      },
+      {
+        "grade": "bronze",
+        "weight": 320,
+        "reward": {
+          "key": "bronze.r_member",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 31,
+          "amount": 1
+        },
+        "unit_pool": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57
+        ]
+      },
+      {
+        "grade": "bronze",
+        "weight": 1600,
+        "reward": {
+          "key": "bronze.coin",
+          "threshold": 1,
+          "kind": "coin",
+          "item_id": 0,
+          "amount": 5000
+        }
+      },
+      {
+        "grade": "bronze",
+        "weight": 30080,
+        "reward": {
+          "key": "bronze.n_member",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 1,
+          "amount": 1
+        },
+        "unit_pool": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          74,
+          75,
+          76,
+          77,
+          82,
+          90,
+          91,
+          92,
+          99,
+          102,
+          104,
+          105,
+          109,
+          110,
+          126,
+          127,
+          133,
+          134,
+          143,
+          144,
+          150,
+          152,
+          157,
+          166,
+          168,
+          173,
+          175,
+          182,
+          184,
+          189,
+          191,
+          197,
+          199,
+          205,
+          208,
+          214,
+          218,
+          223,
+          244,
+          251,
+          253,
+          258,
+          260,
+          266,
+          268,
+          273,
+          277,
+          283,
+          285,
+          308,
+          310,
+          316,
+          318,
+          323,
+          325,
+          331,
+          334,
+          348,
+          353,
+          359,
+          363,
+          370,
+          373,
+          391,
+          393,
+          398,
+          403,
+          409,
+          411,
+          416,
+          420,
+          427,
+          429,
+          443,
+          451,
+          457,
+          459,
+          466,
+          471,
+          477,
+          479,
+          485,
+          493,
+          508,
+          510,
+          524,
+          526,
+          532,
+          534,
+          539,
+          544,
+          550,
+          552,
+          558,
+          560,
+          575,
+          577,
+          582,
+          587,
+          593,
+          598,
+          603,
+          606,
+          612,
+          633,
+          638,
+          640,
+          646,
+          648,
+          653,
+          656,
+          662,
+          664,
+          669,
+          672,
+          678,
+          680,
+          695,
+          698,
+          704,
+          706,
+          711,
+          723,
+          729,
+          731,
+          736,
+          741,
+          747,
+          750,
+          764,
+          769,
+          775,
+          777,
+          782,
+          787,
+          802,
+          813,
+          818,
+          821,
+          836,
+          838,
+          846,
+          849,
+          858,
+          860,
+          865,
+          868,
+          877,
+          879,
+          884,
+          886,
+          895,
+          898,
+          903,
+          906,
+          960,
+          963,
+          968,
+          971,
+          977,
+          983,
+          988,
+          994,
+          1000,
+          1005,
+          1010,
+          1015,
+          1021,
+          1028,
+          1033,
+          1038,
+          1044,
+          1051,
+          1058,
+          1063,
+          1069,
+          1076,
+          1081,
+          1090,
+          1105,
+          1110,
+          1115,
+          1120,
+          1126,
+          1132,
+          1137,
+          1143,
+          1149,
+          1154,
+          1159,
+          1164,
+          1172,
+          1178,
+          1183,
+          1188,
+          1194,
+          1199,
+          1204,
+          1209,
+          1215,
+          1221,
+          1226,
+          1232,
+          1238,
+          1252,
+          1266,
+          1271,
+          1277,
+          1283,
+          1288,
+          1293,
+          1299,
+          1304,
+          1309,
+          1314,
+          1329,
+          1338,
+          1343,
+          1348,
+          1360,
+          1368,
+          1373,
+          1378,
+          1384,
+          1395,
+          1412,
+          1420,
+          1426,
+          1434,
+          1440,
+          1445,
+          1460,
+          1469,
+          1474,
+          1480,
+          1489,
+          1499,
+          1513,
+          1521,
+          1548,
+          1557,
+          1563,
+          1573,
+          2081,
+          2088,
+          2093,
+          2110,
+          2119,
+          2134,
+          2148,
+          2153,
+          2159,
+          2165,
+          2184,
+          2190,
+          2196,
+          2202,
+          2208,
+          2214,
+          2219,
+          2224,
+          2231,
+          2237,
+          2243,
+          2248,
+          2258,
+          2264,
+          2270,
+          2276,
+          2281,
+          2287,
+          2294,
+          2299,
+          2305,
+          2312,
+          2321,
+          2326,
+          2335,
+          2357,
+          2370,
+          2375,
+          2386,
+          2389,
+          2400,
+          2403,
+          2414,
+          2418,
+          2432,
+          2435,
+          2443,
+          2444,
+          2445,
+          2446,
+          2447
+        ]
+      }
+    ],
+    "encore_policy": "free_last_difficulty_mission_only_v1",
+    "live_count_add_pt": {
+      "1": 1,
+      "2": 3,
+      "3": 5,
+      "4": 9,
+      "6": 9
+    },
+    "position_base_pt": {
+      "1": [
+        31,
+        33,
+        35
+      ],
+      "2": [
+        72,
+        78,
+        84
+      ],
+      "3": [
+        126,
+        136,
+        146
+      ],
+      "4": [
+        241,
+        259,
+        277
+      ],
+      "6": [
+        382,
+        400,
+        418
+      ]
+    },
+    "academy_pt_percent": 0,
+    "rounding": "chart_base_multiply_round_half_up_v2",
+    "rank_policy": "pt_and_main_score_competition_claim",
+    "effort_policy": "main_score_times_lp",
+    "failed_main_policy": "zero_rewards_attempt_consumed"
+  }
+}

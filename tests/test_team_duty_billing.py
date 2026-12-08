@@ -18,6 +18,7 @@ from npps4.db import team_duty as db
 from npps4.system import score_match as sm
 from npps4.system import team_duty as duty
 from npps4.system import team_duty_rooms as rooms
+from tests import event_fixtures
 from tests import test_team_duty as fixtures
 
 
@@ -35,11 +36,9 @@ class BillingTest(unittest.IsolatedAsyncioTestCase):
         self.sequence = 0
         self.enterContext(unittest.mock.patch.object(util, "time", lambda: self.now))
         self.policy = fixtures.policy()
-        self.enterContext(unittest.mock.patch.object(duty, "POLICY", self.policy))
-        config = copy.deepcopy(duty.CONFIG)
+        config = copy.deepcopy(event_fixtures.published_duty().options)
         config.update(enabled=True, free_play=False, rewards_enabled=False, minimum_song_asset_revision=0)
         config["lp_costs"] = {"1": 5, "2": 10, "3": 15, "4": 25, "6": 25}
-        self.enterContext(unittest.mock.patch.object(duty, "CONFIG", config))
         assets = {
             str(s.live_difficulty_id): dict(
                 song=dict(c_rank_score=10, b_rank_score=20, a_rank_score=30, s_rank_score=40, attribute_icon_id=1),
@@ -47,7 +46,11 @@ class BillingTest(unittest.IsolatedAsyncioTestCase):
             )
             for s in self.policy.songs
         }
-        self.enterContext(unittest.mock.patch.object(duty, "ASSETS", assets))
+        config["assets_data"] = assets
+        event = event_fixtures.duty_event(self.policy, config)
+        self.enterContext(
+            unittest.mock.patch.object(duty.schedule, "current", return_value=duty.schedule.EventScheduler([event]))
+        )
         self.enterContext(unittest.mock.patch.object(sm.friend, "lock", unittest.mock.AsyncMock()))
         self.enterContext(
             unittest.mock.patch.object(sm.live, "get_live_in_progress", unittest.mock.AsyncMock(return_value=None))
@@ -99,11 +102,11 @@ class BillingTest(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(idol.error.IdolError):
                 await self.call(uid, "allUserMission", client=client, token=token)
         restored = await self.call(1, "dutyInfo", client=[dict(module="duty", action="dutyInfo")], token="login-one")
-        self.assertEqual(restored["base_info"]["asset_bgm_id"], duty.CONFIG["presentation"]["asset_bgm_id"])
+        self.assertEqual(restored["base_info"]["asset_bgm_id"], duty.configuration()["presentation"]["asset_bgm_id"])
 
     async def test_song_revision_gate_rejects_old_direct_and_cached_clients(self):
         await self.call(1, "dutyInfo", token="old-login")
-        duty.CONFIG["minimum_song_asset_revision"] = 4
+        duty.configuration()["minimum_song_asset_revision"] = 4
         for client in (
             {},
             dict(team_duty_protocol=1, team_duty_assets=3),
@@ -410,7 +413,7 @@ class BillingTest(unittest.IsolatedAsyncioTestCase):
     async def test_billing_terms_are_frozen_when_config_changes(self):
         private = await self.call(1, "privateCreate", difficulty=6, lp_factor=2)
         await self.call(2, "privateJoin", entry_token=private["entry_token"], lp_factor=1)
-        duty.CONFIG["lp_costs"]["6"] = 50
+        duty.configuration()["lp_costs"]["6"] = 50
         await self.call(1, "privateMakeMatch", room_id=private["room_id"])
         self.assertEqual(await self.balance(), 250)
 

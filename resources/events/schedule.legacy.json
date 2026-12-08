@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "events": [
+    {"event_type": "marathon", "path": "marathon_rules.json"},
+    {"event_type": "score_match", "path": "score_match_zero_20261121.json"},
+    {"event_type": "medley_festival", "path": "medley_51376/jp-037.json", "server_info_instance": "github-51376"},
+    {"event_type": "team_duty", "path": "team_duty_test.json", "assets": "team_duty_test_assets.json",
+     "content_manifest": "team_duty_content.json"}
+  ]
+}

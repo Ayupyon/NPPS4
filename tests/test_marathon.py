@@ -98,10 +98,12 @@ class MarathonTest(unittest.IsolatedAsyncioTestCase):
         self.time = self.enterContext(
             unittest.mock.patch.object(util, "time", return_value=marathon.timestamp(self.rule["start"]) + 5)
         )
-        self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "marathon_policy", str(RULE_FILE)))
         self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "master_challenge_daily_limit", None))
-        self.policy = self.enterContext(
-            unittest.mock.patch.object(marathon, "get_policy", return_value={"periods": [self.rule]})
+        self.scheduler = marathon.schedule.EventScheduler(
+            marathon.schedule.marathon_events({"periods": [self.rule]}, {})
+        )
+        self.event_schedule = self.enterContext(
+            unittest.mock.patch.object(marathon.schedule, "current", return_value=self.scheduler)
         )
         self.enterContext(unittest.mock.patch.object(reward_egg, "get_policy", return_value=None))
         self.enterContext(unittest.mock.patch.object(core, "client_check", return_value=None))
@@ -298,8 +300,7 @@ class MarathonTest(unittest.IsolatedAsyncioTestCase):
         await self.migrate("downgrade")
         await self.migrate()
 
-        config.CONFIG_DATA.gameplay.marathon_policy = None
-        self.policy.return_value = {"periods": []}
+        self.event_schedule.return_value = marathon.schedule.EMPTY
         self.assertEqual((await self.post("live/reward", old))["response_data"], {"event_info": {"legacy": True}})
         self.assertEqual(
             (await self.post("live/reward", old_egg))["response_data"], {"event_info": {"legacy_egg": True}}
@@ -321,8 +322,7 @@ class MarathonTest(unittest.IsolatedAsyncioTestCase):
             storage = await database.scalar(sqlalchemy.select(main.LiveClear.live_difficulty_id))
             self.assertEqual(storage, -(period_id * 100000 + self.difficulty_id))
 
-        config.CONFIG_DATA.gameplay.marathon_policy = str(RULE_FILE)
-        self.policy.return_value = {"periods": [self.rule]}
+        self.event_schedule.return_value = self.scheduler
         self.time.return_value = marathon.timestamp(self.rule["end"]) + self.rule["settlement_grace_seconds"]
         rank = (await self.post("ranking/eventLive", {"event_id": self.rule["event_id"]}))["response_data"]
         self.assertEqual(rank["items"][0]["score"], 100)
@@ -469,8 +469,7 @@ class MarathonTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_default_schedule_and_ordinary_start(self):
         await self.migrate()
-        config.CONFIG_DATA.gameplay.marathon_policy = None
-        self.policy.return_value = {"periods": []}
+        self.event_schedule.return_value = marathon.schedule.EMPTY
         self.assertEqual((await self.post("live/schedule"))["response_data"]["event_list"], [])
         self.assertEqual((await self.post("marathon/marathonInfo"))["response_data"], [])
         with unittest.mock.patch.object(game_live, "play_live", return_value=marathon.Wire({"ordinary": True})):

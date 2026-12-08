@@ -21,7 +21,7 @@ class ContentTest(unittest.IsolatedAsyncioTestCase):
             zip_size=1,
             zip_sha256="0" * 64,
         )
-        self.enterContext(unittest.mock.patch.object(content, "PACKAGE", self.package))
+        self.enterContext(unittest.mock.patch.dict(duty.configuration(), content_package=self.package))
         self.enterContext(unittest.mock.patch.object(content, "validate_archive"))
 
     async def action(self, action, uid=1, token="login-one", excluded=(), rollback=False):

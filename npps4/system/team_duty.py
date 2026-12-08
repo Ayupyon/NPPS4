@@ -1,10 +1,11 @@
 """Native cooperative-event adapters for the 0.5.0 test event."""
 
+import contextlib
+import contextvars
 import functools
 import hashlib
 import json
 import math
-import pathlib
 
 import pydantic
 import sqlalchemy
@@ -15,19 +16,51 @@ from . import team_duty_protocol as protocol
 from . import team_duty_rewards as rewards
 from . import team_duty_rooms as rooms
 from . import team_duty_rules as rules
+from .events import schedule
 from .. import idol
 from .. import util
-from ..config import config
 from ..db import main
 from ..db import team_duty as db
 
 from typing import Any
 
-ROOT = pathlib.Path(config.ROOT_DIR)
-CONFIG_PATH = ROOT / "resources/events/team_duty_test.json"
-CONFIG = json.loads(CONFIG_PATH.read_text("utf8")) if CONFIG_PATH.exists() else {"enabled": False}
-POLICY = rules.Rules.model_validate_json(json.dumps(CONFIG["policy"])) if "policy" in CONFIG else None
-ASSETS = json.loads((ROOT / "resources/events/team_duty_test_assets.json").read_text("utf8")) if POLICY else {}
+_instance = contextvars.ContextVar[schedule.Event | None]("team_duty_instance", default=None)
+
+
+@contextlib.contextmanager
+def using(instance: schedule.Event):
+    token = _instance.set(instance)
+    try:
+        yield
+    finally:
+        _instance.reset(token)
+
+
+def selected(event_id: int | None = None) -> schedule.Event | None:
+    scheduler = schedule.current()
+    if event_id is not None:
+        return scheduler.get(event_id, schedule.EventType.TEAM_DUTY)
+    return next(iter(scheduler.instances(schedule.EventType.TEAM_DUTY)), None)
+
+
+def current() -> schedule.Event | None:
+    return _instance.get() or selected()
+
+
+def configuration() -> dict:
+    instance = current()
+    return instance.options if instance else {}
+
+
+def policy() -> rules.Rules:
+    instance = current()
+    if instance is None:
+        raise idol.error.IdolError(detail="活动暂未开放", http_code=403)
+    return instance.rules
+
+
+def assets() -> dict:
+    return configuration().get("assets_data", {})
 
 
 class Wire(pydantic.RootModel[dict]):
@@ -39,7 +72,8 @@ class Request(pydantic.RootModel[dict]):
 
 
 def enabled() -> bool:
-    return bool(CONFIG["enabled"] and POLICY and POLICY.start <= util.time() < POLICY.end + POLICY.finish_grace)
+    instance = current()
+    return instance is not None and instance.phase(util.time()) != schedule.EventPhase.HIDDEN
 
 
 def client_requests(c: Any) -> list[dict]:
@@ -55,7 +89,7 @@ def client_requests(c: Any) -> list[dict]:
 
 def capable(c: Any) -> bool:
     requests = client_requests(c)
-    minimum = CONFIG.get("minimum_song_asset_revision", 0)
+    minimum = configuration().get("minimum_song_asset_revision", 0)
     return bool(requests) and all(
         type(row.get("team_duty_protocol")) is int
         and row["team_duty_protocol"] == 1
@@ -96,7 +130,7 @@ async def session_capable(c: Any, *, remember: bool = False) -> bool:
         cached
         and cached.get("session_hash") == session_hash
         and cached.get("protocol") == 1
-        and cached.get("assets", 0) >= CONFIG.get("minimum_song_asset_revision", 0)
+        and cached.get("assets", 0) >= configuration().get("minimum_song_asset_revision", 0)
     ):
         c.team_duty_asset_revision = cached.get("assets", 0)
         return True
@@ -106,16 +140,16 @@ async def session_capable(c: Any, *, remember: bool = False) -> bool:
 def make_rooms(c: Any) -> rooms.Rooms:
     return rooms.Rooms(
         c,
-        POLICY,
-        public_wait=CONFIG.get("public_wait_seconds"),
-        bot_factory=functools.partial(bots.sample, c, ASSETS) if CONFIG.get("dynamic_bots") else None,
+        policy(),
+        public_wait=configuration().get("public_wait_seconds"),
+        bot_factory=functools.partial(bots.sample, c, assets()) if configuration().get("dynamic_bots") else None,
         cheer_factory=functools.partial(cheer_snapshot, c),
     )
 
 
 def cheer_units() -> list[dict]:
     """Operational roster; never changes an existing room's scoring-policy digest."""
-    rows = CONFIG.get("cheer_units", [])
+    rows = configuration().get("cheer_units", [])
     seen = set()
     for row in rows:
         if (
@@ -132,7 +166,7 @@ def cheer_units() -> list[dict]:
 
 
 def cheer_kind() -> str:
-    return "cheer:" + hashlib.sha256(POLICY.instance.encode()).hexdigest()[:24]
+    return "cheer:" + hashlib.sha256(policy().instance.encode()).hexdigest()[:24]
 
 
 async def cheer_snapshot(c: Any, uid: int) -> dict:
@@ -153,7 +187,7 @@ async def cheer_snapshot(c: Any, uid: int) -> dict:
 async def save_cheer(c: Any, request: Any) -> None:
     try:
         await sm.friend.lock(c)
-        if not enabled() or request.event_id != POLICY.event_id or util.time() >= POLICY.end:
+        if not enabled() or request.event_id != policy().event_id or not policy().start <= util.time() < policy().end:
             raise rooms.DutyError("应援队伍编辑已关闭")
         if not await session_capable(c, remember=True):
             raise rooms.DutyError("请先进入友情大合战活动页面")
@@ -174,31 +208,31 @@ async def save_cheer(c: Any, request: Any) -> None:
 def presentation_bgm(c: Any) -> int:
     """Only select the original music when the client carries its audio files."""
     requests = client_requests(c)
-    revision = CONFIG["presentation"]["minimum_asset_revision"]
+    revision = configuration()["presentation"]["minimum_asset_revision"]
     if getattr(c, "team_duty_asset_revision", 0) >= revision:
-        return CONFIG["presentation"]["asset_bgm_id"]
+        return configuration()["presentation"]["asset_bgm_id"]
     if requests and all(
         isinstance(row, dict) and type(row.get("team_duty_assets")) is int and row["team_duty_assets"] >= revision
         for row in requests
     ):
-        return CONFIG["presentation"]["asset_bgm_id"]
-    return CONFIG["presentation"]["legacy_asset_bgm_id"]
+        return configuration()["presentation"]["asset_bgm_id"]
+    return configuration()["presentation"]["legacy_asset_bgm_id"]
 
 
 def descriptor() -> dict:
     return dict(
-        event_id=POLICY.event_id,
+        event_id=policy().event_id,
         event_category_id=6,
         event_category=6,
-        name=CONFIG["name"],
-        open_date=util.timestamp_to_datetime(POLICY.start - 1),
-        start_date=util.timestamp_to_datetime(POLICY.start),
-        end_date=util.timestamp_to_datetime(POLICY.end),
-        close_date=util.timestamp_to_datetime(POLICY.end + 86400),
-        banner_asset_name="assets/image/event/art_20261202/coop_banner.png",
-        result_banner_asset_name="assets/image/event/art_20261202/coop_banner.png",
-        description="四人协作达成任务，积累活动PT和共同目标分数，领取活动奖励。",
-        member_category=1,
+        name=configuration()["name"],
+        open_date=util.timestamp_to_datetime(current().window.open_at),
+        start_date=util.timestamp_to_datetime(policy().start),
+        end_date=util.timestamp_to_datetime(policy().end),
+        close_date=util.timestamp_to_datetime(current().window.close_at),
+        banner_asset_name=configuration()["banner_asset"],
+        result_banner_asset_name=configuration()["banner_asset"],
+        description=configuration().get("description", "四人协作达成任务，积累活动PT和共同目标分数，领取活动奖励。"),
+        member_category=configuration().get("member_category", 1),
         team_duty_protocol=1,
     )
 
@@ -231,7 +265,7 @@ async def progress(c: Any, uid: int) -> dict:
         (
             await c.db.main.execute(
                 sqlalchemy.select(db.progress).where(
-                    db.progress.c.instance == POLICY.instance, db.progress.c.user_id == uid
+                    db.progress.c.instance == policy().instance, db.progress.c.user_id == uid
                 )
             )
         )
@@ -289,13 +323,13 @@ async def deck_list(c: Any, uid: int) -> list[rules.PreparedDeck]:
 
 
 async def common_mission(c: Any, uid: int, *, acknowledge: bool = False) -> dict:
-    if CONFIG.get("rewards_enabled"):
-        return await rewards.common_mission(c, POLICY, uid, acknowledge=acknowledge)
+    if configuration().get("rewards_enabled"):
+        return await rewards.common_mission(c, policy(), uid, acknowledge=acknowledge)
     total = 0
     rows = (
         await c.db.main.execute(
             sqlalchemy.select(db.room.c.result).where(
-                db.room.c.instance == POLICY.instance, db.room.c.state == "settled"
+                db.room.c.instance == policy().instance, db.room.c.state == "settled"
             )
         )
     ).scalars()
@@ -314,8 +348,8 @@ async def common_mission(c: Any, uid: int, *, acknowledge: bool = False) -> dict
         accomplished_value=total,
         title_num=1,
         has_played=own["played"] > 0,
-        start_date=util.timestamp_to_datetime(POLICY.start),
-        end_date=util.timestamp_to_datetime(POLICY.end),
+        start_date=util.timestamp_to_datetime(policy().start),
+        end_date=util.timestamp_to_datetime(policy().end),
         goal_list=[
             dict(
                 goal_value=goal,
@@ -338,8 +372,8 @@ async def players(c: Any, engine: rooms.Rooms, view: dict) -> list[dict]:
     members = await engine._seats(view["room_id"])
     result_by_position = {p["position"]: p for p in (view["result"] or {}).get("players", [])}
     point_ranks = (
-        {row["user_id"]: row["rank"] for row in await rewards.rank_rows(c, POLICY, "point")}
-        if CONFIG.get("rewards_enabled")
+        {row["user_id"]: row["rank"] for row in await rewards.rank_rows(c, policy(), "point")}
+        if configuration().get("rewards_enabled")
         else {}
     )
     for seat in members:
@@ -410,9 +444,9 @@ async def wait_wire(c: Any, engine: rooms.Rooms, view: dict) -> dict:
 
 
 def base_lp(difficulty: int) -> int:
-    if CONFIG.get("free_play"):
+    if configuration().get("free_play"):
         return 0
-    cost = CONFIG["lp_costs"][str(difficulty)]
+    cost = configuration()["lp_costs"][str(difficulty)]
     if type(cost) is not int or not 1 <= cost <= 100:
         raise ValueError("invalid cooperative LP cost")
     return cost
@@ -487,7 +521,7 @@ async def live_start(c: Any, engine: rooms.Rooms, rid: int, uid: int) -> dict:
         await check_play_available(context, user_id)
 
     view = await engine.start(rid, uid, util.time(), guard_start)
-    asset = ASSETS[str(view["song"]["live_difficulty_id"])]
+    asset = assets()[str(view["song"]["live_difficulty_id"])]
     song = asset["song"]
     limits = [0] + [song[k + "_rank_score"] for k in ("c", "b", "a", "s")]
     u = await sm.user.get(c, uid)
@@ -522,8 +556,8 @@ async def reward_wire(c: Any, engine: rooms.Rooms, rid: int, uid: int, view: dic
             and row.get("event_status", {}).get("total_event_point", 0) > 0
             and row["event_status"].get("event_rank", 0) == 0
         }
-        if missing and CONFIG.get("rewards_enabled"):
-            ranks = {row["user_id"]: row["rank"] for row in await rewards.rank_rows(c, POLICY, "point")}
+        if missing and configuration().get("rewards_enabled"):
+            ranks = {row["user_id"]: row["rank"] for row in await rewards.rank_rows(c, policy(), "point")}
             wire["matching_user"] = list(wire["matching_user"])
             for index, user_id in missing.items():
                 row = wire["matching_user"][index]
@@ -540,7 +574,7 @@ async def reward_wire(c: Any, engine: rooms.Rooms, rid: int, uid: int, view: dic
     if not receipt:
         raise rooms.DutyError("房间仍在等待其他玩家")
     result = receipt["result"]
-    song = ASSETS[str(view["song"]["live_difficulty_id"])]["song"]
+    song = assets()[str(view["song"]["live_difficulty_id"])]["song"]
     u = await sm.user.get(c, uid)
     info = (await sm.user.get_user_info(c, u)).model_dump(mode="json")
     full = [(await sm.unit.get_unit_data_full_info(c, await sm.unit.get_unit(c, x)))[0] for x in frozen["owning_ids"]]
@@ -568,7 +602,7 @@ async def reward_wire(c: Any, engine: rooms.Rooms, rid: int, uid: int, view: dic
         added_event_point=gain,
         score_rank_rate=breakdown["score"] / 100 if breakdown else 1,
         combo_rank_rate=breakdown["combo"] / 100 if breakdown else 1,
-        team_rank_rate=breakdown["team"] / 100 if breakdown else POLICY.contribution_rates[receipt["rank"] - 1] / 100,
+        team_rank_rate=breakdown["team"] / 100 if breakdown else policy().contribution_rates[receipt["rank"] - 1] / 100,
         mission_rank_rate=breakdown["mission"] / 100 if breakdown else mission_rate,
         event_yell_rate=breakdown.get("cheer", 100) / 100 if breakdown else 1,
     )
@@ -627,7 +661,7 @@ async def reward_wire(c: Any, engine: rooms.Rooms, rid: int, uid: int, view: dic
         present_cnt=await sm.reward.count_presentbox(c, u),
         is_suspended=result["failed"],
         event_info=dict(
-            event_id=POLICY.event_id, event_point_info=point_info, event_reward_info=[], next_event_reward_info={}
+            event_id=policy().event_id, event_point_info=point_info, event_reward_info=[], next_event_reward_info={}
         ),
         event_team_duty=mission,
         matching_user=await players(c, engine, view),
@@ -638,7 +672,7 @@ async def reward_wire(c: Any, engine: rooms.Rooms, rid: int, uid: int, view: dic
         test_free_play=await entry_is_free(c, rid, uid),
         server_timestamp=util.time(),
     )
-    if CONFIG.get("rewards_enabled") and receipt["paid"] and not result["failed"]:
+    if configuration().get("rewards_enabled") and receipt["paid"] and not result["failed"]:
         native = await get_payload(c, rid, uid, "native_result")
         if not native:
             raise rooms.DutyError("缺少演唱会成绩，无法发放奖励")
@@ -647,19 +681,19 @@ async def reward_wire(c: Any, engine: rooms.Rooms, rid: int, uid: int, view: dic
                 c,
                 u,
                 dict(factor=factor, deck_json=json.dumps(frozen)),
-                ASSETS[str(view["song"]["live_difficulty_id"])],
+                assets()[str(view["song"]["live_difficulty_id"])],
                 native,
                 reason="友情大合战演唱会奖励",
             )
         )
-        gained = await rewards.point_awards(c, POLICY, uid, total)
-        mission_items = await rewards.mission_award(c, POLICY, uid, rid, view)
+        gained = await rewards.point_awards(c, policy(), uid, total)
+        mission_items = await rewards.mission_award(c, policy(), uid, rid, view)
         wire["event_team_duty"]["mission_reward"] = mission_items
         wire["event_team_duty"]["reward_list"] = mission_items
         wire["task_reward_list"] = mission_items
         wire["event_info"]["event_reward_info"] = gained
         wire["event_info"]["next_event_reward_info"] = await rewards.next_reward(c, total)
-        await rewards.common_mission(c, POLICY, uid)
+        await rewards.common_mission(c, policy(), uid)
         wire["present_cnt"] = await sm.reward.count_presentbox(c, u)
     wire = protocol.result_response(wire)
     await put_payload(c, rid, uid, "reward", wire)
@@ -713,7 +747,7 @@ async def gameover_wire(c: Any, uid: int, view: dict, engine: rooms.Rooms | None
         new_achievement_cnt=0,
         unaccomplished_achievement_cnt=0,
         event_info=dict(
-            event_id=POLICY.event_id,
+            event_id=policy().event_id,
             event_point_info=dict(
                 before_event_point=before,
                 after_event_point=after,
@@ -729,7 +763,9 @@ async def gameover_wire(c: Any, uid: int, view: dict, engine: rooms.Rooms | None
                 mission_rank_rate=1,
             ),
             event_reward_info=[],
-            next_event_reward_info=(await rewards.next_reward(c, after) if CONFIG.get("rewards_enabled") else {}),
+            next_event_reward_info=(
+                await rewards.next_reward(c, after) if configuration().get("rewards_enabled") else {}
+            ),
         ),
         event_team_duty=dict(all_user_mission_value=0),
         server_timestamp=util.time(),
@@ -745,7 +781,7 @@ def checked(model: type[pydantic.BaseModel], raw: dict) -> Any:
 async def dispatch(c: Any, action: str, raw: dict) -> Wire:
     if not enabled():
         raise idol.error.IdolError(detail="友情大合战尚未开放，请使用0.5.0客户端", http_code=403)
-    if action != "dutyInfo" and raw.get("event_id") != POLICY.event_id:
+    if action != "dutyInfo" and raw.get("event_id") != policy().event_id:
         raise idol.error.IdolError(detail="活动编号不匹配", http_code=403)
     try:
         await sm.friend.lock(c)
@@ -767,17 +803,20 @@ async def dispatch(c: Any, action: str, raw: dict) -> Wire:
             status = dict(
                 total_event_point=own["points"],
                 event_point=own["points"],
-                event_rank=await rewards.rank_of(c, POLICY, uid) if CONFIG.get("rewards_enabled") else 0,
+                event_rank=await rewards.rank_of(c, policy(), uid) if configuration().get("rewards_enabled") else 0,
             )
             if action == "dutyInfo":
+                difficulties = sorted(int(d) for d in configuration().get("lp_costs", {})) or sorted(
+                    {song.difficulty for song in policy().songs}
+                )
                 return Wire(
                     dict(
-                        base_info=dict(event_id=POLICY.event_id, asset_bgm_id=presentation_bgm(c), **status),
+                        base_info=dict(event_id=policy().event_id, asset_bgm_id=presentation_bgm(c), **status),
                         difficulty_list=[
-                            dict(difficulty=d, capital_type=1, capital_value=base_lp(d)) for d in (1, 2, 3, 4, 6)
+                            dict(difficulty=d, capital_type=1, capital_value=base_lp(d)) for d in difficulties
                         ],
                         all_user_mission_count=(
-                            len(rewards.REWARDS["common_goals"]) if CONFIG.get("rewards_enabled") else 1
+                            len(rewards.REWARDS["common_goals"]) if configuration().get("rewards_enabled") else 1
                         ),
                     )
                 )
@@ -790,12 +829,12 @@ async def dispatch(c: Any, action: str, raw: dict) -> Wire:
             cheer = await cheer_snapshot(c, uid)
             return Wire(
                 dict(
-                    event_id=POLICY.event_id,
+                    event_id=policy().event_id,
                     event_status=status,
                     has_history=own["played"] > 0,
                     event_reward_info=(
                         await rewards.preview(c)
-                        if CONFIG.get("rewards_enabled")
+                        if configuration().get("rewards_enabled")
                         else dict(event_point=[], event_ranking=[], live_ranking=[])
                     ),
                     event_yell_unit_list=cheer_units(),
@@ -809,7 +848,7 @@ async def dispatch(c: Any, action: str, raw: dict) -> Wire:
         if action in ("matching", "privateCreate", "privateJoin"):
             token = str(raw.get("entry_token", "")) if action == "privateJoin" else None
             if token is not None:
-                room = await engine._one(db.room, db.room.c.instance == POLICY.instance, db.room.c.token == token)
+                room = await engine._one(db.room, db.room.c.instance == policy().instance, db.room.c.token == token)
                 if not room:
                     raise rooms.PrivateRoomUnavailableError("房间号不存在或已失效")
                 raw = raw | dict(difficulty=room["difficulty"])
@@ -855,7 +894,7 @@ async def dispatch(c: Any, action: str, raw: dict) -> Wire:
             return Wire(protocol.matching_response(view, decks) | await energy_status(c, uid))
         request = checked(protocol.RoomRequest, raw)
         rid = request.room_id
-        room = await engine._one(db.room, db.room.c.id == rid, db.room.c.instance == POLICY.instance)
+        room = await engine._one(db.room, db.room.c.id == rid, db.room.c.instance == policy().instance)
         member = await engine._one(db.seat, db.seat.c.room_id == rid, db.seat.c.user_id == uid)
         if room is None or member is None:
             # A late poll/selection may arrive after an unprepared member was
@@ -968,7 +1007,7 @@ async def dispatch(c: Any, action: str, raw: dict) -> Wire:
 
 
 async def history(c: Any, raw: dict) -> Wire:
-    if not enabled() or not await session_capable(c) or raw.get("event_id") != POLICY.event_id:
+    if not enabled() or not await session_capable(c) or raw.get("event_id") != policy().event_id:
         raise idol.error.IdolError(detail="活动暂未开放", http_code=403)
     page = raw.get("page", 1)
     if type(page) is not int or page < 1 or page > 10000:
@@ -979,7 +1018,7 @@ async def history(c: Any, raw: dict) -> Wire:
                 sqlalchemy.select(db.room)
                 .join(db.seat, db.seat.c.room_id == db.room.c.id)
                 .where(
-                    db.room.c.instance == POLICY.instance,
+                    db.room.c.instance == policy().instance,
                     db.seat.c.user_id == c.token.user_id,
                     db.room.c.state == "settled",
                 )

@@ -1,27 +1,22 @@
-import functools
-
 import pydantic
 
 from .. import idol
-from ..system import score_match_delivery
-from .. import util
 from .. import strings
+from .. import util
 from ..system import achievement
 from ..system import ad_model
 from ..system import advanced
 from ..system import class_system as class_system_module
 from ..system import common
 from ..system import effort
-from ..system import event_home
 from ..system import item
 from ..system import item_model
 from ..system import lbonus
-from ..system import marathon
 from ..system import museum
 from ..system import reward
 from ..system import reward_egg
-from ..system import team_duty_content
 from ..system import user
+from ..system.events import resources
 
 
 class LoginBonusCalendarMonthInfo(pydantic.BaseModel):
@@ -61,16 +56,10 @@ class LoginBonusResponse(achievement.AchievementMixin, common.TimestampMixin):
 
 
 @idol.register("lbonus", "execute", batchable=False, xmc_verify=idol.XMCVerifyMode.CROSS, exclude_none=True)
-@score_match_delivery.endpoint("lbonus", "execute")
 async def lbonus_execute(context: idol.SchoolIdolUserParams) -> LoginBonusResponse | reward_egg.WireResponse:
     async def execute_and_acknowledge() -> LoginBonusResponse:
-        offer = event_home.pending_offer(context)
         response = await execute_login_bonus(context)
-        await team_duty_content.confirm_login(context)
-        if offer is not None:
-            period = marathon.current_period()
-            period_key = period["key"] if period else None
-            context.after_commit(functools.partial(event_home.acknowledge_offer, context, period_key, offer))
+        await resources.acknowledge(context)
         return response
 
     return await reward_egg.settle(context, "lbonus", execute_and_acknowledge)

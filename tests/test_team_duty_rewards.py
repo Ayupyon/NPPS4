@@ -1,3 +1,5 @@
+from tests import event_fixtures
+
 """Reward receipts and shared-goal eligibility against transactional SQLite tables."""
 
 import copy
@@ -85,8 +87,10 @@ class RewardsTest(unittest.IsolatedAsyncioTestCase):
             return dict(user_info=dict(user_id=user_id), setting_award_id=1, is_npc=False)
 
         with (
-            unittest.mock.patch.object(duty, "POLICY", self.policy),
-            unittest.mock.patch.dict(duty.CONFIG, rewards_enabled=True),
+            unittest.mock.patch.object(duty, "policy", return_value=self.policy),
+            unittest.mock.patch.object(
+                duty, "configuration", return_value=event_fixtures.published_duty().options | {"rewards_enabled": True}
+            ),
             unittest.mock.patch.object(duty, "get_payload", side_effect=profile),
         ):
             async with idol.BasicSchoolIdolContext() as context:
@@ -110,7 +114,7 @@ class RewardsTest(unittest.IsolatedAsyncioTestCase):
                 )
                 tied = await duty.players(context, engine, dict(room_id=1, result=None))
                 self.assertEqual([r["event_status"]["event_rank"] for r in tied[:3]], [1, 2, 0])
-            with unittest.mock.patch.dict(duty.CONFIG, rewards_enabled=False):
+            with unittest.mock.patch.dict(duty.configuration(), rewards_enabled=False):
                 async with idol.BasicSchoolIdolContext() as context:
                     rows = await duty.players(context, engine, dict(room_id=1, result=None))
                     self.assertEqual([r["event_status"]["event_rank"] for r in rows[:3]], [0, 0, 0])

@@ -8,9 +8,6 @@ import pydantic
 
 from .. import const
 from .. import idol
-from ..system import score_match_delivery
-from ..system import team_duty_delivery
-from ..system.medley import entry as medley_entry
 from .. import util
 from ..config import config
 from ..db import main
@@ -24,16 +21,18 @@ from ..system import item
 from ..system import live
 from ..system import live_model
 from ..system import marathon
-from ..system import score_match
 from ..system import master_challenge
 from ..system import museum
 from ..system import ranking
 from ..system import reward
 from ..system import reward_egg
 from ..system import scenario
+from ..system import score_match
 from ..system import subscenario
 from ..system import unit
 from ..system import unit_model
+from ..system.events import delivery
+from ..system.events import schedule
 from ..system import user
 
 from typing import Any
@@ -351,12 +350,9 @@ async def live_livestatus(context: idol.SchoolIdolUserParams) -> LiveStatusRespo
 
 
 @idol.register("live", "schedule", exclude_none=True)
-@medley_entry.endpoint("live")
-@team_duty_delivery.endpoint("live", "schedule")
-@score_match_delivery.endpoint("live", "schedule")
 async def live_schedule(context: idol.SchoolIdolUserParams) -> LiveScheduleResponse:
     ts = util.time()
-    _, event_rule = await marathon.visible_period(context)
+    _, event_rule = await marathon.period(context, active=True)
     special_live_rotation = await live.get_special_live_rotation_difficulty_id(context)
     anchor = config.CONFIG_DATA.gameplay.random_live_rotation_anchor
     if anchor is None:
@@ -398,15 +394,20 @@ async def live_schedule(context: idol.SchoolIdolUserParams) -> LiveScheduleRespo
             )
             for song in event_rule["songs"]
         )
+    events = await delivery.listings(context)
     return LiveScheduleResponse(
-        event_list=[marathon.event_descriptor(event_rule)] if event_rule else [],
+        event_list=[item.descriptor for item in events],
         live_list=live_list,
         limited_bonus_list=[],
         limited_bonus_common_list=[],
         random_live_list=random_live_list,
         free_live_list=[],
         training_live_list=[],
-        event_presentation_protocol=event_presentation.protocol_version(),
+        event_presentation_protocol=(
+            1
+            if any(item.descriptor.get("event_presentation_protocol") for item in events)
+            else event_presentation.protocol_version()
+        ),
     )
 
 
@@ -549,7 +550,7 @@ async def live_precisescore(
 
 @idol.register("live", "play", xmc_verify=idol.XMCVerifyMode.CROSS)
 async def live_play(context: idol.SchoolIdolUserParams, request: LivePlayRequest) -> LivePlayResponse | marathon.Wire:
-    if score_match.POLICY["enabled"]:
+    if schedule.current().instances(schedule.EventType.SCORE_MATCH):
         await score_match.lock(context)
         await score_match.sweep(context)
         if (

@@ -16,13 +16,9 @@ if not config.is_script_mode():
     from . import duty
     from . import effort
     from . import event
-    from ..system.medley import catalog as medley_catalog
-
-    if medley_catalog.PACKAGES:
-        from . import festival
-        from . import mf_candidate
     from . import eventscenario
     from . import exchange
+    from . import festival
     from . import friend
     from . import gdpr
     from . import greet
@@ -34,6 +30,7 @@ if not config.is_script_mode():
     from . import livese
     from . import login
     from . import marathon
+    from . import mf_candidate
     from . import multiunit
     from . import museum
     from . import navigation

@@ -21,6 +21,7 @@ import npps4.config.data as config_data
 import npps4.db.achievement as achievement
 import npps4.db.main as main
 import npps4.system.achievement_claim_migration as claim_migration
+import npps4.system.events.schedule as event_schedule
 import npps4.system.marathon as marathon
 import npps4.system.reward_egg as reward_egg
 
@@ -60,7 +61,7 @@ class CutoverTest(unittest.TestCase):
                 "starter_unit_numbers": list(range(937, 955)),
                 "starter_post_tutorial_gold": 1000000,
                 "reward_egg_policy": "resources/events/reward_egg_policy.json",
-                "marathon_policy": "resources/events/marathon_rules.json",
+                "event_schedule": "resources/events/schedule.legacy.json",
                 "event_client_resources": True,
             },
         )
@@ -79,7 +80,11 @@ class CutoverTest(unittest.TestCase):
                 unittest.mock.patch.object(module, "sessionmaker", sqlalchemy.ext.asyncio.async_sessionmaker(engine))
             )
 
-        marathon_policy = self.enterContext(unittest.mock.patch.object(marathon, "load_policy", return_value={}))
+        event_schedule.load.cache_clear()
+        self.addCleanup(event_schedule.load.cache_clear)
+        marathon_policy = self.enterContext(
+            unittest.mock.patch.object(marathon, "load_policy", return_value={"periods": []})
+        )
         egg_policy = self.enterContext(unittest.mock.patch.object(reward_egg, "_load_policy"))
         expected_head = alembic.script.ScriptDirectory.from_config(entrypoint._get_alembic_config()).get_current_head()
 

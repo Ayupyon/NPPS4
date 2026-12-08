@@ -5,6 +5,7 @@ import unittest.mock
 
 from npps4.system import team_duty as duty
 from npps4.system import team_duty_protocol as protocol
+from tests import event_fixtures
 from tests import test_team_duty as fixtures
 
 
@@ -22,7 +23,10 @@ class ResultContractTest(unittest.IsolatedAsyncioTestCase):
         )
         before = copy.deepcopy(cached)
         with (
-            unittest.mock.patch.dict(duty.CONFIG, rewards_enabled=True),
+            duty.using(event_fixtures.published_duty()),
+            unittest.mock.patch.object(
+                duty, "configuration", return_value=event_fixtures.published_duty().options | {"rewards_enabled": True}
+            ),
             unittest.mock.patch.object(duty, "get_payload", unittest.mock.AsyncMock(return_value=cached)),
             unittest.mock.patch.object(duty, "put_payload", unittest.mock.AsyncMock()) as save,
             unittest.mock.patch.object(duty.sm, "basic_reward", unittest.mock.AsyncMock()) as grant,
@@ -127,6 +131,7 @@ class ResultContractTest(unittest.IsolatedAsyncioTestCase):
             cache[kind] = value
 
         with (
+            duty.using(event_fixtures.published_duty()),
             unittest.mock.patch.object(duty, "get_payload", side_effect=read),
             unittest.mock.patch.object(duty, "put_payload", side_effect=write),
             unittest.mock.patch.object(duty.sm.user, "get", unittest.mock.AsyncMock(return_value=object())),

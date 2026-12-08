@@ -12,13 +12,11 @@ from ..system.medley import tables
 
 from typing import Any, Literal
 
-CATALOG = catalog.PACKAGES
-
 
 class MFContext(idol.SchoolIdolUserParams):
     async def __aenter__(self):
         await super().__aenter__()
-        if not CATALOG:
+        if not catalog.packages():
             return self
         # NPPS4 enables sqlite autocommit=False. Reserve the writer BEFORE its
         # response-cache SELECT, otherwise two requests can hold read snapshots
@@ -64,11 +62,14 @@ class Response(pydantic.RootModel[dict[str, Any]]):
 
 def service(context: MFContext) -> engine.Engine:
     assert context.token is not None
-    return engine.Engine(context.db.main, gateway.NPPSGateway(context), CATALOG, context.token.user_id, util.time())
+    return engine.Engine(
+        context.db.main, gateway.NPPSGateway(context), catalog.packages(), context.token.user_id, util.time()
+    )
 
 
 @idol.register("mfCandidate", "operation", batchable=False)
 async def operation(context: MFContext, request: Operation) -> Response:
+    catalog.require(request.event_id, util.time())
     # Let failures leave the context so NPPS4 owns rollback. Never convert errors
     # into a successful response inside a running transaction.
     return Response(
@@ -78,11 +79,13 @@ async def operation(context: MFContext, request: Operation) -> Response:
 
 @idol.register("mfCandidate", "top", batchable=False)
 async def top(context: MFContext, request: EventRequest) -> Response:
+    catalog.require(request.event_id, util.time())
     return Response(await service(context).top(request.event_id))
 
 
 @idol.register("mfCandidate", "resume", batchable=False)
 async def resume(context: MFContext, request: ResumeRequest) -> Response:
+    catalog.require(request.event_id, util.time())
     return Response(await service(context).resume(request.event_id, request.session_id))
 
 
@@ -93,7 +96,7 @@ async def events(context: MFContext) -> Response:
         {
             "events": [
                 {"event_id": p.event.instance_id, "name": p.event.name, "phase": p.phase(now)}
-                for p in sorted(CATALOG.values(), key=lambda p: p.event.start_at)
+                for p in sorted(catalog.packages().values(), key=lambda p: p.event.start_at)
                 if p.phase(now) != "hidden"
             ],
             "native_client_supported": False,
@@ -103,6 +106,7 @@ async def events(context: MFContext) -> Response:
 
 @idol.register("mfCandidate", "ranking", batchable=False)
 async def ranking(context: MFContext, request: RankingRequest) -> Response:
+    package = catalog.require(request.event_id, util.time())
     state = await context.db.main.get(tables.EventState, request.event_id)
     if state is None:
         raise engine.MFError("no activity progress")
@@ -137,8 +141,6 @@ async def ranking(context: MFContext, request: RankingRequest) -> Response:
             "metric": request.metric,
             "frozen": state.frozen,
             "rows": values,
-            "rank_rewards_supported": bool(
-                catalog.PACKAGES.get(request.event_id) and catalog.PACKAGES[request.event_id].event.rank_rewards
-            ),
+            "rank_rewards_supported": bool(package.event.rank_rewards),
         }
     )

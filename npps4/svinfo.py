@@ -69,10 +69,12 @@ def make_endpoint(route_prefix: str, scheme: str, request: fastapi.Request, endp
 
 
 def test_instance() -> str:
-    return (
-        "github-51376"
-        if os.environ.get("NPPS4_MF_PACKAGE_DIRECTORY", "").replace(chr(92), "/").rstrip("/").endswith("/medley_51376")
-        else ""
+    from .system.events import schedule
+
+    return "+".join(
+        event.options["server_info_instance"]
+        for event in schedule.current().instances(schedule.EventType.MEDLEY_FESTIVAL)
+        if event.options.get("server_info_instance")
     )
 
 

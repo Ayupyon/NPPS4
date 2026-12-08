@@ -1,7 +1,6 @@
 # Current local Test shareable configuration, 2026-12-07.
 # See docs/agent-handoff-20261207.md before deployment.
 # Replace secret_key; use your own data directory and player database.
-# MF additionally requires NPPS4_MF_PACKAGE_DIRECTORY (see handoff).
 # Historical event dates are preserved; this is not an automatic new-event switch.
 
 [main]
@@ -41,7 +40,7 @@ live_unit_drop = ""
 live_box_drop = ""
 
 [gameplay]
-score_match_policy = "resources/events/score_match_zero_20261121.json"
+event_schedule = "resources/events/schedule.legacy.json"
 game_day_offset_minutes = 240
 random_live_rotation_anchor = 1794254400
 master_challenge_daily_limit = 10
@@ -54,7 +53,6 @@ block_fragment_achievement_claims = true
 starter_unit_numbers = [937, 938, 939, 940, 941, 942, 943, 944, 945, 946, 947, 948, 949, 950, 951, 952, 953, 954]
 starter_post_tutorial_gold = 1000000
 reward_egg_policy = "resources/events/reward_egg_policy.json"
-marathon_policy = "resources/events/marathon_rules.json"
 event_client_resources = true
 energy_multiplier = 1
 love_multiplier = 1

@@ -29,6 +29,7 @@ from . import score_match_ranking as ranking
 from . import score_match_scoring as scoring
 from . import unit
 from . import user
+from .events import schedule
 from .. import const
 from .. import idol
 from .. import util
@@ -44,14 +45,6 @@ ROOT = pathlib.Path(config.ROOT_DIR)
 ROOM_ROSTER_LEAD_SECONDS = 5
 # Reserved ledger key persists paid-entry recovery across server restarts.
 RECOVERY_KEY = "score-match-recovery-v1"
-POLICY = json.loads(
-    (ROOT / (config.CONFIG_DATA.gameplay.score_match_policy or "resources/events/score_match_rules.json")).read_text(
-        "utf8"
-    )
-)
-if config.CONFIG_DATA.gameplay.score_match_policy is None:
-    POLICY["enabled"] = False
-
 # Separate versioned scoring revisions preserve the published event/reward ledger.
 # New rooms freeze this document; an existing room keeps its original formula.
 SCORING = json.loads((ROOT / "resources/events/score_match_scoring.json").read_text("utf8"))
@@ -93,7 +86,7 @@ def now() -> int:
 
 
 def handles(event_id: int) -> bool:
-    return POLICY["enabled"] and event_id == POLICY["event_id"]
+    return schedule.current().get(event_id, schedule.EventType.SCORE_MATCH) is not None
 
 
 def dump(value: Any):
@@ -176,9 +169,10 @@ class EndRequest(RoomRequest):
 
 
 def event(eid: Any):
-    if not POLICY["enabled"] or eid != POLICY["event_id"]:
+    instance = schedule.current().get(eid, schedule.EventType.SCORE_MATCH)
+    if instance is None or not instance.rules.get("enabled", True):
         reject("Score Match is not enabled for this event")
-    return POLICY
+    return instance.rules
 
 
 async def progress(c: Any, uid: Any, p: Any):
@@ -1278,15 +1272,19 @@ async def top(c: idol.SchoolIdolUserParams, request: EventRequest) -> Wire:
 
 
 async def battle_info(c: idol.SchoolIdolUserParams) -> ListWire:
-    if not POLICY["enabled"]:
+    instances = schedule.current().instances(schedule.EventType.SCORE_MATCH)
+    visible = [instance for instance in instances if instance.phase(now()) != schedule.EventPhase.HIDDEN]
+    if not visible:
         return ListWire([])
     await lock(c)
-    pr = await progress(c, c.token.user_id, POLICY)
-    effective = await play_policy(c, POLICY)
-    return ListWire(
-        [
+    rows = []
+    for instance in visible:
+        policy = instance.rules
+        pr = await progress(c, c.token.user_id, policy)
+        effective = await play_policy(c, policy)
+        rows.append(
             dict(
-                event_id=POLICY["event_id"],
+                event_id=policy["event_id"],
                 event_point=pr["points"],
                 total_event_point=pr["points"],
                 event_battle_difficulty_m=[
@@ -1296,5 +1294,5 @@ async def battle_info(c: idol.SchoolIdolUserParams) -> ListWire:
                 event_battle_rating_status=dict(rating=pr["rating"], evaluation=0, rating_rank=0),
                 event_scenario=dict(progress=0, event_scenario_status=[]),
             )
-        ]
-    )
+        )
+    return ListWire(rows)

@@ -9,20 +9,15 @@ from .. import webview
 from .. import other
 from .. import util
 from ..app import app
-from ..system import marathon
+from ..system import event_worker
 from ..system import reward_egg
+from ..system.events import schedule
 
 from typing import Annotated
 
-marathon.get_policy()
+schedule.current()
 reward_egg.get_policy()
-
-from ..system import score_match_worker
-
-score_match_worker.install(app.core)
-from ..system import team_duty_worker
-
-team_duty_worker.install(app.core)
+event_worker.install(app.core)
 
 
 # 404 handler

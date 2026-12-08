@@ -16,8 +16,7 @@ from . import tables
 
 
 async def detail(context: idol.SchoolIdolUserParams, request: marathon.DetailRequest) -> marathon.Wire:
-    if catalog.PACKAGES[request.event_id].phase(util.time()) == "hidden":
-        raise idol.error.by_code(idol.error.ERROR_CODE_EVENT_NO_EVENT_DATA)
+    catalog.require(request.event_id, util.time())
     session = tables.Session
     score = session.response["pt_breakdown"]["main_score"].as_integer()
     row = (
@@ -64,8 +63,7 @@ async def detail(context: idol.SchoolIdolUserParams, request: marathon.DetailReq
 async def board(
     context: idol.SchoolIdolUserParams, request: marathon.RankRequest, metric: str, friends: bool = False
 ) -> marathon.Wire:
-    if catalog.PACKAGES[request.event_id].phase(util.time()) == "hidden":
-        raise idol.error.by_code(idol.error.ERROR_CODE_EVENT_NO_EVENT_DATA)
+    catalog.require(request.event_id, util.time())
     if request.id and request.rank or request.page and (request.id or request.rank):
         raise idol.error.IdolError(detail="ambiguous MF ranking cursor", http_code=422)
 

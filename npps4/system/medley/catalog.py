@@ -1,38 +1,31 @@
-"""Load developer-selected MF packages for isolated play."""
+"""Read Medley packages and expose the scheduled instances."""
 
-import os
 import pathlib
 
 from . import archive
 from . import config
-
-PACKAGES: dict[int, config.Package] = {}
-
-
-def load(directory: pathlib.Path) -> None:
-    packages = {}
-    for path in sorted(directory.glob("*/event.json")):
-        event = config.Event.model_validate_json(path.read_bytes())
-        rules = config.Rules.model_validate_json(path.with_name("rules.json").read_bytes())
-        if event.instance_id in packages:
-            raise ValueError("duplicate MF event instance")
-        packages[event.instance_id] = config.Package(event, rules)
-    archive_ids: set[int] = set()
-    for path in sorted(directory.glob("*.mfpack")):
-        package, _ = archive.import_package(path)
-        event_id = package.event.instance_id
-        # The editor may keep the editable source beside its exported archive.
-        existing = packages.get(event_id)
-        if event_id in archive_ids or (existing is not None and existing.sha256 != package.sha256):
-            raise ValueError(f"conflicting MF event instance {event_id} in {path.name}")
-        packages[event_id] = package
-        archive_ids.add(event_id)
-    if not packages:
-        raise ValueError("no MF event packages in the selected directory")
-    PACKAGES.clear()
-    PACKAGES.update(packages)
+from ..events import schedule
 
 
-directory = os.environ.get("NPPS4_MF_PACKAGE_DIRECTORY")
-if directory:
-    load(pathlib.Path(directory))
+def load_package(path: pathlib.Path) -> config.Package:
+    if path.suffix == ".mfpack":
+        return archive.import_package(path)[0]
+    return config.Package.restore(schedule.read(path))
+
+
+def packages() -> dict[int, config.Package]:
+    return {event.event_id: event.rules for event in schedule.current().instances(schedule.EventType.MEDLEY_FESTIVAL)}
+
+
+def get(event_id: int) -> config.Package | None:
+    event = schedule.current().get(event_id, schedule.EventType.MEDLEY_FESTIVAL)
+    return event.rules if event else None
+
+
+def require(event_id: int, now: int) -> config.Package:
+    from ... import idol
+
+    package = get(event_id)
+    if package is None or package.phase(now) == "hidden":
+        raise idol.error.by_code(idol.error.ERROR_CODE_EVENT_NO_EVENT_DATA)
+    return package

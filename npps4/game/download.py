@@ -3,19 +3,13 @@ import enum
 import pydantic
 
 from .. import idol
-from ..system import score_match_delivery
 from .. import idoltype
 from .. import svinfo
 from .. import util
 from ..config import config
 from ..download import download
-from ..download import event_presentation
 from ..idol import error
-from ..system import event_home
-from ..system import marathon
-from ..system import team_duty_content
-from ..system.medley import catalog as medley_catalog
-from ..system.medley import config as medley_config
+from ..system.events import resources
 
 _TARGET_OS_REMAP = {"Android": idoltype.PlatformType.Android, "iOS": idoltype.PlatformType.iOS}
 
@@ -119,55 +113,11 @@ async def download_batch(context: idol.SchoolIdolAuthParams, request: DownloadBa
 
 
 @idol.register("download", "event", check_version=False, batchable=False)
-@score_match_delivery.endpoint("download", "event")
 async def download_event(context: idol.SchoolIdolAuthParams, request: DownloadBatchRequest) -> DownloadCommonResponse:
     if request.package_type != DownloadPackageType.EVENT_SCENARIO:
         return DownloadCommonResponse([])
-    links = []
-    duty_package = await team_duty_content.offer(context, request.excluded_package_ids)
-    if duty_package:
-        url = str(context.request.url_for("static_file", path=duty_package["zip_path"]))
-        links.append(DownloadInfo(url=url, size=str(duty_package["zip_size"])))
-    if event_presentation.protocol_version() is not None:
-        period = marathon.current_period()
-        package = event_home.offer_package(context, period["key"] if period else None, request.excluded_package_ids)
-        if package:
-            platform = _TARGET_OS_REMAP[request.os.value]
-            url = event_presentation.asset_url(context.request, platform, package.zip_path)
-            links.append(DownloadInfo(url=url, size=str(package.zip_size)))
-    if 900489612 not in request.excluded_package_ids and any(
-        package.rules.song_guest_policy and package.phase(util.time()) != "hidden"
-        for package in medley_catalog.PACKAGES.values()
-    ):
-        path = "medley/song-support-478e048c.zip"
-        url = str(context.request.url_for("static_file", path=path))
-        links.append(DownloadInfo(url=url, size="134953"))
-    if 993099284 not in request.excluded_package_ids and any(
-        package.rules.song_guest_policy == "festival_2017_v1" and package.phase(util.time()) != "hidden"
-        for package in medley_catalog.PACKAGES.values()
-    ):
-        url = str(context.request.url_for("static_file", path="medley/guest-pt-478e048c.zip"))
-        links.append(DownloadInfo(url=url, size="124659"))
-    period = medley_catalog.PACKAGES.get(39)
-    if (
-        983369263 not in request.excluded_package_ids
-        and period is not None
-        and period.rules.version in medley_config.DISCOUNTED_VERSIONS
-        and period.phase(util.time()) != "hidden"
-    ):
-        url = str(context.request.url_for("static_file", path="medley/arrangement-prices-9405352f.zip"))
-        links.append(DownloadInfo(url=url, size="29138"))
-    # The supplied banners and composite backgrounds use the existing client resource paths.
-    # A new type-5 package ID refreshes external assets once at the next full login.
-    if (
-        951338764 not in request.excluded_package_ids
-        and period is not None
-        and period.event.native_test_revision == "mf-jp01-r1"
-        and period.phase(util.time()) != "hidden"
-    ):
-        url = str(context.request.url_for("static_file", path="event-art/events-eb84a50cdd95.zip"))
-        links.append(DownloadInfo(url=url, size="11449617"))
-    return DownloadCommonResponse(links)
+    links = await resources.downloads(context, _TARGET_OS_REMAP[request.os.value], request.excluded_package_ids)
+    return DownloadCommonResponse([DownloadInfo(url=url, size=str(size)) for url, size in links])
 
 
 @idol.register("download", "additional", check_version=False, batchable=False)

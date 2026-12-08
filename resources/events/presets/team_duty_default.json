@@ -1,0 +1,25 @@
+{
+  "event_type": "team_duty",
+  "rules": {
+    "public_wait": 60,
+    "private_wait": 300,
+    "countdown": 5,
+    "result_grace": 90,
+    "mission_types": [
+      "score",
+      "perfect"
+    ],
+    "contribution_rates": [
+      108,
+      105,
+      102,
+      100
+    ],
+    "failure_points": 0,
+    "bot_score": 200000,
+    "bot_perfect_percent": 85,
+    "bot_microphones": 5,
+    "point_formula": "tables-v1",
+    "mission_drop_table": "eis-20201014-v1"
+  }
+}

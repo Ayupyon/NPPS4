@@ -182,8 +182,8 @@ live_unit_drop = ""
 live_box_drop = ""
 
 [gameplay]
-# First Score Match test; requires a compatible SM client.
-# score_match_policy = "resources/events/score_match_rules.json"
+# Optional unified event schedule file relative to the server directory.
+# event_schedule = "resources/events/schedule.json"
 # Gameplay-related configuration
 
 # Fixed offset in minutes added to UTC to determine the game date.
@@ -204,8 +204,6 @@ scout_audit = false
 # Enable the friends-only mailbox with per-player send limits.
 friend_mail = false
 
-# Optional Marathon rules file relative to the server directory.
-# marathon_policy = "resources/events/marathon_rules.json"
 # Enable published event art and the acknowledged event home ZIP.
 event_client_resources = false
 

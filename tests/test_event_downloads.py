@@ -58,10 +58,17 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
         self.period = next(rule for rule in self.policy["periods"] if rule["key"] == self.policy["selected_period_key"])
         self.timestamp = marathon.timestamp(self.period["start"]) + 1
         self.monotonic = 0.0
-        self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "marathon_policy", "rules.json"))
         self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "event_client_resources", True))
         self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "random_live_rotation_anchor", None))
-        self.enterContext(unittest.mock.patch.object(marathon, "get_policy", return_value=self.policy))
+        self.enterContext(
+            unittest.mock.patch.object(
+                marathon.schedule,
+                "current",
+                side_effect=lambda: marathon.schedule.EventScheduler(
+                    marathon.schedule.marathon_events(self.policy, {})
+                ),
+            )
+        )
         self.enterContext(unittest.mock.patch.object(util, "time", return_value=self.timestamp))
         self.enterContext(
             unittest.mock.patch.object(event_home, "time", types.SimpleNamespace(monotonic=lambda: self.monotonic))
