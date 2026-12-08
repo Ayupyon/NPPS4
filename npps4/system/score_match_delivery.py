@@ -1,13 +1,13 @@
-"""Capability-gated native presentation and download acknowledgements."""
+"""Negotiate Score Match artwork and persist login acknowledgements."""
 
-import datetime
-import functools
 import hashlib
 import json
 import pathlib
-import time
 
 from . import score_match
+from . import team_duty
+from .events import schedule
+from .. import idol
 from .. import util
 from ..config import config
 from ..download import event_presentation
@@ -17,64 +17,13 @@ from typing import Any
 ROOT = pathlib.Path(config.ROOT_DIR)
 store = event_presentation.Store(ROOT)
 store.catalog = ROOT / "resources/events/score_match_presentation.json"
-sessions = {}
-pending = {}
 
 
-def endpoint(module: str, action: str):
-    return lambda function: wrap(function, module, action)
-
-
-def home_banner(out: dict, event: dict, asset: str) -> dict:
-    out["banner_list"] = [entry for entry in out["banner_list"] if entry["banner_type"] != 0]
-    out["banner_list"].insert(
-        0,
-        dict(
-            banner_type=0,
-            target_id=event["event_id"],
-            asset_path=asset,
-            fixed_flag=False,
-            back_side=False,
-            banner_id=1500000000
-            + int(hashlib.sha256(event["sif005_period_key"].encode()).hexdigest()[:8], 16) % 500000000,
-            start_date=event["open_date"],
-            end_date=event["close_date"],
-        ),
-    )
-    return out
-
-
-def capable(c: Any):
-    raw = c.raw_request_data
-    if isinstance(raw, (bytes, str)):
-        raw = json.loads(raw)
-    if isinstance(raw, dict) and "score_match_protocol" in raw:
-        return type(raw["score_match_protocol"]) is int and raw["score_match_protocol"] == 1
-    if (
-        isinstance(raw, list)
-        and raw
-        and all(
-            isinstance(row, dict) and type(row.get("score_match_protocol")) is int and row["score_match_protocol"] == 1
-            for row in raw
-        )
-    ):
-        return True
-    # Native page polling sends an array batch. Its transport need not preserve
-    # the Lua table's extra top-level protocol field. A resource-acknowledged
-    # session already proved support; do not replace its SM schedule with the
-    # Marathon-only fallback on the next poll. Never infer support by user ID.
-    ack = sessions.get(key(c))
-    return bool(ack and time.monotonic() - ack[1] < 21600)
-
-
-def active(c: Any):
-    p = score_match.POLICY
-    return p if p["enabled"] and p["open"] <= score_match.now() < p["close"] and capable(c) else None
-
-
-def manifest(p: Any):
-    # Asset binding follows the stable artwork key, independently of test instance suffixes.
-    return store.for_period(p.get("art_key", "sif006-first-sm-art-r2"))
+def marker(context: idol.SchoolIdolParams) -> bool | None:
+    rows = team_duty.client_requests(context)
+    if not any("score_match_protocol" in row for row in rows):
+        return None
+    return all(type(row.get("score_match_protocol")) is int and row["score_match_protocol"] == 1 for row in rows)
 
 
 def descriptor(p: Any, m: Any):
@@ -100,13 +49,13 @@ def descriptor(p: Any, m: Any):
     )
 
 
-def key(c: Any):
-    t = getattr(c, "token_text", None)
-    return hashlib.sha256(t.encode()).digest() if isinstance(t, str) and t else None
+def _event_resource_path(filename: str) -> pathlib.Path:
+    path = pathlib.Path(filename)
+    return path if path.is_absolute() else ROOT / "resources/events" / filename
 
 
-def home_binding(p: Any):
-    b = json.loads((ROOT / "resources/events/score_match_home.json").read_text("utf8"))
+def home_binding(p: Any, filename: str = "score_match_home.json"):
+    b = json.loads(_event_resource_path(filename).read_text("utf8"))
     if b["art_key"] != p.get("art_key", "sif006-first-sm-art-r2"):
         raise ValueError("wrong SM asset binding")
     rev = b["revision"]
@@ -120,123 +69,75 @@ def home_binding(p: Any):
     return b
 
 
-def remember(c: Any, b: Any):
-    k = key(c)
-    if k:
-        if len(sessions) >= 4096:
-            sessions.clear()
-        sessions[k] = (b["revision"], time.monotonic())
-        pending.pop(k, None)
+def presentation_store(catalog_name: str = "score_match_presentation.json") -> event_presentation.Store:
+    catalog_path = _event_resource_path(catalog_name)
+    if catalog_path == store.catalog:
+        return store
+    custom = event_presentation.Store(ROOT)
+    custom.catalog = catalog_path
+    return custom
 
 
-def wrap(fn: Any, module: Any, action: Any):
-    endpoint = (module, action)
-    if endpoint not in {
-        ("live", "schedule"),
-        ("event", "eventList"),
-        ("event", "presentation"),
-        ("download", "event"),
-        ("lbonus", "execute"),
-        ("banner", "bannerList"),
-    }:
-        return fn
+def resources(event: schedule.Event) -> tuple[dict, dict] | None:
+    selected_store = presentation_store(event.options.get("presentation_catalog", "score_match_presentation.json"))
+    try:
+        policy = event.rules
+        manifest = selected_store.for_period(policy.get("art_key", "sif006-first-sm-art-r2"))
+        if manifest:
+            return manifest, home_binding(policy, event.options.get("home_manifest", "score_match_home.json"))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
-    @functools.wraps(fn)
-    async def wrapped(c: Any, *args: Any, **kwargs: Any):
-        p = active(c)
-        if p is None:
-            return await fn(c, *args, **kwargs)
-        try:
-            m = manifest(p)
-            if not m:
-                raise ValueError("unpublished SM artwork")
-            b = home_binding(p)
-        except (OSError, ValueError, KeyError, TypeError):
-            # Resource faults never expose a partially downloaded event entry.
-            if endpoint == ("event", "presentation"):
-                return score_match.Wire(
-                    dict(protocol_version=1, available=False, resource_error=True, event=None, presentation=None)
-                )
-            return await fn(c, *args, **kwargs)
-        e = descriptor(p, m)
-        if endpoint == ("event", "presentation"):
-            request = args[0]
-            if request.protocol_version != 1 or request.event_id not in (0, p["event_id"]):
-                return await fn(c, *args, **kwargs)
-            return score_match.Wire(
-                dict(
-                    protocol_version=1,
-                    available=True,
-                    event=e,
-                    presentation=m,
-                    resource_error=False,
-                )
-            )
-        offered = pending.get(key(c))
-        result = await fn(c, *args, **kwargs)
-        out = result.model_dump(exclude_none=True) if result is not None else None
-        if endpoint == ("live", "schedule"):
-            # The original single-event UI requires one active descriptor; underlying
-            # Marathon history and its direct APIs remain intact.
-            out["event_list"] = [e]
-            out["event_presentation_protocol"] = 1
-        elif endpoint == ("event", "eventList"):
-            entry = dict(
-                banner_type=0,
-                asset_path=e["banner_asset_name"],
-                start_date=e["open_date"],
-                end_date=e["close_date"],
-                is_locked=False,
-                is_new=True,
-                description=p["name"],
-                target_id=p["event_id"],
-            )
-            out = dict(
-                target_list=[
-                    dict(position=i, is_displayable=i == 1, event_list=[entry] if i == 1 else []) for i in range(1, 7)
-                ]
-            )
-        elif endpoint == ("download", "event"):
-            request = args[0]
-            if int(request.package_type) != 5:
-                return result
-            if b["package_id"] in request.excluded_package_ids:
-                remember(c, b)
-                return result
-            k = key(c)
-            if k:
-                sessions.pop(k, None)
-                if len(pending) >= 4096:
-                    pending.clear()
-                pending[k] = (b["revision"], time.monotonic())
-            url = str(c.request.url_for("static_file", path=b["zip_path"]))
-            # Preserve the working API connection's scheme. Downgrading Android
-            # to HTTP adds a redirect on HTTPS-only tunnels and can block the
-            # download before any package request reaches this server.
-            return result.__class__.model_validate([*out, dict(url=url, size=str(b["zip_size"]))])
-        elif endpoint == ("lbonus", "execute"):
-            if (
-                offered
-                and pending.get(key(c)) is offered
-                and offered[0] == b["revision"]
-                and time.monotonic() - offered[1] < 1800
-            ):
-                remember(c, b)
-            return result
-        elif endpoint == ("banner", "bannerList"):
-            stamp = datetime.datetime.strptime(util.timestamp_to_datetime(score_match.now()), "%Y-%m-%d %H:%M:%S")
-            out["time_limit"] = min(
-                out["time_limit"], (stamp + datetime.timedelta(seconds=60)).strftime("%Y-%m-%d %H:%M:%S")
-            )
-            ack = sessions.get(key(c))
-            if ack and ack[0] == b["revision"] and time.monotonic() - ack[1] < 21600:
-                out = home_banner(out, e, b["asset_path"])
-                # Keep an actively polling acknowledged session alive.
-                remember(c, b)
-        return score_match.Wire(out)
 
-    wrapped.__annotations__ = dict(fn.__annotations__)
-    # List-shaped download and empty lbonus retain their native response types.
-    if endpoint not in {("download", "event"), ("lbonus", "execute")}:
-        wrapped.__annotations__["return"] = score_match.Wire
-    return wrapped
+def token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def receipt_key(event: schedule.Event) -> str:
+    return "sm_assets:" + token_hash(event.instance_key)[:32]
+
+
+async def receipt(context: idol.SchoolIdolParams, event: schedule.Event, binding: dict) -> dict | None:
+    identity = getattr(context, "token_text", None)
+    if not identity or not getattr(context, "token", None) or not context.token.user_id:
+        return None
+    saved = await team_duty.get_payload(context, 0, context.token.user_id, receipt_key(event))
+    if saved and saved["token"] == token_hash(identity) and saved["revision"] == binding["revision"]:
+        return saved
+    return None
+
+
+async def remember(context: idol.SchoolIdolParams, event: schedule.Event, binding: dict, ready: bool) -> None:
+    identity = getattr(context, "token_text", None)
+    if identity and getattr(context, "token", None) and context.token.user_id:
+        await score_match.lock(context)
+        await team_duty.put_payload(
+            context,
+            0,
+            context.token.user_id,
+            receipt_key(event),
+            {"token": token_hash(identity), "revision": binding["revision"], "ready": ready, "time": util.time()},
+        )
+
+
+async def offer(
+    context: idol.SchoolIdolAuthParams, event: schedule.Event, excluded: list[int]
+) -> tuple[str, int] | None:
+    if marker(context) is not True or (delivery := resources(event)) is None:
+        return None
+    _, binding = delivery
+    ready = binding["package_id"] in excluded
+    await remember(context, event, binding, ready)
+    if not ready:
+        return binding["zip_path"], binding["zip_size"]
+
+
+async def confirm(context: idol.SchoolIdolUserParams, event: schedule.Event) -> None:
+    if (delivery := resources(event)) is None:
+        return
+    _, binding = delivery
+    await score_match.lock(context)
+    saved = await receipt(context, event, binding)
+    if saved and not saved["ready"] and 0 <= util.time() - saved["time"] < 1800:
+        await remember(context, event, binding, True)

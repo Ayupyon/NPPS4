@@ -93,14 +93,11 @@ class Wire(pydantic.RootModel[dict]):
 
 
 def service(c: idol.SchoolIdolUserParams) -> engine.Engine:
-    return engine.Engine(c.db.main, gateway.NPPSGateway(c), catalog.PACKAGES, c.token.user_id, util.time())
+    return engine.Engine(c.db.main, gateway.NPPSGateway(c), catalog.packages(), c.token.user_id, util.time())
 
 
 def package_for(event_id: int):
-    package = catalog.PACKAGES.get(event_id)
-    if package is None or package.phase(util.time()) == "hidden":
-        raise idol.error.by_code(idol.error.ERROR_CODE_EVENT_NO_EVENT_DATA)
-    return package
+    return catalog.require(event_id, util.time())
 
 
 async def run(s: engine.Engine, event_id: int, action: str, payload: dict, key: str | None = None) -> dict:
@@ -225,6 +222,7 @@ async def redraw(c: MFContext, request: Redraw) -> Wire:
 
 @idol.register("festival", "deckList", batchable=False)
 async def decks(c: MFContext, request: Deck) -> Wire:
+    package_for(request.event_id)
     s = service(c)
     view = await run(
         s,
@@ -269,6 +267,7 @@ def deck_rows(view: dict) -> list[dict]:
 
 @idol.register("festival", "liveStart", batchable=False)
 async def start(c: MFContext, request: Start) -> Wire:
+    package_for(request.event_id)
     s = service(c)
     view = await run(
         s,

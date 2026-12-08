@@ -297,12 +297,10 @@ function Invoke-Launcher {
             Write-Host '正在启动服务器，沿用仓库中的 config.toml……'
             $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
             $oldConfig = $env:NPPS4_CONFIG
-            $previousMedleyDirectory = $env:NPPS4_MF_PACKAGE_DIRECTORY
             $oldEncoding = $env:PYTHONUTF8
             $oldBuffering = $env:PYTHONUNBUFFERED
             try {
                 $env:NPPS4_CONFIG = $config
-                $env:NPPS4_MF_PACKAGE_DIRECTORY = Join-Path $script:Repo 'resources/events/medley_51376'
                 $env:PYTHONUTF8 = '1'
                 $env:PYTHONUNBUFFERED = '1'
                 $started = Start-Process -FilePath $python -ArgumentList @('-m','npps4','run','--host','0.0.0.0','--port','51376') -WorkingDirectory $script:Repo -WindowStyle Hidden -RedirectStandardOutput (Join-Path $script:Runtime "server-$stamp.stdout.log") -RedirectStandardError (Join-Path $script:Runtime "server-$stamp.stderr.log") -PassThru
@@ -310,7 +308,6 @@ function Invoke-Launcher {
                 Save-State $state
             } finally {
                 $env:NPPS4_CONFIG = $oldConfig
-                $env:NPPS4_MF_PACKAGE_DIRECTORY = $previousMedleyDirectory
                 $env:PYTHONUTF8 = $oldEncoding
                 $env:PYTHONUNBUFFERED = $oldBuffering
             }

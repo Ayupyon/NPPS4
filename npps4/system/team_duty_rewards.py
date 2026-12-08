@@ -303,8 +303,8 @@ async def ranking(c: Any, request: Any, kind: str, friends: bool = False) -> Any
     from . import team_duty_rooms
 
     await team_duty.sm.friend.lock(c)
-    await team_duty_rooms.Rooms(c, team_duty.POLICY)._lock()
-    policy = team_duty.POLICY
+    await team_duty_rooms.Rooms(c, team_duty.policy())._lock()
+    policy = team_duty.policy()
     await finalize(c, policy)
     current = await user.get(c, c.token.user_id)
     values = await rank_rows(c, policy, kind)
@@ -379,7 +379,7 @@ async def detail(c: Any, request: Any) -> Any:
     from . import team_duty_rooms
 
     await team_duty.sm.friend.lock(c)
-    engine = team_duty_rooms.Rooms(c, team_duty.POLICY)
+    engine = team_duty_rooms.Rooms(c, team_duty.policy())
     await engine._lock()
     rows = (
         await c.db.main.execute(

@@ -36,8 +36,8 @@ class SessionPackage:
 
 
 _verified: set[tuple[pathlib.Path, int, int, int, str]] = set()
-_pending: dict[bytes, SessionPackage] = {}
-_acknowledged: dict[bytes, SessionPackage] = {}
+_pending: dict[tuple[bytes, str], SessionPackage] = {}
+_acknowledged: dict[tuple[bytes, str], SessionPackage] = {}
 
 
 def binding(period_key: str | None) -> HomePackage | None:
@@ -75,13 +75,13 @@ def binding(period_key: str | None) -> HomePackage | None:
         return None
 
 
-def _session_key(context: idol.BasicSchoolIdolContext) -> bytes | None:
-    if isinstance(context, idol.SchoolIdolParams) and context.token_text:
-        return hashlib.sha256(context.token_text.encode()).digest()
+def _session_key(context: idol.BasicSchoolIdolContext, period_key: str | None) -> tuple[bytes, str] | None:
+    if isinstance(context, idol.SchoolIdolParams) and context.token_text and period_key is not None:
+        return hashlib.sha256(context.token_text.encode()).digest(), period_key
     return None
 
 
-def _record(states: dict[bytes, SessionPackage], key: bytes, package: HomePackage) -> None:
+def _record(states: dict[tuple[bytes, str], SessionPackage], key: tuple[bytes, str], package: HomePackage) -> None:
     states.pop(key, None)
     if len(states) >= SESSION_LIMIT:
         del states[next(iter(states))]
@@ -95,7 +95,7 @@ def _matches(state: SessionPackage, package: HomePackage, lifetime: int) -> bool
 def offer_package(
     context: idol.SchoolIdolAuthParams, period_key: str | None, excluded_package_ids: list[int]
 ) -> HomePackage | None:
-    key = _session_key(context)
+    key = _session_key(context, period_key)
     package = binding(period_key)
     if package is None:
         if key is not None:
@@ -112,13 +112,13 @@ def offer_package(
     return package
 
 
-def pending_offer(context: idol.SchoolIdolUserParams) -> SessionPackage | None:
-    key = _session_key(context)
+def pending_offer(context: idol.SchoolIdolUserParams, period_key: str | None) -> SessionPackage | None:
+    key = _session_key(context, period_key)
     return _pending.get(key) if key is not None else None
 
 
 def acknowledge_offer(context: idol.SchoolIdolUserParams, period_key: str | None, offer: SessionPackage) -> None:
-    key = _session_key(context)
+    key = _session_key(context, period_key)
     if key is None or _pending.get(key) is not offer:
         return
     package = binding(period_key)
@@ -128,7 +128,7 @@ def acknowledge_offer(context: idol.SchoolIdolUserParams, period_key: str | None
 
 
 def ready_package(context: idol.BasicSchoolIdolContext, period_key: str | None) -> HomePackage | None:
-    key = _session_key(context)
+    key = _session_key(context, period_key)
     acknowledged = _acknowledged.get(key) if key is not None else None
     if acknowledged is None:
         return None

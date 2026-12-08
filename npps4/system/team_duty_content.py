@@ -2,7 +2,6 @@
 
 import functools
 import hashlib
-import json
 import pathlib
 
 from ..config import config
@@ -10,16 +9,31 @@ from ..config import config
 from typing import Any
 
 ROOT = pathlib.Path(config.ROOT_DIR)
-MANIFEST = ROOT / "resources/events/team_duty_content.json"
-PACKAGE = json.loads(MANIFEST.read_text("utf8")) if MANIFEST.exists() else None
 KIND = "team_duty_content"
+
+
+def payload_kind(instance: str) -> str:
+    return f"{KIND}:{hashlib.sha256(instance.encode()).hexdigest()[:24]}"
+
+
+async def _read_receipt(c: Any, instance: str, package: dict) -> dict | None:
+    from . import team_duty
+
+    value = await team_duty.get_payload(c, 0, c.token.user_id, payload_kind(instance))
+    if value is not None:
+        return value
+    legacy = await team_duty.get_payload(c, 0, c.token.user_id, KIND)
+    if legacy is not None and legacy.get("revision") == package["revision"]:
+        return legacy
+    return None
 
 
 def current() -> dict | None:
     from . import team_duty
 
-    if PACKAGE and team_duty.enabled() and team_duty.POLICY.instance == PACKAGE["instance"]:
-        return PACKAGE
+    package = team_duty.configuration().get("content_package")
+    if package and team_duty.enabled() and team_duty.policy().instance == package["instance"]:
+        return package
     return None
 
 
@@ -52,7 +66,7 @@ async def offer(c: Any, excluded: list[int]) -> dict | None:
         c,
         0,
         c.token.user_id,
-        KIND,
+        payload_kind(package["instance"]),
         dict(session_hash=identity, revision=package["revision"], installed=present),
     )
     return None if present else package
@@ -67,21 +81,21 @@ async def confirm_login(c: Any) -> None:
     if package is None or identity is None:
         return
     await team_duty.sm.friend.lock(c)
-    value = await team_duty.get_payload(c, 0, c.token.user_id, KIND)
+    value = await _read_receipt(c, package["instance"], package)
     if value and value.get("session_hash") == identity and value.get("revision") == package["revision"]:
-        await team_duty.put_payload(c, 0, c.token.user_id, KIND, value | dict(installed=True))
+        await team_duty.put_payload(
+            c, 0, c.token.user_id, payload_kind(package["instance"]), value | dict(installed=True)
+        )
 
 
 async def ready(c: Any) -> bool:
-    from . import team_duty
-
     package = current()
     if package is None:
         return True
     identity = session_hash(c)
     if identity is None:
         return False
-    value = await team_duty.get_payload(c, 0, c.token.user_id, KIND)
+    value = await _read_receipt(c, package["instance"], package)
     return bool(
         value
         and value.get("session_hash") == identity

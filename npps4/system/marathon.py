@@ -25,6 +25,7 @@ from . import reward
 from . import reward_egg
 from . import unit
 from . import user
+from .events import schedule
 from .. import const
 from .. import idol
 from .. import util
@@ -68,12 +69,16 @@ def load_policy(path: pathlib.Path) -> Data:
 
 
 def get_policy() -> Data:
-    path = config.CONFIG_DATA.gameplay.marathon_policy
-    return load_policy(pathlib.Path(config.ROOT_DIR, path)) if path is not None else {"periods": []}
+    configured = schedule.current().by_type[schedule.EventType.MARATHON]
+    return {"periods": [event.rules for event in configured]}
+
+
+def policy_for(rule: Data) -> Data:
+    return schedule.current().by_key[rule["key"]].options
 
 
 def enabled() -> bool:
-    return config.CONFIG_DATA.gameplay.marathon_policy is not None
+    return bool(schedule.current().by_type[schedule.EventType.MARATHON])
 
 
 def authenticated_id(context: idol.SchoolIdolUserParams) -> int:
@@ -253,7 +258,6 @@ def validate_policy(policy: Data) -> None:
     ):
         raise ValueError("Invalid normal live reward revision")
     keys = set()
-    windows = []
     selected = policy.get("selected_period_key")
     if selected is not None and (not isinstance(selected, str) or not selected):
         raise ValueError("Invalid selected period key")
@@ -294,13 +298,10 @@ def validate_policy(policy: Data) -> None:
         if set(rule["normal_token_count"]) != {"1", "2", "3", "4", "5"}:
             raise ValueError("Need token quota for five difficulties")
         if (
-            not times[0] <= times[1] < times[2] < times[3]
-            or not 0 <= rule["settlement_grace_seconds"] < times[3] - times[2]
+            not times[0] <= times[1] < times[2] <= times[3]
+            or not 0 <= rule["settlement_grace_seconds"] <= times[3] - times[2]
         ):
             raise ValueError("Invalid event dates")
-        if selected is None and any(max(a, times[0]) < min(b, times[3]) for a, b in windows):
-            raise ValueError("Only one visible token period at a time")
-        windows.append((times[0], times[3]))
         if not rule["allowed_factors"] or any(type(i) is not int or not 1 <= i <= 4 for i in rule["allowed_factors"]):
             raise ValueError("Unsupported LP factor")
         if len({record["unit_id"] for record in rule["cheer_units"]}) != len(rule["cheer_units"]):
@@ -366,15 +367,7 @@ def validate_policy(policy: Data) -> None:
 
 
 def selected_periods() -> list[Data]:
-    # Selection only controls visibility, so other published periods can still settle
-    policy = get_policy()
-    selected = policy.get("selected_period_key")
-    hidden = set(policy.get("hidden_period_keys", []))
-    return [
-        rule
-        for rule in policy["periods"]
-        if rule["key"] not in hidden and (selected is None or rule["key"] == selected)
-    ]
+    return [event.rules for event in schedule.current().instances(schedule.EventType.MARATHON)]
 
 
 async def register_period(context: idol.BasicSchoolIdolContext, rule: Data) -> Row:
@@ -942,7 +935,8 @@ async def play(context: idol.SchoolIdolUserParams, request: game_live.LivePlayRe
     ):
         reject("unsupported play multiplier", 422)
     # Only MASTER Challenge training contributes collection tokens
-    normal = get_policy().get("normal_live_rewards")
+    policy = policy_for(rule) if rule else {}
+    normal = policy.get("normal_live_rewards")
     if request.is_training:
         setting = await live.get_live_setting_from_difficulty_id(context, request.live_difficulty_id)
         challenge = bool(
@@ -961,8 +955,8 @@ async def play(context: idol.SchoolIdolUserParams, request: game_live.LivePlayRe
             record, rule = None, None
     if rule is not None and not song and normal:
         rule = dict(rule, sif005_normal_live_rewards=normal)
-    if rule is not None and song and get_policy().get("event_live_rewards"):
-        rule = dict(rule, sif005_event_live_rewards=get_policy()["event_live_rewards"])
+    if rule is not None and song and policy.get("event_live_rewards"):
+        rule = dict(rule, sif005_event_live_rewards=policy["event_live_rewards"])
     if song and rule is not None:
         rule = dict(rule, sif005_song_goal_definition=event_song_goal.definition(song))
     set_live_context(context, record, rule, free_token=bool(song))
@@ -1263,17 +1257,21 @@ async def settle_live(
 
 
 def current_period(event_id: int | None = None, active: bool = False) -> Data | None:
-    start, end = ("start", "end") if active else ("open", "close")
-    timestamp_now = now()
-    return next(
-        (
-            period
-            for period in selected_periods()
-            if (event_id is None or period["event_id"] == event_id)
-            and timestamp(period[start]) <= timestamp_now < timestamp(period[end])
-        ),
-        None,
-    )
+    scheduler = schedule.current()
+    if event_id is None:
+        events = scheduler.instances(schedule.EventType.MARATHON)
+    else:
+        event = scheduler.get(event_id, schedule.EventType.MARATHON)
+        events = (event,) if event else ()
+    current_time = now()
+    fallback: Data | None = None
+    for event in events:
+        phase = event.phase(current_time)
+        if phase == schedule.EventPhase.ACTIVE:
+            return event.rules
+        if not active and fallback is None and phase != schedule.EventPhase.HIDDEN:
+            fallback = event.rules
+    return fallback
 
 
 def reserved_song(difficulty_id: int) -> bool:
