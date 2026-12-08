@@ -211,7 +211,7 @@ class NativeGameplayTest(unittest.IsolatedAsyncioTestCase):
             with (
                 unittest.mock.patch.object(context, "db", types.SimpleNamespace(main=database)),
                 unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "master_challenge_daily_limit", 1),
-                unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "marathon_policy", None),
+                unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "event_schedule", None),
                 unittest.mock.patch.object(util, "time", return_value=1794254400) as game_time,
                 unittest.mock.patch.object(user, "get_current", unittest.mock.AsyncMock(return_value=player)),
                 unittest.mock.patch.object(

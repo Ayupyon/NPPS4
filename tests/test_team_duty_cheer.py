@@ -13,10 +13,12 @@ from npps4.system import marathon
 from npps4.system import unit
 from npps4.system.medley import tables as medley
 from npps4.system import team_duty as duty, team_duty_rules as rules
+from tests import event_fixtures
 from tests import test_team_duty as fixtures
 from tests import test_team_duty_billing as billing
 
-CURRENT_SONGS = duty.POLICY.songs
+PUBLISHED = event_fixtures.published_duty()
+CURRENT_SONGS = PUBLISHED.rules.songs
 
 
 class FormulaTest(unittest.TestCase):
@@ -25,9 +27,9 @@ class FormulaTest(unittest.TestCase):
             CURRENT_SONGS, range(1, 5), (100, 105, 110, 120, 140, 145, 250, 600), (False, True)
         ):
             result = dict(failed=failed, score=song.score_thresholds[-1], max_combo=song.notes)
-            value = rules.point_breakdown(duty.POLICY, song, result, factor, 2, 135, cheer_percent=percent)
+            value = rules.point_breakdown(PUBLISHED.rules, song, result, factor, 2, 135, cheer_percent=percent)
             numerator = (
-                duty.POLICY.failure_points * factor * percent
+                PUBLISHED.rules.failure_points * factor * percent
                 if failed
                 else song.base_points * factor * 120 * 108 * 105 * 135 * percent
             )
@@ -35,7 +37,7 @@ class FormulaTest(unittest.TestCase):
             self.assertEqual(value["cheer"], percent)
         for percent in (0, 99, 601, 120.0, True):
             with self.assertRaises(ValueError):
-                rules.point_breakdown(duty.POLICY, CURRENT_SONGS[0], result, 1, 1, 145, cheer_percent=percent)
+                rules.point_breakdown(PUBLISHED.rules, CURRENT_SONGS[0], result, 1, 1, 145, cheer_percent=percent)
 
 
 class CheerTest(unittest.IsolatedAsyncioTestCase):
@@ -45,8 +47,8 @@ class CheerTest(unittest.IsolatedAsyncioTestCase):
     account = billing.BillingTest.account
 
     async def setup_cards(self):
-        duty.CONFIG["dynamic_bots"] = False
-        duty.CONFIG["cheer_units"] = [dict(unit_id=31, amount=5, rank_max_amount=20)]
+        duty.configuration()["dynamic_bots"] = False
+        duty.configuration()["cheer_units"] = [dict(unit_id=31, amount=5, rank_max_amount=20)]
         async with self.engine.begin() as c:
             await c.run_sync(main.Unit.__table__.create)
         async with self.sessions.begin() as s:
@@ -143,7 +145,9 @@ class CheerTest(unittest.IsolatedAsyncioTestCase):
                 await self.save(invalid)
             self.assertEqual(await self.selected(), first)
         self.assertEqual((await self.selected(2))["percent"], 100)
-        with unittest.mock.patch.object(duty, "POLICY", self.policy.model_copy(update={"instance": "other"})):
+        with unittest.mock.patch.object(
+            duty, "policy", return_value=self.policy.model_copy(update={"instance": "other"})
+        ):
             self.assertEqual((await self.selected())["percent"], 100)
         async with self.sessions.begin() as s:
             await s.execute(sqlalchemy.update(main.Unit).where(main.Unit.id == 1).values(rank=2))
@@ -267,8 +271,8 @@ def matrix_case(difficulty, factor, failed, abort=False):
         self.policy = self.policy.model_copy(
             update={"songs": (song,), "point_formula": "tables-v1", "contribution_rates": (108, 105, 102, 100)}
         )
-        duty.POLICY = self.policy
-        duty.ASSETS = {
+        self.enterContext(unittest.mock.patch.object(duty, "policy", return_value=self.policy))
+        assets = {
             str(song.live_difficulty_id): dict(
                 song=dict(c_rank_score=10, b_rank_score=20, a_rank_score=30, s_rank_score=40, attribute_icon_id=1),
                 chart=dict(notes_list=[]),
@@ -289,7 +293,8 @@ def matrix_case(difficulty, factor, failed, abort=False):
         async with idol.BasicSchoolIdolContext() as c:
             await duty.make_rooms(c).start(rid, 1, self.now, no_charge)
         await self.save([])
-        duty.CONFIG["cheer_units"] = []
+        self.enterContext(unittest.mock.patch.object(duty, "assets", return_value=assets))
+        duty.configuration()["cheer_units"] = []
         async with idol.BasicSchoolIdolContext() as c:
             engine = duty.make_rooms(c)
             await engine.start(rid, 1, self.now, no_charge)

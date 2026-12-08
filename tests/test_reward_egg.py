@@ -117,7 +117,7 @@ class RewardEggTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "master_challenge_daily_limit", None))
-        self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "marathon_policy", None))
+        self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "event_schedule", None))
 
         async def calendar(context: session.BasicSchoolIdolContext, year: int, month: int):
             return [

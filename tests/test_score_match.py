@@ -17,6 +17,9 @@ import npps4.system.score_match as score_match
 import npps4.system.score_match_delivery as delivery
 import npps4.system.score_match_ranking as ranking
 
+from npps4.db import team_duty as team_duty_db
+from tests import event_fixtures
+
 from typing import Any
 
 
@@ -35,11 +38,20 @@ class ScoreMatchTest(unittest.IsolatedAsyncioTestCase):
                 main.User.metadata.create_all,
                 tables=[*schema.tables, main.DestinyFriendMutex.__table__],
             )
+            await connection.run_sync(team_duty_db.metadata.create_all, tables=[team_duty_db.payload])
         async with sessions.begin() as session:
             session.add(main.DestinyFriendMutex(id=1, revision=0))
-        self.rule = copy.deepcopy(score_match.POLICY)
+        self.rule = event_fixtures.score_match_rules()
         self.rule["enabled"] = True
-        self.enterContext(unittest.mock.patch.object(score_match, "POLICY", self.rule))
+        self.instance = event_fixtures.score_match_event(self.rule)
+        self.enterContext(
+            unittest.mock.patch.object(
+                score_match.schedule,
+                "current",
+                side_effect=lambda: score_match.schedule.EventScheduler([event_fixtures.score_match_event(self.rule)]),
+            )
+        )
+        self.enterContext(unittest.mock.patch.object(score_match.util, "time", return_value=self.rule["start"] + 100))
         self.enterContext(unittest.mock.patch.object(score_match, "now", return_value=self.rule["start"] + 100))
 
     async def test_rules_are_immutable_but_enable_flag_is_not_part_of_identity(self) -> None:
@@ -96,9 +108,10 @@ class ScoreMatchTest(unittest.IsolatedAsyncioTestCase):
     async def test_old_batches_and_boolean_capabilities_do_not_enable_entry(self) -> None:
         for body in ([], b"[]", {"score_match_protocol": True}, {"score_match_protocol": 0}):
             with self.subTest(body=body):
-                self.assertIsNone(delivery.active(types.SimpleNamespace(raw_request_data=body)))
-        self.assertIsNotNone(
-            delivery.active(types.SimpleNamespace(raw_request_data=b'{"score_match_protocol":1,"1":{}}'))
+                self.assertIsNot(delivery.marker(types.SimpleNamespace(raw_request_data=body)), True)
+        self.assertIs(
+            delivery.marker(types.SimpleNamespace(raw_request_data=b'{"score_match_protocol":1,"1":{}}')),
+            True,
         )
 
     async def test_five_difficulties_match_real_pool_and_reserve_lp_once(self) -> None:

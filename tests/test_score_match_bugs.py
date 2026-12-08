@@ -12,6 +12,8 @@ import npps4.system.score_match as sm
 import npps4.system.score_match_delivery as delivery
 import npps4.system.score_match_ranking as ranking
 import npps4.system.score_match_scoring as scoring
+from npps4.system.events import delivery as selectors
+
 import tests.test_score_match as existing
 import tests.test_score_match_scoring as fixtures
 
@@ -23,46 +25,26 @@ class BugRegressionTest(unittest.IsolatedAsyncioTestCase):
     make_room = fixtures.ScoringRoomTest.make_room
 
     async def test_acknowledged_session_keeps_all_entries_across_array_polling(self) -> None:
-        self.enterContext(unittest.mock.patch.dict(delivery.sessions, clear=True))
-        self.enterContext(unittest.mock.patch.dict(delivery.pending, clear=True))
-        c = types.SimpleNamespace(raw_request_data={"score_match_protocol": 1}, token_text="test-login-only")
-        b = delivery.home_binding(self.rule)
-        delivery.remember(c, b)
-        batch = [{"module": "live", "action": "schedule"}, {"module": "banner", "action": "bannerList"}]
-        c.raw_request_data = json.dumps(batch).encode()
-        self.assertIsNotNone(delivery.active(c))
-        for endpoint, original in [
-            (("live", "schedule"), dict(event_list=[], live_list=[])),
-            (("event", "eventList"), dict(target_list=[])),
-            (("banner", "bannerList"), dict(banner_list=[], time_limit="2037-01-01 00:00:00")),
-        ]:
-
-            async def original_handler(context: Any) -> sm.Wire:
-                return sm.Wire(copy.deepcopy(original))
-
-            handler = delivery.wrap(original_handler, *endpoint)
-            for _ in range(3):
-                out = (await handler(c)).root
-                if endpoint[0] == "live":
-                    self.assertEqual(out["event_list"][0]["event_id"], self.rule["event_id"])
-                elif endpoint[0] == "event":
-                    self.assertEqual(out["target_list"][0]["event_list"][0]["target_id"], self.rule["event_id"])
-                else:
-                    self.assertEqual(out["banner_list"][0]["target_id"], self.rule["event_id"])
-        # Same account on another client/session must not inherit capability.
-        stranger = types.SimpleNamespace(raw_request_data=c.raw_request_data, token_text="old-client")
-        self.assertIsNone(delivery.active(stranger))
-        for marker in (0, True, "1"):
-            c.raw_request_data = {"score_match_protocol": marker}
-            self.assertIsNone(delivery.active(c))
-        c.raw_request_data = batch
-        with unittest.mock.patch.object(
-            delivery.time, "monotonic", return_value=delivery.sessions[delivery.key(c)][1] + 21601
-        ):
-            self.assertIsNone(delivery.active(c))
-        with unittest.mock.patch.dict(self.rule, dict(enabled=False)):
-            c.raw_request_data = {"score_match_protocol": 1}
-            self.assertIsNone(delivery.active(c))
+        binding = delivery.home_binding(self.rule)
+        async with idol.BasicSchoolIdolContext() as context:
+            context.token = types.SimpleNamespace(user_id=17)
+            context.token_text = "test-login-only"
+            await delivery.remember(context, self.instance, binding, True)
+        # Fresh transaction and request context, with no marker or memory cache.
+        async with idol.BasicSchoolIdolContext() as context:
+            context.token = types.SimpleNamespace(user_id=17)
+            context.token_text = "test-login-only"
+            context.raw_request_data = json.dumps([{"module": "live", "action": "schedule"}]).encode()
+            (listing,) = await selectors.listings(context)
+            self.assertEqual(listing.descriptor["event_id"], self.instance.event_id)
+            self.assertEqual(listing.banner(home=True)["asset_path"], binding["asset_path"])
+            self.assertEqual(listing.banner(home=False)["target_id"], self.instance.event_id)
+            for marker in (0, True, "1"):
+                context.raw_request_data = {"score_match_protocol": marker}
+                self.assertEqual(await selectors.listings(context), [])
+            context.raw_request_data = {}
+            context.token_text = "another-login"
+            self.assertEqual(await selectors.listings(context), [])
 
     async def test_best_score_uses_only_settled_success_in_this_event_and_frozen_deck(self) -> None:
         async with idol.BasicSchoolIdolContext() as c:
