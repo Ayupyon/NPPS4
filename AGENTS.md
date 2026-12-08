@@ -25,7 +25,6 @@ NPPS4 is a Python 3.12+ FastAPI server for the discontinued Love Live! School Id
 
 - Before generating an event client installer, follow `docs/client-release-checks.txt` and save the applicable per-stage results. The user explicitly requested this on 2026-11-25; distinguish native-device checks from Lua/engine-boundary simulation.
 - Agents may inspect files and write code. Due to sandbox constraints, the human might need to run most project commands manually, especially Black formatting and Alembic migrations. Give the exact commands needed and state which checks were not run; do not claim manual commands passed.
-- The human writes and submits the PR. Do not create a PR or write its description; give the human a concise summary of code changes and any database schema changes instead.
 
 ## Current handoff
 
