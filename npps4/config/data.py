@@ -155,6 +155,18 @@ class _Gameplay(pydantic.BaseModel):
     ] = 1
 
 
+class _AdminAPI(pydantic.BaseModel):
+    host: str = "127.0.0.1"
+    port: int = pydantic.Field(default=51377, ge=1, le=65535)
+    admin_password_hash: str = ""
+    session_secret: str = ""
+    session_ttl_seconds: pydantic.PositiveInt = 43200
+    cors_origins: list[str] = pydantic.Field(default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"])
+    dau_tz_offset_minutes: int = pydantic.Field(default=480, ge=-720, le=840)
+    cookie_secure: bool = False
+    auto_start_collector: bool = True
+
+
 class ConfigData(pydantic_settings.BaseSettings):
     model_config = pydantic_settings.SettingsConfigDict(
         env_prefix="NPPS4_CONFIG_",
@@ -168,6 +180,7 @@ class ConfigData(pydantic_settings.BaseSettings):
     download: _Download = pydantic.Field(default_factory=_Download)
     game: _Game = pydantic.Field(default_factory=_Game)
     gameplay: _Gameplay = pydantic.Field(default_factory=_Gameplay)
+    admin_api: _AdminAPI = pydantic.Field(default_factory=_AdminAPI)
     advanced: _Advanced = pydantic.Field(default_factory=_Advanced)
     iex: _ImportExport = pydantic.Field(default_factory=_ImportExport)
 
