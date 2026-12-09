@@ -48,11 +48,18 @@ def song_metadata(database: sqlite3.Connection, difficulty_id: int) -> tuple[dic
     )
     if not chart:
         raise ValueError(f"Unknown live_difficulty_id {difficulty_id}")
-    setting = lookup(database, "live_setting_m", "live_setting_id", chart["live_setting_id"])
+    setting, track = setting_metadata(database, chart["live_setting_id"])
+    return chart, setting, track
+
+
+def setting_metadata(database: sqlite3.Connection, setting_id: int) -> tuple[dict, dict]:
+    setting = lookup(database, "live_setting_m", "live_setting_id", setting_id)
+    if not setting:
+        raise ValueError(f"Unknown live_setting_id {setting_id}")
     track = lookup(database, "live_track_m", "live_track_id", setting["live_track_id"])
     if not track:
-        raise ValueError(f"Missing master track for chart {difficulty_id}")
-    return chart, setting, track
+        raise ValueError(f"Missing master track for setting {setting_id}")
+    return setting, track
 
 
 def chart_bytes(setting: dict) -> bytes:
@@ -86,7 +93,12 @@ def duty_asset(database: sqlite3.Connection, song: team_duty_rules.Song) -> dict
 
 def compile_song(database: sqlite3.Connection, kind: schedule.EventType, song: dict) -> dict:
     difficulty_id = song["live_difficulty_id"]
-    chart, setting, track = song_metadata(database, difficulty_id)
+    # MF uses event-specific difficulty IDs that may have no normal/special/free chart row.
+    if kind == schedule.EventType.MEDLEY_FESTIVAL and "live_setting_id" in song:
+        setting, track = setting_metadata(database, song["live_setting_id"])
+        chart = {}
+    else:
+        chart, setting, track = song_metadata(database, difficulty_id)
     supplied = {key: value for key, value in song.items() if key != "live_difficulty_id"}
     score = [setting[f"{rank}_rank_score"] for rank in "cbas"]
     combo = [setting[f"{rank}_rank_combo"] for rank in "cbas"]

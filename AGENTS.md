@@ -28,5 +28,7 @@ NPPS4 is a Python 3.12+ FastAPI server for the discontinued Love Live! School Id
 
 ## Current handoff
 
+- Current shared activity configuration: read `docs/current-events-20261209.md` and `docs/current-events-validation-20261209.txt`; the deployment entry is `resources/events/schedule.51376.json`.
+
 - Before continuing shared Test development, read `docs/agent-handoff-20261207.md`, `docs/handoff-validation-20261207.txt` and the 35-item `docs/client-backlog-20261207.json`. Do not equate integration with device acceptance.
 - Preserve player data, event receipts, current client build sources and validation evidence. Never copy a private config or database into a commit.

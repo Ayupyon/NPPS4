@@ -306,6 +306,18 @@ class V2SimplifiedConfigTest(unittest.TestCase):
             "content": {"songs": [{"live_difficulty_id": 1001}, {"live_difficulty_id": 1002}]},
         }
 
+    def test_mf_event_difficulty_id_uses_explicit_master_setting(self) -> None:
+        with contextlib.closing(marathon.client_database("live")) as db:
+            db.row_factory = sqlite3.Row
+            kind = schedule.EventType.MEDLEY_FESTIVAL
+            original = simplified.compile_song(db, kind, {"live_difficulty_id": 1001})
+            entry = {"live_difficulty_id": 300025, "live_setting_id": original["live_setting_id"]}
+            self.assertEqual(simplified.compile_song(db, kind, entry), original | {"live_difficulty_id": 300025})
+            with self.assertRaisesRegex(ValueError, "Unknown live_setting_id"):
+                simplified.compile_song(db, kind, entry | {"live_setting_id": 99999999})
+            with self.assertRaisesRegex(ValueError, "Unknown live_difficulty_id"):
+                simplified.compile_song(db, schedule.EventType.SCORE_MATCH, entry)
+
     def test_compile_all_four_v2_event_types_with_presets_and_live_db(self) -> None:
         # Marathon v2
         m_doc = self._base_v2("marathon", 201, "v2-marathon-1", "marathon_default.json")

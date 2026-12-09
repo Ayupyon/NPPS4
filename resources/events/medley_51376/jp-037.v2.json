@@ -1,0 +1,633 @@
+{
+  "schema_version": 2,
+  "event_type": "medley_festival",
+  "event_id": 39,
+  "instance_key": "JP-037 / 第1回 Medley Festival / 2014-12-05",
+  "name": "第一期 Medley Festival",
+  "member_category": 1,
+  "server_info_instance": "github-51376",
+  "schedule": {
+    "open_at": "2026-12-04T22:00:00+00:00",
+    "start_at": "2026-12-04T22:00:00+00:00",
+    "end_at": "2036-12-31T22:00:00+00:00",
+    "settle_until": "2036-12-31T23:00:00+00:00",
+    "claim_until": "2037-01-07T22:00:00+00:00",
+    "close_at": "2037-01-07T22:00:00+00:00"
+  },
+  "rule_preset": "../presets/medley_default.json",
+  "rules_override": {
+    "provenance": "custom_candidate",
+    "description": "离线候选：LP/基础PT及安可条件来自当前中文包；完整PT/安可收益/任务规则为待确认自定义实验值"
+  },
+  "client_gate": {
+    "native_test_revision": "mf-jp01-r1"
+  },
+  "cheer_units": [
+    {
+      "unit_id": 478,
+      "amount": 10,
+      "rank_max_amount": 20
+    },
+    {
+      "unit_id": 477,
+      "amount": 5,
+      "rank_max_amount": 10
+    }
+  ],
+  "presentation": {
+    "background": "assets/image/event/mf_first/background.png",
+    "banner": "assets/image/event/mf_first/banner.png",
+    "title": "assets/image/event/mf_first/title.png",
+    "bgm_id": 1,
+    "files": {
+      "assets/image/event/mf_first/banner.png": "48ccbc8d05370e114b1f349722eadcc90131a4296dd87be9db30f68d9c8a24cf",
+      "assets/image/event/mf_first/background.png": "1c0a979997cb79adc20552aa2de3c06f823572aa51cd574cfebcc9cb0f8df9d6",
+      "assets/image/event/mf_first/title.png": "e653553744cf1c69fcc5c285b5461fc9f0b63d33fedf5cc156ab85befeabc8fd"
+    },
+    "binding_verified": false
+  },
+  "content": {
+    "songs": [
+      {"live_difficulty_id": 300025, "live_setting_id": 13},
+      {"live_difficulty_id": 300026, "live_setting_id": 14},
+      {"live_difficulty_id": 300027, "live_setting_id": 15},
+      {"live_difficulty_id": 300041, "live_setting_id": 77},
+      {"live_difficulty_id": 300855, "live_setting_id": 577},
+      {"live_difficulty_id": 900028, "live_setting_id": 28},
+      {"live_difficulty_id": 900029, "live_setting_id": 29},
+      {"live_difficulty_id": 900030, "live_setting_id": 30},
+      {"live_difficulty_id": 900096, "live_setting_id": 96},
+      {"live_difficulty_id": 900608, "live_setting_id": 608},
+      {"live_difficulty_id": 900065, "live_setting_id": 65},
+      {"live_difficulty_id": 900066, "live_setting_id": 66},
+      {"live_difficulty_id": 900067, "live_setting_id": 67},
+      {"live_difficulty_id": 900114, "live_setting_id": 114},
+      {"live_difficulty_id": 900650, "live_setting_id": 650},
+      {"live_difficulty_id": 900093, "live_setting_id": 93},
+      {"live_difficulty_id": 900094, "live_setting_id": 94},
+      {"live_difficulty_id": 900095, "live_setting_id": 95},
+      {"live_difficulty_id": 900115, "live_setting_id": 115},
+      {"live_difficulty_id": 900655, "live_setting_id": 655},
+      {"live_difficulty_id": 900117, "live_setting_id": 117},
+      {"live_difficulty_id": 900118, "live_setting_id": 118},
+      {"live_difficulty_id": 900119, "live_setting_id": 119},
+      {"live_difficulty_id": 900120, "live_setting_id": 120},
+      {"live_difficulty_id": 900700, "live_setting_id": 700},
+      {"live_difficulty_id": 900145, "live_setting_id": 145},
+      {"live_difficulty_id": 900146, "live_setting_id": 146},
+      {"live_difficulty_id": 900147, "live_setting_id": 147},
+      {"live_difficulty_id": 900202, "live_setting_id": 202},
+      {"live_difficulty_id": 900688, "live_setting_id": 688},
+      {"live_difficulty_id": 300138, "live_setting_id": 181},
+      {"live_difficulty_id": 300139, "live_setting_id": 182},
+      {"live_difficulty_id": 300140, "live_setting_id": 183},
+      {"live_difficulty_id": 300183, "live_setting_id": 233},
+      {"live_difficulty_id": 300658, "live_setting_id": 719},
+      {"live_difficulty_id": 300188, "live_setting_id": 251},
+      {"live_difficulty_id": 300189, "live_setting_id": 252},
+      {"live_difficulty_id": 300190, "live_setting_id": 253},
+      {"live_difficulty_id": 300216, "live_setting_id": 306},
+      {"live_difficulty_id": 300854, "live_setting_id": 794},
+      {"live_difficulty_id": 300001, "live_setting_id": 19},
+      {"live_difficulty_id": 300002, "live_setting_id": 20},
+      {"live_difficulty_id": 300003, "live_setting_id": 21},
+      {"live_difficulty_id": 300042, "live_setting_id": 78},
+      {"live_difficulty_id": 300687, "live_setting_id": 583},
+      {"live_difficulty_id": 900090, "live_setting_id": 90},
+      {"live_difficulty_id": 900091, "live_setting_id": 91},
+      {"live_difficulty_id": 900092, "live_setting_id": 92},
+      {"live_difficulty_id": 900097, "live_setting_id": 97},
+      {"live_difficulty_id": 900687, "live_setting_id": 687},
+      {"live_difficulty_id": 900105, "live_setting_id": 105},
+      {"live_difficulty_id": 900106, "live_setting_id": 106},
+      {"live_difficulty_id": 900107, "live_setting_id": 107},
+      {"live_difficulty_id": 900108, "live_setting_id": 108},
+      {"live_difficulty_id": 900699, "live_setting_id": 699},
+      {"live_difficulty_id": 900129, "live_setting_id": 129},
+      {"live_difficulty_id": 900130, "live_setting_id": 130},
+      {"live_difficulty_id": 900131, "live_setting_id": 131},
+      {"live_difficulty_id": 900164, "live_setting_id": 164},
+      {"live_difficulty_id": 900681, "live_setting_id": 681},
+      {"live_difficulty_id": 900133, "live_setting_id": 133},
+      {"live_difficulty_id": 900134, "live_setting_id": 134},
+      {"live_difficulty_id": 900135, "live_setting_id": 135},
+      {"live_difficulty_id": 900136, "live_setting_id": 136},
+      {"live_difficulty_id": 900720, "live_setting_id": 720},
+      {"live_difficulty_id": 900172, "live_setting_id": 172},
+      {"live_difficulty_id": 900173, "live_setting_id": 173},
+      {"live_difficulty_id": 900174, "live_setting_id": 174},
+      {"live_difficulty_id": 900175, "live_setting_id": 175},
+      {"live_difficulty_id": 900806, "live_setting_id": 806},
+      {"live_difficulty_id": 300156, "live_setting_id": 207},
+      {"live_difficulty_id": 300157, "live_setting_id": 208},
+      {"live_difficulty_id": 300158, "live_setting_id": 209},
+      {"live_difficulty_id": 300198, "live_setting_id": 257},
+      {"live_difficulty_id": 300678, "live_setting_id": 744},
+      {"live_difficulty_id": 900240, "live_setting_id": 240},
+      {"live_difficulty_id": 900241, "live_setting_id": 241},
+      {"live_difficulty_id": 900242, "live_setting_id": 242},
+      {"live_difficulty_id": 900284, "live_setting_id": 284},
+      {"live_difficulty_id": 900788, "live_setting_id": 788},
+      {"live_difficulty_id": 900007, "live_setting_id": 7},
+      {"live_difficulty_id": 900008, "live_setting_id": 8},
+      {"live_difficulty_id": 900009, "live_setting_id": 9},
+      {"live_difficulty_id": 900075, "live_setting_id": 75},
+      {"live_difficulty_id": 900563, "live_setting_id": 563},
+      {"live_difficulty_id": 300028, "live_setting_id": 25},
+      {"live_difficulty_id": 300029, "live_setting_id": 26},
+      {"live_difficulty_id": 300030, "live_setting_id": 27},
+      {"live_difficulty_id": 300047, "live_setting_id": 89},
+      {"live_difficulty_id": 300849, "live_setting_id": 589},
+      {"live_difficulty_id": 900040, "live_setting_id": 40},
+      {"live_difficulty_id": 900041, "live_setting_id": 41},
+      {"live_difficulty_id": 900042, "live_setting_id": 42},
+      {"live_difficulty_id": 900104, "live_setting_id": 104},
+      {"live_difficulty_id": 900614, "live_setting_id": 614},
+      {"live_difficulty_id": 900061, "live_setting_id": 61},
+      {"live_difficulty_id": 900062, "live_setting_id": 62},
+      {"live_difficulty_id": 900063, "live_setting_id": 63},
+      {"live_difficulty_id": 900079, "live_setting_id": 79},
+      {"live_difficulty_id": 900628, "live_setting_id": 628},
+      {"live_difficulty_id": 900137, "live_setting_id": 137},
+      {"live_difficulty_id": 900138, "live_setting_id": 138},
+      {"live_difficulty_id": 900139, "live_setting_id": 139},
+      {"live_difficulty_id": 900185, "live_setting_id": 185},
+      {"live_difficulty_id": 900686, "live_setting_id": 686},
+      {"live_difficulty_id": 300133, "live_setting_id": 153},
+      {"live_difficulty_id": 300134, "live_setting_id": 154},
+      {"live_difficulty_id": 300135, "live_setting_id": 155},
+      {"live_difficulty_id": 300167, "live_setting_id": 213},
+      {"live_difficulty_id": 300650, "live_setting_id": 698},
+      {"live_difficulty_id": 900262, "live_setting_id": 262},
+      {"live_difficulty_id": 900263, "live_setting_id": 263},
+      {"live_difficulty_id": 900264, "live_setting_id": 264},
+      {"live_difficulty_id": 900324, "live_setting_id": 324},
+      {"live_difficulty_id": 900737, "live_setting_id": 737},
+      {"live_difficulty_id": 900265, "live_setting_id": 265},
+      {"live_difficulty_id": 900266, "live_setting_id": 266},
+      {"live_difficulty_id": 900267, "live_setting_id": 267},
+      {"live_difficulty_id": 900539, "live_setting_id": 539},
+      {"live_difficulty_id": 900975, "live_setting_id": 975},
+      {"live_difficulty_id": 300061, "live_setting_id": 1},
+      {"live_difficulty_id": 300062, "live_setting_id": 2},
+      {"live_difficulty_id": 300063, "live_setting_id": 3},
+      {"live_difficulty_id": 300037, "live_setting_id": 64},
+      {"live_difficulty_id": 300858, "live_setting_id": 529},
+      {"live_difficulty_id": 900125, "live_setting_id": 125},
+      {"live_difficulty_id": 900126, "live_setting_id": 126},
+      {"live_difficulty_id": 900127, "live_setting_id": 127},
+      {"live_difficulty_id": 900128, "live_setting_id": 128},
+      {"live_difficulty_id": 900748, "live_setting_id": 748},
+      {"live_difficulty_id": 900016, "live_setting_id": 16},
+      {"live_difficulty_id": 900017, "live_setting_id": 17},
+      {"live_difficulty_id": 900018, "live_setting_id": 18},
+      {"live_difficulty_id": 900084, "live_setting_id": 84},
+      {"live_difficulty_id": 900582, "live_setting_id": 582},
+      {"live_difficulty_id": 900161, "live_setting_id": 161},
+      {"live_difficulty_id": 900162, "live_setting_id": 162},
+      {"live_difficulty_id": 900163, "live_setting_id": 163},
+      {"live_difficulty_id": 900221, "live_setting_id": 221},
+      {"live_difficulty_id": 900721, "live_setting_id": 721}
+    ],
+    "rewards": [
+      {
+        "key": "jp-037-t3-r1",
+        "threshold": 20,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 5000
+      },
+      {
+        "key": "jp-037-t3-r2",
+        "threshold": 100,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 300
+      },
+      {
+        "key": "jp-037-t3-r3",
+        "threshold": 500,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r4",
+        "threshold": 1000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 5000
+      },
+      {
+        "key": "jp-037-t3-r5",
+        "threshold": 2000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r6",
+        "threshold": 3000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 400
+      },
+      {
+        "key": "jp-037-t3-r7",
+        "threshold": 4500,
+        "kind": "unit",
+        "item_id": 477,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r8",
+        "threshold": 6000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 10000
+      },
+      {
+        "key": "jp-037-t3-r9",
+        "threshold": 8000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r10",
+        "threshold": 10000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 15000
+      },
+      {
+        "key": "jp-037-t3-r11",
+        "threshold": 12500,
+        "kind": "unit",
+        "item_id": 89,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r12",
+        "threshold": 15000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 500
+      },
+      {
+        "key": "jp-037-t3-r13",
+        "threshold": 17500,
+        "kind": "unit",
+        "item_id": 29,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r14",
+        "threshold": 20000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 20000
+      },
+      {
+        "key": "jp-037-t3-r15",
+        "threshold": 22500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 500
+      },
+      {
+        "key": "jp-037-t3-r16",
+        "threshold": 25000,
+        "kind": "unit",
+        "item_id": 478,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r17",
+        "threshold": 27500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 750
+      },
+      {
+        "key": "jp-037-t3-r18",
+        "threshold": 30000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 25000
+      },
+      {
+        "key": "jp-037-t3-r19",
+        "threshold": 32500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 750
+      },
+      {
+        "key": "jp-037-t3-r20",
+        "threshold": 35000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r21",
+        "threshold": 37500,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 30000
+      },
+      {
+        "key": "jp-037-t3-r22",
+        "threshold": 40000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 750
+      },
+      {
+        "key": "jp-037-t3-r23",
+        "threshold": 42500,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r24",
+        "threshold": 45000,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 40000
+      },
+      {
+        "key": "jp-037-t3-r25",
+        "threshold": 47500,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 1000
+      },
+      {
+        "key": "jp-037-t3-r26",
+        "threshold": 50000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      },
+      {
+        "key": "jp-037-t3-r27",
+        "threshold": 52500,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 50000
+      },
+      {
+        "key": "jp-037-t3-r28",
+        "threshold": 55000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 1000
+      },
+      {
+        "key": "jp-037-t3-r29",
+        "threshold": 57500,
+        "kind": "coin",
+        "item_id": 0,
+        "amount": 60000
+      },
+      {
+        "key": "jp-037-t3-r30",
+        "threshold": 60000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 2
+      },
+      {
+        "key": "jp-037-t3-r31",
+        "threshold": 64000,
+        "kind": "social",
+        "item_id": 0,
+        "amount": 1500
+      },
+      {
+        "key": "jp-037-t3-r32",
+        "threshold": 70000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 2
+      },
+      {
+        "key": "jp-037-t3-r33",
+        "threshold": 80000,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 3
+      }
+    ],
+    "rank_rewards": [
+      {
+        "metric": "pt",
+        "first": 1,
+        "last": 9000,
+        "reward": {
+          "key": "jp-037-t4-r1",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 478,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 1,
+        "last": 9000,
+        "reward": {
+          "key": "jp-037-t4-r2",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 1,
+        "last": 9000,
+        "reward": {
+          "key": "jp-037-t4-r3",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 9001,
+        "last": 45000,
+        "reward": {
+          "key": "jp-037-t4-r4",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 478,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 9001,
+        "last": 45000,
+        "reward": {
+          "key": "jp-037-t4-r5",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 9001,
+        "last": 45000,
+        "reward": {
+          "key": "jp-037-t4-r6",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 45001,
+        "last": 108000,
+        "reward": {
+          "key": "jp-037-t4-r7",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 45001,
+        "last": 108000,
+        "reward": {
+          "key": "jp-037-t4-r8",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 45001,
+        "last": 108000,
+        "reward": {
+          "key": "jp-037-t4-r9",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 3
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 108001,
+        "last": 225000,
+        "reward": {
+          "key": "jp-037-t4-r10",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 108001,
+        "last": 225000,
+        "reward": {
+          "key": "jp-037-t4-r11",
+          "threshold": 1,
+          "kind": "item",
+          "item_id": 1,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 108001,
+        "last": 225000,
+        "reward": {
+          "key": "jp-037-t4-r12",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 225001,
+        "last": 405000,
+        "reward": {
+          "key": "jp-037-t4-r13",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 225001,
+        "last": 405000,
+        "reward": {
+          "key": "jp-037-t4-r14",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 4
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 405001,
+        "last": 630000,
+        "reward": {
+          "key": "jp-037-t4-r15",
+          "threshold": 1,
+          "kind": "unit",
+          "item_id": 477,
+          "amount": 1
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 405001,
+        "last": 630000,
+        "reward": {
+          "key": "jp-037-t4-r16",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 2
+        }
+      },
+      {
+        "metric": "pt",
+        "first": 630001,
+        "last": 900000,
+        "reward": {
+          "key": "jp-037-t4-r17",
+          "threshold": 1,
+          "kind": "loveca",
+          "item_id": 0,
+          "amount": 1
+        }
+      }
+    ]
+  },
+  "description": "第一期 Medley Festival"
+}

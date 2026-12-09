@@ -1,0 +1,33 @@
+当前活动配置补同步验证 — 2026-12-09（America/Los_Angeles）
+
+基线：origin/master 9444f50；独立工作副本 share-current-events-20261209。
+范围：当前 51376 日程、MF v2 与旧格式兼容副本、协力长期测试档期、MF 专用谱面编号编译修复、共享样例和交接说明。
+环境：Windows / Python 3.13；NPPS4_CONFIG=config.local-test.sample.toml；NPPS4_CONFIG_DOWNLOAD_BACKEND=none。
+仅复制 data/db/59.4 游戏主数据，测试玩家由用例创建；未读取生产玩家记录，未迁移、清库或重启生产服。
+
+通过：5 个模块，73 个用例，无跳过。
+- test_current_event_schedule：3。共享样例解析、当前活动阶段、MF 三种格式相等、协力下载 ZIP 及清单内全部文件 SHA-256。
+- test_event_scheduler：14。四类活动 v1/v2、MF 显式 live_setting_id、无效编号负例、并行活动、结算后无标记刷新及无内存状态重建。
+- test_medley_51376：12。当前 MF PT、奖励与应援、谱面难度、安可等规则。
+- test_event_downloads：7。资源分发、确认回执、隐藏活动、协议/URL 和普通资源顺序。
+- test_team_duty：37。协力规则、匹配/房间、互斥、会话、结算翻译等现有用例。
+
+实际 59.4 主数据库与仓库谱面编译结果：
+- MF 39 active；实例键保留 JP-037 / 第1回 Medley Festival / 2014-12-05；140 张谱面。
+- 协力 102 active；实例键 team-duty-v050-test-r1；当前比赛截止 Unix 2114373600。
+- Score Match 11 hidden；两个历史 Marathon hidden。没有为恢复入口重新开启已经结束的活动。
+- MF v2、jp-037.json、jp-037.mfpack 的 Package SHA-256 均为 fdee56942368e090a442d26a62500ac60c0a39be0b82772ec6bca9d5ca69a7f7。
+- .mfpack 内三份图片的声明/内容散列通过导入校验。
+- 协力资源 ZIP SHA-256 为 b95a401c907535b5e3531a1326a8dc00956de46ebec029d905fb132e0c484bf6，清单内文件逐一校验通过。
+- 五个发布活动文件在提交前与运行目录对应文件逐一 SHA-256 相等。
+- Black 120 列检查通过；git diff --check 通过。
+
+client-release-checks.txt 第 2 项分别记录：
+- MF：服务端集成中首次资源标记与后续无标记请求、内存重建后列表保留通过；首页横幅与活动列表由同一 descriptor 生成。当前活动 ID、档期和打包图片一致性通过。
+- SM：同一集成用例对 ID 11 单独断言列表及横幅保留；测试使用隔离历史结果期窗口。生产配置中此期已隐藏，不为了测试修改实际档期。
+- 协力：并行入口及下载确认回执隔离通过；当前资源清单校验通过。
+- 三者均未执行 Android/iOS 真机游玩后不重登检查；真实图片加载、旧缓存覆盖、演出中真实重启和多人网络未在本次验收。
+
+测试日志出现既有 SQLite 连接 ResourceWarning，退出码均为 0；该警告不是手机或生产流程通过证据。
+原始日志在维护者工作区 work/current-events-sync-20261209；未将含测试请求输出的日志放进仓库。
+未包含：CF 正在开发的实现/迁移、MF 编排记忆/结算相关改动、启动器改动、玩家库、私人 config.toml、客户端安装包。

@@ -1,7 +1,7 @@
-# Current local Test shareable configuration, 2026-12-07.
-# See docs/agent-handoff-20261207.md before deployment.
+# Current local Test shareable configuration, 2026-12-09.
+# See docs/current-events-20261209.md and docs/agent-handoff-20261207.md before deployment.
 # Replace secret_key; use your own data directory and player database.
-# Historical event dates are preserved; this is not an automatic new-event switch.
+# Current MF/Team Duty test windows are preserved; existing player progress is retained.
 
 [main]
 data_directory = "data"
@@ -40,7 +40,7 @@ live_unit_drop = ""
 live_box_drop = ""
 
 [gameplay]
-event_schedule = "resources/events/schedule.legacy.json"
+event_schedule = "resources/events/schedule.51376.json"
 game_day_offset_minutes = 240
 random_live_rotation_anchor = 1794254400
 master_challenge_daily_limit = 10
