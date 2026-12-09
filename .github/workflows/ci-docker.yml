@@ -1,0 +1,118 @@
+name: Verify and publish server image
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: '3.15'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: true
+          save-cache: ${{ github.event_name != 'pull_request' }}
+          cache-dependency-glob: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install development requirements
+        run: |
+          uv venv --python "$PYTHON_VERSION"
+          uv pip install --python .venv/bin/python --only-binary :all: -r requirements-dev.txt
+      - name: Check Black formatting
+        run: .venv/bin/python -m black -l 120 --check .
+      - name: Check Pyright syntax
+        run: npx --yes pyright@1.1.414 --pythonpath .venv/bin/python
+      - name: Run tests with self-contained data
+        env:
+          NPPS4_CONFIG: /dev/null
+          NPPS4_CONFIG_DOWNLOAD_BACKEND: none
+        run: |
+          .venv/bin/python -m unittest tests.test_admin_api tests.test_online_monitor tests.test_master_overlay tests.test_postgresql_migration
+      - name: Verify isolated server and Admin API startup
+        run: .venv/bin/python .github/scripts/smoke_startup.py
+
+  build-and-smoke-test:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          build-args: PYTHON_VERSION=${{ env.PYTHON_VERSION }}
+          tags: npps4:smoke
+          cache-from: type=gha
+      - name: Smoke-test the runtime image
+        run: |
+          smoke_config="$(mktemp -d)"
+          docker run --rm \
+            --mount "type=bind,source=$smoke_config,target=/config" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/.github/scripts,target=/app/.github/scripts,readonly" \
+            npps4:smoke /opt/venv/bin/python /app/.github/scripts/smoke_startup.py --container
+
+  build-and-push:
+    needs: build-and-smoke-test
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: metadata
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=ref,event=branch
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: PYTHON_VERSION=${{ env.PYTHON_VERSION }}
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
