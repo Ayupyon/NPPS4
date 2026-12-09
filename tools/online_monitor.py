@@ -2,7 +2,6 @@
 
 import argparse
 import contextlib
-import csv
 import datetime
 import json
 import os
@@ -15,150 +14,41 @@ import tkinter
 import tkinter.filedialog
 import tkinter.messagebox
 import tkinter.ttk
-import tomllib
-import urllib.request
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-STATE = ROOT / "data" / "online-monitor"
-HISTORY = STATE / "history-60s.sqlite3"
-INTERVAL = 5
-WINDOW = 60
-SERVER = "http://127.0.0.1:51376/"
+if str(pathlib.Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
+import npps4.system.online_monitor as monitor
 
-def source_database() -> pathlib.Path:
-    config_path = pathlib.Path(os.environ.get("NPPS4_CONFIG", ROOT / "config.toml"))
-    with config_path.open("rb") as stream:
-        config = tomllib.load(stream)
-    url = os.environ.get("NPPS4_CONFIG_DATABASE_URL", config["database"]["url"])
-    prefix = "sqlite+aiosqlite:///"
-    if not url.startswith(prefix) or "?" in url:
-        raise ValueError("此工具当前支持本机 SQLite 数据库；配置中的数据库类型不受支持。")
-    return (ROOT / url[len(prefix) :]).resolve()
+ROOT = monitor.ROOT
+STATE = monitor.STATE
+HISTORY = monitor.HISTORY
+INTERVAL = monitor.INTERVAL
+WINDOW = monitor.WINDOW
+source_database = monitor.source_database
+read_count = monitor.read_count
+probe_server = monitor.probe_server
+report = monitor.report
 
 
 def open_history(path: pathlib.Path = HISTORY, source: pathlib.Path | None = None) -> sqlite3.Connection:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, timeout=3)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.executescript(
-        "CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
-        "CREATE TABLE IF NOT EXISTS samples ("
-        "at INTEGER PRIMARY KEY, count INTEGER, error TEXT);"
-    )
-    if source is not None:
-        identity = json.dumps([str(source.resolve()), WINDOW, INTERVAL, SERVER])
-        conn.execute("INSERT OR IGNORE INTO metadata VALUES ('source', ?)", (identity,))
-        saved = conn.execute("SELECT value FROM metadata WHERE key='source'").fetchone()[0]
-        if saved != identity:
-            conn.close()
-            raise ValueError("数据源或统计口径已改变。请为新的服务器使用独立历史目录，不能混用旧纪录。")
-    conn.commit()
-    return conn
+    return monitor.open_history(path, source, window=WINDOW)
 
 
-def read_count(source: pathlib.Path, now: int) -> int:
-    # mode=ro forbids creating a missing game DB or writing to an existing one.
-    with contextlib.closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=2)) as conn:
-        return conn.execute(
-            'SELECT COUNT(DISTINCT user_id) FROM "session" '
-            "WHERE user_id > 0 AND last_accessed > ? AND last_accessed <= ?",
-            (now - WINDOW, now),
-        ).fetchone()[0]
+def collector_lock() -> contextlib.AbstractContextManager[bool]:
+    return monitor.collector_lock(STATE)
 
 
-def probe_server() -> None:
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(SERVER, timeout=2) as response:
-        if response.status != 200:
-            raise OSError(f"HTTP {response.status}")
+def collect_sample(conn: sqlite3.Connection, source: pathlib.Path) -> monitor.Sample:
+    return monitor.collect_sample(conn, source, probe=probe_server, read_users=_read_users)
 
 
-def collect_sample(conn: sqlite3.Connection, source: pathlib.Path) -> None:
-    now = int(time.time())
-    try:
-        probe_server()
-        count = read_count(source, now)
-        error = None
-    except Exception as exc:
-        # Unavailable is never recorded as zero players.
-        count, error = None, f"{type(exc).__name__}: {exc}"
-    conn.execute("INSERT OR IGNORE INTO samples VALUES (?, ?, ?)", (now, count, error))
-    conn.commit()
-
-
-def report(conn: sqlite3.Connection, start: int, end: int, now: int | None = None) -> dict:
-    now = int(time.time()) if now is None else now
-    if end < start:
-        raise ValueError("结束时间必须晚于开始时间。")
-    latest = conn.execute("SELECT * FROM samples ORDER BY at DESC LIMIT 1").fetchone()
-    first = conn.execute("SELECT MIN(at) FROM samples").fetchone()[0]
-    peak = conn.execute(
-        "SELECT at, count FROM samples WHERE count IS NOT NULL ORDER BY count DESC, at LIMIT 1"
-    ).fetchone()
-    rows = conn.execute("SELECT * FROM samples WHERE at BETWEEN ? AND ? ORDER BY at", (start, end)).fetchall()
-    valid = [r for r in rows if r["count"] is not None]
-    period_peak = max(valid, key=lambda r: r["count"]) if valid else None
-    missing = sum(r["count"] is None for r in rows)
-    gaps = sum(b["at"] - a["at"] > INTERVAL * 3 for a, b in zip(rows, rows[1:]))
-    partial = (
-        not rows or rows[0]["at"] > start + INTERVAL * 3 or rows[-1]["at"] < end - INTERVAL * 3 or bool(missing or gaps)
-    )
-    return {
-        "current": latest["count"] if latest and 0 <= now - latest["at"] <= INTERVAL * 3 else None,
-        "latest": dict(latest) if latest else None,
-        "first": first,
-        "peak": dict(peak) if peak else None,
-        "period_peak": {"at": period_peak["at"], "count": period_peak["count"]} if period_peak else None,
-        "partial": partial,
-        "failed_samples": missing,
-        "gaps": gaps,
-        "rows": [dict(r) for r in rows],
-    }
-
-
-@contextlib.contextmanager
-def collector_lock():
-    STATE.mkdir(parents=True, exist_ok=True)
-    with (STATE / "collector.lock").open("a+b") as lock:
-        lock.seek(0, 2)
-        if lock.tell() == 0:
-            lock.write(b"0")
-            lock.flush()
-        lock.seek(0)
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            yield False
-            return
-        try:
-            yield True
-        finally:
-            lock.seek(0)
-            if os.name == "nt":
-                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                fcntl.flock(lock, fcntl.LOCK_UN)
+def _read_users(source: pathlib.Path, now: int) -> list[int] | int:
+    return read_count(source, now, include_users=True)
 
 
 def collect_forever() -> None:
-    with collector_lock() as acquired:
-        if not acquired:
-            return
-        source = source_database()
-        with contextlib.closing(open_history(source=source)) as conn:
-            while True:
-                tick = time.monotonic()
-                collect_sample(conn, source)
-                time.sleep(max(0.1, INTERVAL - (time.monotonic() - tick)))
+    monitor.collect_forever()
 
 
 def ensure_collector() -> None:
@@ -194,7 +84,7 @@ def stamp(value: int | None) -> str:
     return datetime.datetime.fromtimestamp(value).strftime("%Y-%m-%d %H:%M:%S") if value is not None else "暂无记录"
 
 
-def peak_label(value: dict | None) -> str:
+def peak_label(value: monitor.OnlinePeak | None) -> str:
     return f"{value['count']} 人\n{stamp(value['at'])}" if value else "暂无数据"
 
 
@@ -202,7 +92,7 @@ class Dashboard:
     def __init__(self, root: tkinter.Tk):
         self.root = root
         self.conn = open_history(source=source_database())
-        self.rows = []
+        self.rows: list[monitor.Sample] = []
         root.title("NPPS4 · 在线人数监测")
         root.geometry("1000x740")
         root.minsize(900, 670)
@@ -313,7 +203,7 @@ class Dashboard:
                 f"{stamp(start)} → {stamp(end)}\n{coverage}；失败点 {result['failed_samples']}，中断段 {result['gaps']}。"
             )
             self.draw()
-        except Exception as exc:
+        except (OSError, sqlite3.Error, ValueError) as exc:
             self.coverage.set(f"查询失败：{exc}")
             self.rows = []
             for value in self.card_values:
@@ -324,13 +214,13 @@ class Dashboard:
         canvas = self.chart
         canvas.delete("all")
         width, height = max(200, canvas.winfo_width()), max(100, canvas.winfo_height())
-        valid = [r for r in self.rows if r["count"] is not None]
-        if not valid:
+        valid_counts = [count for row in self.rows if (count := row["count"]) is not None]
+        if not valid_counts:
             canvas.create_text(width / 2, height / 2, text="此时段暂无有效采样", fill="#718096")
             return
         start, end = self.rows[0]["at"], self.rows[-1]["at"]
-        maximum = max(1, max(r["count"] for r in valid))
-        canvas.create_line(45, 20, 45, height - 30, width - 20, height - 30, fill="#cbd5e1")
+        maximum = max(1, max(valid_counts))
+        canvas.create_line([45, 20, 45, height - 30, width - 20, height - 30], fill="#cbd5e1")
         canvas.create_text(22, 20, text=str(maximum), fill="#536174")
         canvas.create_text(22, height - 30, text="0", fill="#536174")
         canvas.create_text(45, height - 12, text=stamp(start), anchor="w", fill="#536174")
@@ -358,9 +248,7 @@ class Dashboard:
         if filename:
             try:
                 with open(filename, "w", encoding="utf-8-sig", newline="") as stream:
-                    writer = csv.writer(stream)
-                    writer.writerow(["unix_seconds", "local_time", "active_accounts_1min", "error"])
-                    writer.writerows((r["at"], stamp(r["at"]), r["count"], r["error"]) for r in self.rows)
+                    stream.writelines(monitor.online_csv(self.rows, legacy=True))
             except OSError as exc:
                 tkinter.messagebox.showerror("导出失败", str(exc))
 

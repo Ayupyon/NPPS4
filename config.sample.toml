@@ -275,3 +275,23 @@ consumer_key = "lovelive_test"
 # Should be the X-Message-Code sent by client be verified?
 # Environment Variable: NPPS4_CONFIG_ADVANCED_XMC
 verify_xmc = true
+
+[admin_api]
+# Standalone Admin API listener. Start it with Start-Admin-API.cmd or
+# python -m npps4.run.admin_api.
+host = "127.0.0.1"
+port = 51377
+
+# Generate this value with python scripts/set_admin_password.py.
+admin_password_hash = ""
+# Set a random secret to keep sessions valid across API restarts.
+# An empty value generates a temporary secret at startup.
+session_secret = ""
+session_ttl_seconds = 43200
+cors_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+# Fixed UTC offset in minutes for DAU dates, from -720 to 840.
+dau_tz_offset_minutes = 480
+# Enable when browsers access the API over HTTPS.
+cookie_secure = false
+# Shares the online monitor history and collector lock with tools/online_monitor.py.
+auto_start_collector = true

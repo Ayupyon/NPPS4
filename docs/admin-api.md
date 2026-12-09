@@ -1,0 +1,308 @@
+# NPPS4 Admin API 文档
+
+本文档基于当前已实现的源码编写，描述 NPPS4 独立管理后端（Admin API）的架构、配置、认证安全机制、REST 接口规范、指标语义及测试方法。
+
+---
+
+## 1. 概述与独立端口架构
+
+NPPS4 Admin API 是一个与游戏主服（默认监听 `51376` 端口）解耦的独立 FastAPI 服务，用于提供管理员鉴权、服务器在线人数与日活（DAU）监测查询、手动采样触发及 CSV 数据导出。
+
+- **独立监听端口**：默认监听 `127.0.0.1:51377`（由 `npps4/run/admin_api.py` 启动，配置项位于 `[admin_api]`）。
+- **只读访问游戏主库**：通过 `[database].url`（默认 `sqlite+aiosqlite:///data/main.sqlite3`）解析出本地 SQLite 文件路径，并以 `?mode=ro` 只读 URI 模式连接，仅读取 `"session"` 表统计活跃账号，不写入游戏主库。
+  > 注意：在线监测要求主库为本地 SQLite 文件（`sqlite+aiosqlite:///` 或 `sqlite:///`，不能为 `:memory:` 或包含 `?` 查询参数）。若主库不可用，采样记录会写入错误信息而不会导致 API 进程崩溃。
+- **独立监测历史库**：监测数据存储在 `data/online-monitor/history-60s.sqlite3`（WAL 模式），包含三张表：
+  - `metadata`：记录数据源校验信息（`source`）、HMAC 盐值（`dau_salt`）、DAU 起始日（`dau_first_day`）与起始时间戳（`dau_first_at`）。
+  - `samples`：按秒记录采样结果（`at`, `count`, `error`）。
+  - `daily_active_visitors`：按日记录去重访客哈希（`day`, `user_hash`, `first_seen`, `last_seen`）。
+- **与旧版桌面监测工具兼容**：与 `Online-Monitor.cmd` / `tools/online_monitor.py` 共享同一个 `data/online-monitor/history-60s.sqlite3` 与文件锁 `data/online-monitor/collector.lock`（Windows 使用 `msvcrt.locking`，POSIX 使用 `fcntl.flock`）。同一时刻只有一个采集进程持有锁并写入采样；若桌面工具的 `--collect` 已在运行，Admin API 的后台采集协程会自动等待锁并在锁释放后接管，不会发生写冲突。
+
+---
+
+## 2. 配置说明
+
+Admin API 的配置位于 `config.toml` 的 `[admin_api]` 节（参考 [config.sample.toml](../config.sample.toml)），同时支持通过 `NPPS4_CONFIG_ADMIN_API_*` 环境变量覆盖（由 `npps4/config/data.py` 中的 `ConfigData` 基于 `pydantic-settings` 加载；环境变量优先级高于 TOML 文件，亦可通过 `NPPS4_CONFIG` 指定配置文件路径）。
+
+| 配置项 | 类型与约束 | 默认值 | 环境变量 | 说明 |
+| --- | --- | --- | --- | --- |
+| `host` | `str` | `"127.0.0.1"` | `NPPS4_CONFIG_ADMIN_API_HOST` | 监听地址 |
+| `port` | `int` (`1..65535`) | `51377` | `NPPS4_CONFIG_ADMIN_API_PORT` | 监听端口 |
+| `admin_password_hash` | `str` | `""` | `NPPS4_CONFIG_ADMIN_API_ADMIN_PASSWORD_HASH` | scrypt 管理员密码哈希；为空时禁止登录 |
+| `session_secret` | `str` | `""` | `NPPS4_CONFIG_ADMIN_API_SESSION_SECRET` | 会话签名密钥；为空时每次启动生成随机临时密钥（重启后旧会话失效） |
+| `session_ttl_seconds` | `int` (`> 0`) | `43200` | `NPPS4_CONFIG_ADMIN_API_SESSION_TTL_SECONDS` | 会话有效期（秒），默认 12 小时 |
+| `cors_origins` | `list[str]` | `["http://localhost:5173", "http://127.0.0.1:5173"]` | `NPPS4_CONFIG_ADMIN_API_CORS_ORIGINS` | 允许跨域访问的前端 Origin 列表 |
+| `dau_tz_offset_minutes` | `int` (`-720..840`) | `480` | `NPPS4_CONFIG_ADMIN_API_DAU_TZ_OFFSET_MINUTES` | DAU 统计与 CSV 本地时间的固定 UTC 偏移（分钟），`480` 表示 UTC+8 |
+| `cookie_secure` | `bool` | `false` | `NPPS4_CONFIG_ADMIN_API_COOKIE_SECURE` | 是否为会话 Cookie 设置 `Secure` 属性；通过 HTTPS 访问时应设为 `true` |
+| `auto_start_collector` | `bool` | `true` | `NPPS4_CONFIG_ADMIN_API_AUTO_START_COLLECTOR` | 启动 Admin API 时是否自动启动后台 5 秒周期采集任务 |
+
+---
+
+## 3. 初始化与启动
+
+### 3.1 生成管理员密码哈希
+
+使用 `scripts/set_admin_password.py` 生成 scrypt 哈希配置片段：
+
+```bash
+# 交互式输入密码（推荐）
+python scripts/set_admin_password.py
+
+# 非交互式传参
+python scripts/set_admin_password.py --password "your-strong-password"
+```
+
+脚本会输出如下格式的 TOML 片段，将其复制到 `config.toml` 中即可（算法参数固定为 `N=32768`, `r=8`, `p=1`, 32 字节随机盐, 32 字节密钥）：
+
+```toml
+[admin_api]
+admin_password_hash = "scrypt$32768$8$1$<salt_hex>$<key_hex>"
+```
+
+### 3.2 启动服务
+
+- **Windows 一键启动**：双击或运行根目录的 [Start-Admin-API.cmd](../Start-Admin-API.cmd)（自动查找 `VIRTUAL_ENV`、`venv\Scripts\python.exe` 或 `.venv\Scripts\python.exe` 并执行 `python -m npps4.run.admin_api`）。
+- **Python 模块启动**（读取 `[admin_api].host` 与 `port`）：
+  ```bash
+  python -m npps4.run.admin_api
+  ```
+- **直接使用 Uvicorn 启动**：
+  ```bash
+  uvicorn npps4.run.admin_api:main --host 127.0.0.1 --port 51377
+  ```
+
+---
+
+## 4. 认证与安全机制
+
+实现位于 [npps4/admin_api/auth.py](../npps4/admin_api/auth.py) 与 [npps4/admin_api/app.py](../npps4/admin_api/app.py)。
+
+- **会话 Cookie**：登录成功后签发名为 `npps4_admin_session` 的 Cookie，格式为 `<expires_at>.<64位随机hex>.<HMAC-SHA256签名>`，属性为：
+  - `HttpOnly = true`
+  - `SameSite = "lax"`
+  - `Path = "/"`
+  - `Max-Age = session_ttl_seconds`
+  - `Secure = cookie_secure`
+- **Bearer Token 支持**：除 Cookie 外，受保护接口也接受 `Authorization: Bearer <token>` 请求头（使用 Bearer 认证时无需额外附带 CSRF 请求头）。
+- **CSRF 防护**：当使用 Cookie 认证发起变更类请求（`POST`、`PUT`、`PATCH`、`DELETE`）时，请求头必须包含：
+  ```http
+  X-Requested-With: XMLHttpRequest
+  ```
+  否则服务端返回 `403 Forbidden`（`{"detail": "Missing or invalid CSRF header"}`）。（公开路由 `POST /api/v1/auth/login` 不受此限制。）
+- **按 IP 登录限流**：同一客户端 IP（`request.client.host`）在 `60` 秒窗口内连续登录失败达到 `5` 次后，后续登录尝试将直接返回 `429 Too Many Requests`（`{"detail": "Too many failed login attempts"}`），并在响应头中返回 `Retry-After`（整数秒）。同一 IP 的并发登录验证会串行排队，不同 IP 之间可并发验证。
+- **CORS 策略**：允许携带凭证（`allow_credentials=True`），允许方法 `GET, POST, PUT, PATCH, DELETE`，允许请求头 `Authorization, Content-Type, X-Requested-With`，暴露响应头 `Content-Disposition, Retry-After`。
+- **HTTPS 部署建议**：当通过 Nginx 等反向代理以 HTTPS 对外提供服务时，务必在 `config.toml` 中设置 `cookie_secure = true`。
+
+---
+
+## 5. REST API 参考（`/api/v1/*`）
+
+### 5.1 公共与认证接口
+
+#### `GET /api/v1/health`
+- **鉴权**：无需认证
+- **响应 `200 OK`**：
+  ```json
+  { "status": "ok" }
+  ```
+
+#### `POST /api/v1/auth/login`
+- **鉴权**：无需认证
+- **请求体**：
+  ```json
+  { "password": "your-admin-password" }
+  ```
+- **响应 `200 OK`**（同时设置 `Set-Cookie: npps4_admin_session=...`）：
+  ```json
+  { "authenticated": true, "expires_at": 1765300000 }
+  ```
+- **错误码**：
+  - `401`：`Invalid password`（密码错误）
+  - `422`：请求体格式错误
+  - `429`：`Too many failed login attempts`（附带 `Retry-After` 响应头）
+  - `503`：`Admin password is not configured`（未配置 `admin_password_hash`）
+
+#### `POST /api/v1/auth/logout`
+- **鉴权**：需要认证（若使用 Cookie 认证，需附带 `X-Requested-With: XMLHttpRequest`）
+- **响应 `200 OK`**（清除 `npps4_admin_session` Cookie）：
+  ```json
+  { "authenticated": false }
+  ```
+- **错误码**：`401`（未认证或密码哈希未配置）、`403`（缺少 CSRF 头）
+
+#### `GET /api/v1/auth/me`
+- **鉴权**：需要认证
+- **响应 `200 OK`**：
+  ```json
+  { "authenticated": true, "expires_at": 1765300000 }
+  ```
+- **错误码**：`401`
+
+---
+
+### 5.2 监测数据与控制接口
+
+以下接口均需要管理员认证；未认证统一返回 `401`（`{"detail": "Not authenticated"}`）。
+
+#### `GET /api/v1/monitor/overview`
+获取面板顶部概览 KPI 数据。
+
+- **响应 `200 OK`**：
+  ```json
+  {
+    "current_online": 42,
+    "latest_sample_at": 1765260000,
+    "latest_error": null,
+    "collector_healthy": true,
+    "first_sample_at": 1765000000,
+    "peak_online": { "at": 1765200000, "count": 88 },
+    "today_day": "2026-12-09",
+    "today_dau": 310,
+    "today_partial": true,
+    "yesterday_day": "2026-12-08",
+    "yesterday_dau": 295,
+    "dau_delta": 15,
+    "dau_delta_percent": 5.08,
+    "peak_dau": { "day": "2026-12-07", "dau": 340 },
+    "dau_first_day": "2026-12-06",
+    "dau_tz_offset_minutes": 480,
+    "sample_interval_seconds": 5,
+    "active_window_seconds": 60
+  }
+  ```
+
+#### `GET /api/v1/monitor/online`
+查询指定时间范围的在线人数曲线数据。
+
+- **查询参数**：
+  - `range`：`1h` | `24h` | `7d` | `30d` | `all` | `custom`，默认 `24h`
+  - `start`：`int`（Unix 秒，范围 `-2^63 .. 2^63-1`），`range=custom` 时必填
+  - `end`：`int`（Unix 秒，范围 `-2^63 .. 2^63-1`），`range=custom` 时必填且必须 `end >= start`
+  - `max_points`：`int`（`60 .. 2000`），默认 `360`；当原始样本数大于 `max_points` 时自动分桶降采样
+- **响应 `200 OK`**：
+  ```json
+  {
+    "start": 1765173600,
+    "end": 1765260000,
+    "current": 42,
+    "peak": { "at": 1765200000, "count": 88 },
+    "period_peak": { "at": 1765250000, "count": 65 },
+    "partial": false,
+    "failed_samples": 0,
+    "gaps": 0,
+    "total_rows": 1200,
+    "downsampled": true,
+    "points": [
+      { "at": 1765173600, "count": 35, "min": 30, "max": 35, "error": null }
+    ]
+  }
+  ```
+- **错误码**：`401`、`422`（`range` 非法、`custom` 缺少 `start`/`end` 或 `end < start`、`max_points` 越界）
+
+#### `GET /api/v1/monitor/dau`
+查询每日活跃用户（DAU）与日内在线峰值趋势。
+
+- **查询参数**：
+  - `days`：`int`（`1 .. 365`），默认 `30`（未指定 `start_day`/`end_day` 时生效，从今日往前推算）
+  - `start_day`：`YYYY-MM-DD`，自定义区间起始日（必须与 `end_day` 成对出现）
+  - `end_day`：`YYYY-MM-DD`，自定义区间结束日（必须 `end_day >= start_day`，且包含首尾在内总跨度不得超过 `366` 天）
+- **响应 `200 OK`**：
+  ```json
+  {
+    "start_day": "2026-12-01",
+    "end_day": "2026-12-09",
+    "tz_offset_minutes": 480,
+    "dau_first_day": "2026-12-01",
+    "peak_dau": { "day": "2026-12-07", "dau": 340 },
+    "days": [
+      {
+        "day": "2026-12-01",
+        "dau": 280,
+        "peak_online": 75,
+        "peak_at": 1764590000,
+        "sample_count": 17280,
+        "failed_samples": 0,
+        "partial": false
+      }
+    ]
+  }
+  ```
+- **错误码**：`401`、`422`（日期格式错误、仅传单侧日期、`end_day < start_day` 或跨度超过 366 天）
+
+#### `GET /api/v1/monitor/export/online.csv`
+导出指定时间范围的原始在线采样 CSV（不进行降采样）。
+
+- **查询参数**：同 `/monitor/online` 的 `range`、`start`、`end`。
+- **响应 `200 OK`**：`Content-Type: text/csv`，`Content-Disposition: attachment; filename="online-{start}-{end}.csv"`。
+- **CSV 列规范**：
+  - `unix_time`：Unix 时间戳（秒）
+  - `local_time`：按 `dau_tz_offset_minutes` 转换的本地时间（`YYYY-MM-DD HH:MM:SS`）
+  - `active_accounts`：活跃账号数（采集失败时为空）
+  - `error`：采集失败时的错误信息（正常时为空）
+
+#### `GET /api/v1/monitor/export/dau.csv`
+导出指定日期范围的 DAU 汇总 CSV。
+
+- **查询参数**：同 `/monitor/dau` 的 `days`、`start_day`、`end_day`。
+- **响应 `200 OK`**：`Content-Type: text/csv`，`Content-Disposition: attachment; filename="dau-{start}-{end}.csv"`。
+- **CSV 列规范**：
+  - `day`：日期（`YYYY-MM-DD`）
+  - `dau`：当日去重日活（无数据时为空）
+  - `peak_online`：当日最高在线人数
+  - `peak_at`：当日最高在线出现的 Unix 时间戳（秒）
+  - `sample_count`：当日总采样次数
+  - `failed_samples`：当日失败采样次数
+  - `partial`：数据是否不完整（小写 `"true"` 或 `"false"`）
+
+#### `GET /api/v1/monitor/status`
+获取采集器运行状态与历史库元数据。
+
+- **响应 `200 OK`**：
+  ```json
+  {
+    "collector_running": true,
+    "collector_healthy": true,
+    "latest_sample_at": 1765260000,
+    "latest_error": null,
+    "history_db_bytes": 1048576,
+    "sample_interval_seconds": 5,
+    "active_window_seconds": 60,
+    "dau_tz_offset_minutes": 480,
+    "auto_start_collector": true
+  }
+  ```
+
+#### `POST /api/v1/monitor/collect-now`
+立即触发一次同步采样并写入历史库（与后台采样共用线程锁）。
+
+- **鉴权**：需要认证（Cookie 认证时需附带 `X-Requested-With: XMLHttpRequest`）
+- **响应 `200 OK`**：
+  ```json
+  { "at": 1765260005, "count": 43, "error": null }
+  ```
+- **错误码**：`401`、`403`
+
+---
+
+## 6. DAU 与在线指标语义及限制
+
+- **60 秒活跃窗口与 5 秒采样**：每次采样（`INTERVAL = 5` 秒）先通过 HTTP 探测 `http://127.0.0.1:51376/`（超时 2 秒），随后查询主库 `"session"` 表中 `user_id > 0` 且 `last_accessed` 落在 `(now - 60, now]` 内的去重 `user_id` 数量（`WINDOW = 60` 秒）。若探测或读库失败，记录 `count = null` 与 `error`，不计作 `0` 人。
+- **用户隐私保护（HMAC-SHA256）**：`daily_active_visitors` 表不存储明文 `user_id`。首次记录访客时，服务端会在 `metadata` 中生成 32 字节随机 `dau_salt`，后续以 `HMAC-SHA256(dau_salt, str(user_id))` 的十六进制摘要作为 `user_hash` 进行按日去重。
+- **日切时区（`dau_tz_offset_minutes`）**：DAU 日期边界按固定 UTC 偏移（默认 `480` 分钟，即东八区 00:00 日切）计算，取值范围 `-720 .. 840`。
+- **数据起始日（`dau_first_day`）**：仅当启用了含访客记录的采集器并首次采集到有效样本时写入。在此之前的历史日期没有 DAU 数据（返回 `null`）。
+- **不完整标记（`partial`）**：容差 `COVERAGE_TOLERANCE = 15` 秒（`INTERVAL * 3`）。
+  - 在线区间 `partial = true` 的条件：区间内无样本、首样本晚于 `start + 15`、末样本早于 `end - 15`、存在失败采样（`failed_samples > 0`）或存在超过 15 秒的采样间隙（`gaps > 0`）。
+  - 单日 `DailyRow.partial = true` 的条件：当日无 DAU 或无采样汇总、`dau_first_at` 晚于当日零点 `+ 15`、当日首样本晚于零点 `+ 15`、当日末样本早于 `min(now, 当日23:59:59) - 15`、当日存在失败采样或超过 15 秒的采样间隙。
+- **自定义 DAU 查询跨度上限**：自定义 `start_day` 与 `end_day` 的跨度不能超过 **366 天**（`(end - start).days >= 366` 时返回 `422`）；使用 `days` 参数时范围为 `1 .. 365`。
+- **在线曲线降采样**：当区间内原始样本数超过 `max_points`（默认 `360`）时，后端按时间等分桶聚合并返回 `downsampled = true`，每个点以桶内最大值作为 `count`，同时附带 `min` 与 `max` 以保留峰值尖刺。
+
+---
+
+## 7. 单元测试验证
+
+Admin API 的单元测试位于 [tests/test_admin_api.py](../tests/test_admin_api.py)，覆盖密码哈希、CLI 工具、登录限流、CSRF、Cookie/Bearer 鉴权、在线与 DAU 指标计算、降采样及 CSV 导出。
+
+运行测试命令：
+
+```bash
+python -m unittest tests/test_admin_api.py
+```
