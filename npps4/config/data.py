@@ -86,6 +86,19 @@ class _Download(pydantic.BaseModel):
     custom: _DownloadCustom = pydantic.Field(default_factory=_DownloadCustom)
 
 
+class StaticAssetsGitHub(pydantic.BaseModel):
+    repo: str = ""
+    branch: str = "main"
+    token_env: str = "STATIC_ASSETS_GITHUB_TOKEN"
+    sync_trigger_file: str = ""
+
+
+class StaticAssets(pydantic.BaseModel):
+    dir: str = ""
+    public_asset_base_url: str = ""
+    github: StaticAssetsGitHub = pydantic.Field(default_factory=StaticAssetsGitHub)
+
+
 class _Game(pydantic.BaseModel):
     badwords: str = ""
     login_bonus: Annotated[str, pydantic.Field(validation_alias=pydantic.AliasChoices("login_bonus", "loginbonus"))] = (
@@ -178,6 +191,7 @@ class ConfigData(pydantic_settings.BaseSettings):
     main: _Main = pydantic.Field(default_factory=_Main)
     database: _Database = pydantic.Field(default_factory=_Database)
     download: _Download = pydantic.Field(default_factory=_Download)
+    static_assets: StaticAssets = pydantic.Field(default_factory=StaticAssets)
     game: _Game = pydantic.Field(default_factory=_Game)
     gameplay: _Gameplay = pydantic.Field(default_factory=_Gameplay)
     admin_api: _AdminAPI = pydantic.Field(default_factory=_AdminAPI)

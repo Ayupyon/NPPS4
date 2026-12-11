@@ -62,7 +62,7 @@ async def select_chart(context: idol.SchoolIdolUserParams, request: Draw):
         candidates.extend((await context.db.live.execute(query)).all())
     secrets.SystemRandom().shuffle(candidates)
     for chart_id, setting_id in candidates:
-        if marathon.reserved_song(chart_id):
+        if marathon.reserved_song(chart_id) or await live.is_live_disabled(context, chart_id, setting_id=setting_id):
             continue
         chart = await live.get_live_setting(context, setting_id)
         if chart is not None and await live.get_live_info(context, chart_id, chart) is not None:
@@ -107,6 +107,7 @@ async def lot(context: idol.SchoolIdolUserParams, request: Draw) -> DrawResult:
         draw
         and not draw.play_response
         and (draw.game_day, draw.difficulty, draw.attribute) == (day, request.difficulty, request.attribute)
+        and not await live.is_live_disabled(context, draw.chart_id)
     ):
         chart = await live.get_live_setting_from_difficulty_id(context, draw.chart_id)
         if chart is None:

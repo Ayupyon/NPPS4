@@ -148,6 +148,18 @@ archive_root = "archive-root"
 # Environment Variable: NPPS4_CONFIG_DOWNLOAD_CUSTOM_FILE
 file = "external/custom_downloader.py"
 
+[static_assets]
+# Directory containing the installed songs module. Relative paths start at the server root.
+dir = ""
+# Optional public URL prefix, such as "/game-assets" when using Caddy.
+public_asset_base_url = ""
+
+[static_assets.github]
+repo = ""
+branch = "main"
+token_env = "STATIC_ASSETS_GITHUB_TOKEN"
+sync_trigger_file = ""
+
 [game]
 # Leave a script path empty to use the built-in implementation.
 

@@ -13,6 +13,7 @@ from .. import errhand
 from .. import util
 from .. import version
 from ..config import config
+from ..system import song_catalog
 
 core = fastapi.FastAPI(title="NPPS4", version="%d.%d.%d" % version.NPPS4_VERSION, docs_url="/main.php/api")
 main = fastapi.APIRouter(prefix="/main.php")
@@ -32,6 +33,14 @@ async def root_path_from_x_forwarded_prefix(request: fastapi.Request, call_next)
 @core.get("/")
 def todo_main_page():
     return fastapi.responses.RedirectResponse("/main.php/api")
+
+
+@core.get("/game-assets/{asset_path:path}", name="static_asset_file")
+def static_asset_file(asset_path: str) -> fastapi.responses.FileResponse:
+    path = song_catalog.resolve_public_file(asset_path)
+    if path is None:
+        raise fastapi.HTTPException(status_code=404)
+    return fastapi.responses.FileResponse(path)
 
 
 def get_token_manual(request: fastapi.Request):

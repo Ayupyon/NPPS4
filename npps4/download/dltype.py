@@ -1,4 +1,16 @@
+import enum
+
 import pydantic
+
+
+class DownloadPackageType(enum.IntEnum):
+    BOOTSTRAP = 0
+    LIVE = 1
+    SCENARIO = 2
+    SUBSCENARIO = 3
+    MICRO = 4
+    EVENT_SCENARIO = 5
+    MULTI_UNIT_SCENARIO = 6
 
 
 class Checksum(pydantic.BaseModel):
