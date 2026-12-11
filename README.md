@@ -279,6 +279,36 @@ account; completed phases are successful no-ops. Phase rewards and state changes
 phase can be retried without retaining a partial award. Both use the existing SQLite/PostgreSQL account lock;
 no new player tables or columns are required.
 
+Static assets catalog and Admin API song management
+-----
+
+Configure `[static_assets]` in `config.toml` (see [`config.sample.toml`](config.sample.toml)) to point `dir` at an
+installed static release root (such as `/srv/game-assets/current`) and optionally set `public_asset_base_url` (such
+as `"/game-assets"` when fronted by Caddy). When configured with `songs/live.db_`, the server loads `live.db_`,
+beatmaps, `catalog_meta.json`, `assets_manifest.json`, and client update packages from that directory; otherwise it
+falls back to the configured download backend, `resources/master-overlays/live-59.4.json`, and `resources/beatmaps/`.
+
+To enable GitHub-backed song editing and server sync status in the standalone Admin API (`npps4.admin_api.app`),
+configure `[static_assets.github]` in `config.toml`:
+
+```toml
+[static_assets.github]
+repo = "owner/static-resources"
+branch = "main"
+token_env = "STATIC_ASSETS_GITHUB_TOKEN"
+sync_trigger_file = "/run/npps4/sync.trigger"
+```
+
+- `repo` / `branch`: GitHub repository and branch holding `songs/` source documents, charts, and assets.
+- `token_env`: Environment variable name containing the GitHub PAT (read-only routes work without a token for public repos or local fallback; mutations require write access).
+- `sync_trigger_file`: Local trigger file path written by `POST /api/v1/assets/sync-now` for host sync watchers.
+
+Authenticated `admin-api` song management & asset sync endpoints (prefixed with `/api/v1`, mutations require `X-Requested-With: XMLHttpRequest`):
+
+- **Asset sync**: `GET /api/v1/assets/sync-status`, `POST /api/v1/assets/sync-now`
+- **Catalog & tracks**: `GET /api/v1/songs`, `POST /api/v1/songs`, `GET /api/v1/songs/{track_id}`, `PUT /api/v1/songs/{track_id}`, `PATCH /api/v1/songs/{track_id}/status`, `DELETE /api/v1/songs/{track_id}`, `GET /api/v1/songs/{track_id}/charts/{filename}`
+- **Beatmap, templates, preview & rotations**: `POST /api/v1/songs/validate-beatmap`, `GET /api/v1/songs/reward-templates`, `GET /api/v1/songs/preview-asset`, `GET /api/v1/songs/rotations`, `PUT /api/v1/songs/rotations`
+
 Client App
 -----
 

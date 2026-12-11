@@ -1,0 +1,110 @@
+{
+  "goal-1-rank-1": {
+    "add_type": 3002,
+    "amount": 1000,
+    "item_category_id": 2,
+    "item_id": 2,
+    "item_option": null,
+    "live_goal_type": 1,
+    "rank": 1
+  },
+  "goal-1-rank-2": {
+    "add_type": 3000,
+    "amount": 12000,
+    "item_category_id": 3,
+    "item_id": 3,
+    "item_option": null,
+    "live_goal_type": 1,
+    "rank": 2
+  },
+  "goal-1-rank-3": {
+    "add_type": 3000,
+    "amount": 8000,
+    "item_category_id": 3,
+    "item_id": 3,
+    "item_option": null,
+    "live_goal_type": 1,
+    "rank": 3
+  },
+  "goal-1-rank-4": {
+    "add_type": 3000,
+    "amount": 5000,
+    "item_category_id": 3,
+    "item_id": 3,
+    "item_option": null,
+    "live_goal_type": 1,
+    "rank": 4
+  },
+  "goal-2-rank-1": {
+    "add_type": 3001,
+    "amount": 1,
+    "item_category_id": 4,
+    "item_id": 4,
+    "item_option": null,
+    "live_goal_type": 2,
+    "rank": 1
+  },
+  "goal-2-rank-2": {
+    "add_type": 3000,
+    "amount": 10000,
+    "item_category_id": 3,
+    "item_id": 3,
+    "item_option": null,
+    "live_goal_type": 2,
+    "rank": 2
+  },
+  "goal-2-rank-3": {
+    "add_type": 3000,
+    "amount": 7000,
+    "item_category_id": 3,
+    "item_id": 3,
+    "item_option": null,
+    "live_goal_type": 2,
+    "rank": 3
+  },
+  "goal-2-rank-4": {
+    "add_type": 3000,
+    "amount": 4000,
+    "item_category_id": 3,
+    "item_id": 3,
+    "item_option": null,
+    "live_goal_type": 2,
+    "rank": 4
+  },
+  "goal-3-rank-1": {
+    "add_type": 3001,
+    "amount": 1,
+    "item_category_id": 4,
+    "item_id": 4,
+    "item_option": null,
+    "live_goal_type": 3,
+    "rank": 1
+  },
+  "goal-3-rank-2": {
+    "add_type": 3002,
+    "amount": 700,
+    "item_category_id": 2,
+    "item_id": 2,
+    "item_option": null,
+    "live_goal_type": 3,
+    "rank": 2
+  },
+  "goal-3-rank-3": {
+    "add_type": 3002,
+    "amount": 500,
+    "item_category_id": 2,
+    "item_id": 2,
+    "item_option": null,
+    "live_goal_type": 3,
+    "rank": 3
+  },
+  "goal-3-rank-4": {
+    "add_type": 3002,
+    "amount": 300,
+    "item_category_id": 2,
+    "item_id": 2,
+    "item_option": null,
+    "live_goal_type": 3,
+    "rank": 4
+  }
+}
