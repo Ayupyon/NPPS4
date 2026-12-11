@@ -23,7 +23,7 @@ import httpx
 import pydantic
 
 from . import github_repo, preview_audio, song_store, song_validation
-from .. import idoltype
+from .. import idoltype, util
 from ..config import config
 from ..download import n4dlapi
 from ..system import song_catalog
@@ -773,7 +773,16 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
         else:
             sha = song_catalog.get_metadata().revision or None
             rotations = await asyncio.to_thread(song_store.rotations)
-        return {"base_commit_sha": sha, "rotations": rotations}
+        special_entries = await asyncio.to_thread(song_store.special_entries)
+        now = int(util.time())
+        return {
+            "base_commit_sha": sha,
+            "rotations": rotations,
+            "special_entries": special_entries,
+            "game_day_offset_minutes": config.CONFIG_DATA.gameplay.game_day_offset_minutes,
+            "current_game_day": util.get_days_since_unix(now),
+            "server_timestamp": now,
+        }
 
     @router.put("/songs/rotations", dependencies=mutate)
     async def put_rotations(body: song_validation.RotationEdit) -> Json:
