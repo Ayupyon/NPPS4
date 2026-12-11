@@ -1089,10 +1089,85 @@ class AdminSongTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["warnings"], [f"Rotation target {difficulty_id} is disabled"])
 
-    def test_rotations_templates_and_sync(self) -> None:
+    def test_rotation_special_entries_are_sorted_and_exclude_other_modes(self) -> None:
+        def add_setting(database: sqlite3.Connection, document: dict, setting_id: int, difficulty: int) -> None:
+            setting = {key: value for key, value in document["settings"][0].items() if key != "entries"} | {
+                "live_setting_id": setting_id,
+                "difficulty": difficulty,
+                "stage_level": difficulty + 4,
+            }
+            self.insert(database, "live_setting_m", setting)
+            entry = {
+                key: value
+                for key, value in document["settings"][0]["entries"][0].items()
+                if key not in ("mode", "enabled", "goal_rewards")
+            } | {"live_difficulty_id": setting_id, "live_setting_id": setting_id}
+            self.insert(database, f"{document['settings'][0]['entries'][0]['mode']}_live_m", entry)
+
+        with contextlib.closing(sqlite3.connect(self.live)) as database, database:
+            # Track 3 has a lower id than track 10001 and track 2 has two settings whose id order differs from
+            # their difficulty order; a normal entry must never be offered.
+            late = track(3, 60000, 60000, "special")
+            self.install_track(database, late)
+            early = track(2, 70005, 70005, "special")
+            self.install_track(database, early)
+            add_setting(database, early, 70001, 6)
+            add_setting(database, track(2, 80000, 80000, "normal"), 80000, 2)
+        entries = self.client.get(f"{SONGS}/rotations").json()["special_entries"]
         self.assertEqual(
-            self.client.get(f"{SONGS}/rotations").json(), {"base_commit_sha": "head", "rotations": [self.rotation]}
+            [(e["live_track_id"], e["difficulty"], e["live_difficulty_id"]) for e in entries],
+            [(2, 1, 70005), (2, 6, 70001), (3, 1, 60000), (10001, 1, 50001)],
         )
+        self.assertEqual([e["disabled"] for e in entries], [False, False, False, True])
+        self.assertEqual(entries[1]["stage_level"], 10)
+        self.assertEqual(entries[0]["name"], "Song 2")
+
+    def test_rotations_without_local_live_database(self) -> None:
+        missing = self.catalog / "missing-live.db_"
+        with unittest.mock.patch.object(song_store, "live_path", return_value=missing):
+            response = self.client.get(f"{SONGS}/rotations")
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        self.assertEqual((result["base_commit_sha"], result["rotations"]), ("head", [self.rotation]))
+        self.assertEqual(result["special_entries"], [])
+        self.assertIn("game_day_offset_minutes", result)
+        self.assertIsInstance(result["current_game_day"], int)
+        self.assertIsInstance(result["server_timestamp"], int)
+
+    def test_rotations_templates_and_sync(self) -> None:
+        game_day_boundary = 20_000 * 86_400 - 180 * 60
+        with (
+            unittest.mock.patch.object(songs.util, "time", return_value=game_day_boundary + 0.7) as clock,
+            unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "game_day_offset_minutes", 180),
+        ):
+            rotations = self.client.get(f"{SONGS}/rotations").json()
+            clock.return_value = game_day_boundary - 0.1
+            previous = self.client.get(f"{SONGS}/rotations").json()
+        self.assertEqual(
+            {key: rotations[key] for key in ("base_commit_sha", "rotations")},
+            {"base_commit_sha": "head", "rotations": [self.rotation]},
+        )
+        self.assertEqual((rotations["game_day_offset_minutes"], rotations["current_game_day"]), (180, 20000))
+        self.assertEqual(rotations["server_timestamp"], game_day_boundary)
+        self.assertEqual(previous["current_game_day"], 19_999)
+        self.assertEqual(previous["server_timestamp"], game_day_boundary - 1)
+        entries = {entry["live_difficulty_id"]: entry for entry in rotations["special_entries"]}
+        self.assertEqual(
+            entries[50001],
+            {
+                "live_difficulty_id": 50001,
+                "live_track_id": 10001,
+                "name": "Song 10001",
+                "name_en": "English",
+                "difficulty": 1,
+                "stage_level": 1,
+                "ac_flag": 0,
+                "disabled": True,
+            },
+        )
+        self.assertTrue(all(entry["live_difficulty_id"] != 1 for entry in rotations["special_entries"]))
+        keys = [(entry["live_track_id"], entry["difficulty"]) for entry in rotations["special_entries"]]
+        self.assertEqual(keys, sorted(keys))
         self.assertEqual(
             self.client.get(f"{SONGS}/reward-templates").json(),
             {

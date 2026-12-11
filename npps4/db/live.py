@@ -353,9 +353,11 @@ class SpecialLiveRotation(common.GameDBBase):
     ```"""
 
     __tablename__ = "special_live_rotation_m"
+    # The primary key must match the table: one live_difficulty_id may occupy several days of a group, and mapping
+    # (rotation_group_id, live_difficulty_id) as the key makes the ORM collapse those rows into a single object.
     rotation_group_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True)
-    live_difficulty_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True)
-    base_date: sqlalchemy.orm.Mapped[str] = sqlalchemy.orm.mapped_column()
+    live_difficulty_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column()
+    base_date: sqlalchemy.orm.Mapped[str] = sqlalchemy.orm.mapped_column(primary_key=True)
 
 
 engine = sqlalchemy.ext.asyncio.create_async_engine(

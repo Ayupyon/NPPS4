@@ -73,6 +73,27 @@ def rotations() -> list[Json]:
         return rows(database, "SELECT * FROM special_live_rotation_m ORDER BY rotation_group_id, base_date")
 
 
+def special_entries() -> list[Json]:
+    """List selectable special entries from the installed catalog; empty when no local database exists."""
+    path = live_path()
+    if not path.is_file():
+        return []
+    disabled = song_catalog.get_metadata().disabled_difficulty_ids
+    with read_database(path) as database:
+        found = rows(
+            database,
+            "SELECT entry.live_difficulty_id, setting.live_track_id, track.name, track.name_en, "
+            "setting.difficulty, setting.stage_level, setting.ac_flag "
+            "FROM special_live_m AS entry "
+            "JOIN live_setting_m AS setting USING (live_setting_id) "
+            "LEFT JOIN live_track_m AS track ON track.live_track_id = setting.live_track_id "
+            "ORDER BY setting.live_track_id, setting.difficulty, entry.live_difficulty_id",
+        )
+    for entry in found:
+        entry["disabled"] = entry["live_difficulty_id"] in disabled
+    return found
+
+
 def _track_flags(track_id: int, metadata: song_catalog.CatalogMetadata) -> Json:
     archived = track_id in metadata.archived_track_ids
     return {
