@@ -96,6 +96,8 @@ class StaticAssetsGitHub(pydantic.BaseModel):
 class StaticAssets(pydantic.BaseModel):
     dir: str = ""
     public_asset_base_url: str = ""
+    preview_audio_cache_dir: str = "data/preview-audio-cache"
+    preview_audio_cache_max_mb: pydantic.NonNegativeInt = 64
     github: StaticAssetsGitHub = pydantic.Field(default_factory=StaticAssetsGitHub)
 
 

@@ -10,16 +10,19 @@ import os
 import pathlib
 import re
 import socket
+import struct
 import tempfile
+import zlib
 
 import fastapi
 import fastapi.exceptions
 import fastapi.responses
 import fastapi.routing
+import honkypy
 import httpx
 import pydantic
 
-from . import github_repo, song_store, song_validation
+from . import github_repo, preview_audio, song_store, song_validation
 from .. import idoltype
 from ..config import config
 from ..download import n4dlapi
@@ -37,6 +40,8 @@ TEMPLATES = "songs/global/reward_templates.json"
 TRACK_DOCUMENT = re.compile(r"songs/tracks/[0-9]{5,}/track\.json")
 PREVIEW_LIMIT = 30 * 1024**2
 PREVIEW_REDIRECT_LIMIT = 3
+MAX_PREVIEW_ASSET_BYTES = 20 * 1024**2
+ZIP_LOCAL_HEADER = struct.Struct("<4s5H3L2H")
 
 
 class SongRoute(fastapi.routing.APIRoute):
@@ -454,29 +459,159 @@ async def _resolve_public_asset_host(url: httpx.URL) -> str:
     return str(next((address for address in addresses if address.version == 4), addresses[0]))
 
 
-async def _download_asset(client: httpx.AsyncClient, url: httpx.URL) -> bytes:
+async def _download_asset(
+    client: httpx.AsyncClient,
+    url: httpx.URL,
+    byte_range: tuple[int, int] | None = None,
+    archive_size: int | None = None,
+) -> tuple[bytes, int | None]:
     for redirects in range(PREVIEW_REDIRECT_LIMIT + 1):
         address = await _resolve_public_asset_host(url)
+        headers = {"Accept-Encoding": "identity", "Host": url.netloc.decode("ascii")}
+        if byte_range is not None:
+            start, count = byte_range
+            headers["Range"] = f"bytes={start}-{start + count - 1}"
         # Connect to the checked IP while preserving the hostname for HTTP and TLS.
         async with client.stream(
             "GET",
             url.copy_with(host=address),
-            headers={"Accept-Encoding": "identity", "Host": url.netloc.decode("ascii")},
+            headers=headers,
             extensions={"sni_hostname": url.raw_host.decode("ascii")},
         ) as response:
             if response.has_redirect_location:
                 if redirects == PREVIEW_REDIRECT_LIMIT:
                     break
-                url = url.join(response.headers["location"])
+                redirected = url.join(response.headers["location"])
+                if url.scheme == "https" and redirected.scheme == "http":
+                    raise fastapi.HTTPException(502, "Asset provider redirected HTTPS to HTTP")
+                url = redirected
                 continue
             response.raise_for_status()
+            limit = PREVIEW_LIMIT
+            total = None
+            if byte_range is not None:
+                start, count = byte_range
+                end = start + count - 1
+                match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", response.headers.get("Content-Range", ""))
+                if (
+                    response.status_code != 206
+                    or response.headers.get("Content-Encoding", "identity").lower() != "identity"
+                    or match is None
+                ):
+                    raise ValueError("Asset provider did not honor the ZIP range request")
+                first, last, total = map(int, match.groups())
+                if (first, last) != (start, end) or last >= total or archive_size not in (None, total):
+                    raise ValueError("Unexpected ZIP Content-Range")
+                limit = count
             content = bytearray()
             async for chunk in response.aiter_bytes(chunk_size=64 * 1024):
-                if len(content) + len(chunk) > PREVIEW_LIMIT:
+                if len(content) + len(chunk) > limit:
                     raise fastapi.HTTPException(413, "Asset exceeds the preview size limit")
                 content.extend(chunk)
-            return bytes(content)
+            if byte_range is not None and len(content) != limit:
+                raise ValueError("Incomplete ZIP range response")
+            return bytes(content), total
     raise fastapi.HTTPException(502, "Asset provider redirected too many times")
+
+
+def _preview_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        timeout=5, follow_redirects=False, trust_env=False, limits=httpx.Limits(max_keepalive_connections=0)
+    )
+
+
+def _decode_audio_member(payload: bytes, entry: song_catalog.OfficialAudioIndexEntry) -> bytes:
+    if entry.compress_type == 8:
+        decoder = zlib.decompressobj(-zlib.MAX_WBITS)
+        decoded = bytearray()
+        for start in range(0, len(payload), 64 * 1024):
+            chunk = payload[start : start + 64 * 1024]
+            decoded.extend(decoder.decompress(chunk, entry.uncompressed_size - len(decoded) + 1))
+            if len(decoded) > entry.uncompressed_size or decoder.unconsumed_tail:
+                raise fastapi.HTTPException(413, "ZIP member exceeds its indexed size")
+        if not decoder.eof or decoder.unused_data:
+            raise ValueError("Invalid ZIP deflate stream")
+        payload = bytes(decoded)
+    if len(payload) != entry.uncompressed_size or zlib.crc32(payload) != entry.crc32:
+        raise ValueError("ZIP member size or CRC32 mismatch")
+    if len(payload) >= 16:
+        try:
+            context, _ = honkypy.decrypt_setup_probe(pathlib.PurePosixPath(entry.member).name, payload[:16])
+        except honkypy.HonkyPyError:
+            pass
+        else:
+            return context.decrypt_block(payload[context.HEADER_SIZE :])
+    return payload
+
+
+async def _fetch_indexed_audio(entry: song_catalog.OfficialAudioIndexEntry) -> bytes | None:
+    if max(entry.compressed_size, entry.uncompressed_size) > MAX_PREVIEW_ASSET_BYTES:
+        raise fastapi.HTTPException(413, "Asset exceeds the preview size limit")
+    try:
+        async with asyncio.timeout(10), _preview_client() as client:
+            url = httpx.URL(entry.url)
+            offset = entry.local_header_offset
+            header, archive_size = await _download_asset(client, url, (offset, ZIP_LOCAL_HEADER.size))
+            signature, _, flags, method, _, _, _, _, _, name_size, extra_size = ZIP_LOCAL_HEADER.unpack(header)
+            if signature != b"PK\x03\x04" or flags & 0x41 or method != entry.compress_type or not name_size:
+                raise ValueError("Invalid ZIP local file header")
+            block, _ = await _download_asset(
+                client,
+                url,
+                (offset + ZIP_LOCAL_HEADER.size, name_size + extra_size + entry.compressed_size),
+                archive_size,
+            )
+            if block[:name_size].decode("utf-8" if flags & 0x800 else "cp437") != entry.member:
+                raise ValueError("ZIP local header does not match the indexed member")
+            return _decode_audio_member(block[name_size + extra_size :], entry)
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code in (404, 410):
+            return None
+        raise fastapi.HTTPException(502, "The asset provider returned an error") from error
+    except (TimeoutError, httpx.TimeoutException) as error:
+        raise fastapi.HTTPException(504, "The asset provider timed out") from error
+    except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, zlib.error) as error:
+        raise fastapi.HTTPException(502, "Could not read the indexed audio from n4dlapi") from error
+
+
+async def _indexed_audio_response(
+    path: str, entry: song_catalog.OfficialAudioIndexEntry, media_type: str, headers: dict[str, str]
+) -> fastapi.Response | None:
+    cache = preview_audio.CACHE
+    local = cache.path(config.get_preview_audio_cache_directory(), path, entry.crc32, entry.uncompressed_size)
+    cap = config.get_preview_audio_cache_max_bytes()
+    expected_sizes = (
+        entry.uncompressed_size,
+        *(size for size in (entry.uncompressed_size - 16, entry.uncompressed_size - 4) if size > 0),
+    )
+    pending = cache.pending(local)
+    async with pending.lock:
+        cache_headers = headers | {"ETag": f'"{entry.crc32:08x}-{entry.uncompressed_size:x}"'}
+        if cap and (
+            hit := await cache.file_response(
+                local,
+                media_type,
+                cache_headers | {"X-Asset-Source": "audio-cache"},
+                lambda: cache.hit(local, expected_sizes, cap),
+            )
+        ):
+            return hit
+        if pending.content is None:
+            pending.content = await _fetch_indexed_audio(entry)
+        content = pending.content
+        if content is None:
+            return None
+        range_headers = cache_headers | {"X-Asset-Source": "n4dlapi-range"}
+        if cap and (
+            stored := await cache.file_response(
+                local,
+                media_type,
+                range_headers,
+                lambda: cache.store(local, content, cap),
+            )
+        ):
+            return stored
+        return fastapi.Response(content, media_type=media_type, headers=range_headers)
 
 
 async def proxy_asset(request: fastapi.Request, path: str) -> bytes:
@@ -488,10 +623,9 @@ async def proxy_asset(request: fastapi.Request, path: str) -> bytes:
                 raise fastapi.HTTPException(404, "Asset not found")
             if links[0].size > PREVIEW_LIMIT:
                 raise fastapi.HTTPException(413, "Asset exceeds the preview size limit")
-            async with httpx.AsyncClient(
-                timeout=5, follow_redirects=False, trust_env=False, limits=httpx.Limits(max_keepalive_connections=0)
-            ) as client:
-                return await _download_asset(client, httpx.URL(links[0].url))
+            async with _preview_client() as client:
+                content, _ = await _download_asset(client, httpx.URL(links[0].url))
+                return content
     except httpx.HTTPStatusError as error:
         if error.response.status_code == 404:
             raise fastapi.HTTPException(404, "Asset not found") from error
@@ -605,7 +739,7 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
     async def preview_asset(request: fastapi.Request, path: str) -> fastapi.Response:
         try:
             github_repo.validate_path(path)
-            if not path.startswith(("assets/sound/", "assets/image/live/")):
+            if not path.startswith(("assets/sound/", "assets/image/live/", "en/assets/image/live/")):
                 raise ValueError("Asset path is outside the preview allowlist")
         except ValueError as error:
             raise fastapi.HTTPException(400, str(error)) from error
@@ -616,6 +750,16 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
             return fastapi.responses.FileResponse(
                 local, media_type=media_type, headers=headers | {"X-Asset-Source": "static-catalog"}
             )
+        preview = song_catalog.get_official_preview(path)
+        if preview is not None:
+            return fastapi.responses.FileResponse(
+                preview.path,
+                media_type=preview.content_type,
+                headers=headers | {"X-Asset-Source": "official-preview", "Cache-Control": "private, max-age=86400"},
+            )
+        entry = song_catalog.get_official_audio_index_entry(path)
+        if entry is not None and (audio := await _indexed_audio_response(path, entry, media_type, headers)) is not None:
+            return audio
         return fastapi.Response(
             await proxy_asset(request, path), media_type=media_type, headers=headers | {"X-Asset-Source": "n4dlapi"}
         )

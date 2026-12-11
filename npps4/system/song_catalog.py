@@ -1,5 +1,6 @@
 """Read the installed static songs module and resolve its client files."""
 
+import dataclasses
 import functools
 import hashlib
 import os
@@ -12,7 +13,9 @@ import pydantic
 
 from ..config import config
 
-_PRIVATE_NAMES = {"beatmaps", "catalog_meta.json", "assets_manifest.json", "manifest.json"}
+from typing import Annotated, Literal
+
+_PRIVATE_NAMES = {"beatmaps", "catalog_meta.json", "assets_manifest.json", "manifest.json", "official_audio_index.json"}
 
 
 class CatalogMetadata(pydantic.BaseModel):
@@ -38,6 +41,78 @@ class AssetManifest(pydantic.BaseModel):
     assets: dict[str, AssetOverride]
 
 
+@dataclasses.dataclass(frozen=True)
+class OfficialPreview:
+    path: pathlib.Path
+    content_type: str
+
+
+class _OfficialPreviewItem(pydantic.BaseModel):
+    file: str
+    content_type: Literal["image/webp", "image/png", "image/jpeg"]
+    size: Annotated[int, pydantic.Field(strict=True, ge=0)]
+    sha256: str = pydantic.Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class _OfficialPreviewManifest(pydantic.BaseModel):
+    schema_version: Literal[1]
+    items: dict[str, _OfficialPreviewItem]
+
+
+def _http_url(value: str) -> str:
+    url = urllib.parse.urlsplit(value)
+    if (
+        url.scheme not in ("http", "https")
+        or not url.hostname
+        or url.username is not None
+        or url.port == 0
+        or any(ord(char) <= 32 or char == "\\" for char in value)
+    ):
+        raise ValueError("Expected an absolute HTTP(S) URL without credentials")
+    return value
+
+
+HttpURL = Annotated[str, pydantic.AfterValidator(_http_url)]
+ZipNumber = Annotated[int, pydantic.Field(strict=True, ge=0, le=2**64 - 1)]
+
+
+class OfficialAudioIndexEntry(pydantic.BaseModel):
+    url: HttpURL
+    member: str
+    local_header_offset: ZipNumber
+    compressed_size: ZipNumber
+    uncompressed_size: ZipNumber
+    compress_type: Annotated[int, pydantic.Field(strict=True)]
+    crc32: Annotated[int, pydantic.Field(strict=True, ge=0, le=0xFFFFFFFF)]
+
+    @pydantic.field_validator("member")
+    @classmethod
+    def _valid_member(cls, value: str) -> str:
+        if _relative_parts(value) is None:
+            raise ValueError("Invalid ZIP member path")
+        return value
+
+    @pydantic.field_validator("compress_type")
+    @classmethod
+    def _valid_compression(cls, value: int) -> int:
+        if value not in (0, 8):
+            raise ValueError("Unsupported ZIP compression method")
+        return value
+
+
+class _OfficialAudioIndex(pydantic.BaseModel):
+    schema_version: Literal[1]
+    base_url: HttpURL
+    entries: dict[str, OfficialAudioIndexEntry]
+
+    @pydantic.field_validator("entries")
+    @classmethod
+    def _valid_paths(cls, entries: dict[str, OfficialAudioIndexEntry]) -> dict[str, OfficialAudioIndexEntry]:
+        if any(not path.startswith("assets/sound/") or _relative_parts(path) is None for path in entries):
+            raise ValueError("Invalid official audio virtual path")
+        return entries
+
+
 def _relative_parts(path: str) -> list[str] | None:
     parts = path.split("/")
     if any(part in ("", ".", "..") for part in parts) or re.search(r"[\\:\x00-\x1f\x7f]", path):
@@ -55,13 +130,19 @@ def _contained_file(root: pathlib.Path, parts: list[str]) -> pathlib.Path | None
     return None
 
 
-def get_live_db_path() -> pathlib.Path | None:
+def _static_assets_root() -> pathlib.Path | None:
     directory = config.get_static_assets_directory()
     if directory is None:
         return None
     try:
-        root = directory.resolve(strict=True)
+        return directory.resolve(strict=True)
     except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def get_live_db_path() -> pathlib.Path | None:
+    root = _static_assets_root()
+    if root is None:
         return None
     database = _contained_file(root, ["songs", "live.db_"])
     if database == root / "songs" / "live.db_":
@@ -96,7 +177,10 @@ def _load_model[Model: pydantic.BaseModel](model: type[Model], filename: str) ->
     songs = _songs_directory()
     if songs is None:
         return None
-    path = _contained_file(songs, [filename])
+    return _load_file_model(model, _contained_file(songs, [filename]))
+
+
+def _load_file_model[Model: pydantic.BaseModel](model: type[Model], path: pathlib.Path | None) -> Model | None:
     if path is None:
         return None
     try:
@@ -104,6 +188,52 @@ def _load_model[Model: pydantic.BaseModel](model: type[Model], filename: str) ->
         return _read_model(model, path, stat.st_mtime_ns, stat.st_size)
     except (OSError, ValueError):
         return None
+
+
+def _module_file(root: pathlib.Path, parts: list[str]) -> pathlib.Path | None:
+    path = root
+    for part in parts:
+        path = path / part
+        if path.is_symlink():
+            return None
+    return _contained_file(root, parts)
+
+
+def get_official_preview(virtual_path: str) -> OfficialPreview | None:
+    """Resolve a manifest image confined to the installed previews images directory."""
+    virtual_path = virtual_path.removeprefix("external/")
+    prefix = "assets/image/live/"
+    if virtual_path.startswith("en/" + prefix):
+        virtual_path = prefix + "en/" + virtual_path.removeprefix("en/" + prefix)
+    if not virtual_path.startswith(prefix) or _relative_parts(virtual_path) is None:
+        return None
+    root = _static_assets_root()
+    if root is None:
+        return None
+    manifest = _load_file_model(_OfficialPreviewManifest, _module_file(root, ["previews", "manifest.json"]))
+    item = manifest.items.get(virtual_path) if manifest is not None else None
+    if item is None or not item.file.startswith("images/") or (parts := _relative_parts(item.file)) is None:
+        return None
+    path = _module_file(root, ["previews", *parts])
+    if path is None:
+        return None
+    try:
+        if path.stat().st_size == item.size:
+            return OfficialPreview(path, item.content_type)
+    except OSError:
+        pass
+    return None
+
+
+def get_official_audio_index_entry(virtual_path: str) -> OfficialAudioIndexEntry | None:
+    """Look up an official sound in the validated ZIP member index."""
+    if not virtual_path.startswith("assets/sound/") or _relative_parts(virtual_path) is None:
+        return None
+    root = _static_assets_root()
+    if root is None:
+        return None
+    index = _load_file_model(_OfficialAudioIndex, _module_file(root, ["songs", "official_audio_index.json"]))
+    return index.entries.get(virtual_path) if index is not None else None
 
 
 _EMPTY_METADATA = CatalogMetadata()
