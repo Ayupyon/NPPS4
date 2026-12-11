@@ -7,12 +7,10 @@ import httpx
 import pydantic
 
 from . import dltype
-from .. import idoltype
-from .. import release_key
-from .. import util
+from .. import idoltype, release_key, util
 from ..config import config
 
-from typing import Any, Literal, TypeVar, overload
+from typing import Any, Literal, overload
 
 NEED_PROTOCOL_VERSION = (1, 1)
 
@@ -21,7 +19,7 @@ _public_info: dict[str, Any] = {}
 _base_url: str = config.CONFIG_DATA.download.n4dlapi.server
 _shared_key: str = config.CONFIG_DATA.download.n4dlapi.shared_key
 
-if _base_url[-1] != "/":
+if _base_url and not _base_url.endswith("/"):
     _base_url = _base_url + "/"
 
 
@@ -33,7 +31,6 @@ async def _call_api_async_notry(
     *,
     raw: bool = False,
 ):
-    global _base_url
     parse_api = urllib.parse.urlparse(_base_url)
     parse = parse_api._replace(
         path=(parse_api.path if parse_api.path[-1] == "/" else parse_api.path[:-1])
@@ -91,7 +88,6 @@ def _call_api_notry(
     *,
     raw: bool = False,
 ):
-    global _base_url
     parse_api = urllib.parse.urlparse(_base_url)
     parse = parse_api._replace(
         path=(parse_api.path if parse_api.path[-1] == "/" else parse_api.path[:-1])
@@ -140,7 +136,6 @@ def _call_api(endpoint: str, request_data: dict[str, Any] | list[Any] | None = N
 
 
 def get_server_version():
-    global _public_info
     if _public_info is None:
         raise RuntimeError("Forgot to initialize npps4 dlapi backend")
     return util.parse_sif_version(_public_info["gameVersion"])
@@ -206,7 +201,7 @@ async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformTyp
 
 
 def initialize():
-    global _public_info, _base_url
+    global _public_info
     util.log("Getting public info API from external server", severity=util.logging.INFO)
     _public_info = _call_api("api/publicinfo")
 
@@ -215,7 +210,7 @@ def initialize():
         or NEED_PROTOCOL_VERSION[1] > _public_info["dlapiVersion"]["minor"]
     ):
         raise RuntimeError(
-            "The specified server does not implement NPPS4-DLAPI Protocol " + ("%d.%d" % NEED_PROTOCOL_VERSION)
+            f"The specified server does not implement NPPS4-DLAPI Protocol {NEED_PROTOCOL_VERSION[0]}.{NEED_PROTOCOL_VERSION[1]}"
         )
 
     util.log("Getting release info keys", severity=util.logging.INFO)
