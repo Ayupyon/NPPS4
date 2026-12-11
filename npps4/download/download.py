@@ -1,3 +1,5 @@
+import asyncio
+import hashlib
 import pathlib
 
 import fastapi
@@ -8,6 +10,7 @@ from . import master_overlay
 from . import none as none_backend
 from .. import idoltype
 from ..config import config, cfgtype
+from ..system import song_catalog
 
 from typing import Callable
 
@@ -47,6 +50,8 @@ def get_server_version():
 def get_db_path(name: str):
     global CURRENT_BACKEND
     assert CURRENT_BACKEND is not None
+    if name == "live" and (database := song_catalog.get_live_db_path()) is not None:
+        return database.as_posix()
     source = CURRENT_BACKEND.get_db_path(name)
     if name == "live" and get_server_version() == (59, 4):
         return master_overlay.prepare_live_database(
@@ -62,6 +67,8 @@ async def get_update_files(
 ):
     global CURRENT_BACKEND
     assert CURRENT_BACKEND is not None
+    if CURRENT_BACKEND is none_backend and song_catalog.get_live_db_update_package() is not None:
+        return []
     return await CURRENT_BACKEND.get_update_files(request, platform, from_client_version)
 
 
@@ -73,28 +80,59 @@ async def get_batch_files(
     return await CURRENT_BACKEND.get_batch_files(request, platform, package_type, exclude)
 
 
+def _measure_package(package: pathlib.Path) -> tuple[int, dltype.Checksum]:
+    md5 = hashlib.md5(usedforsecurity=False)
+    sha256 = hashlib.sha256()
+    size = 0
+    with package.open("rb") as source:
+        while chunk := source.read(256 * 1024):
+            size += len(chunk)
+            md5.update(chunk)
+            sha256.update(chunk)
+    return size, dltype.Checksum(md5=md5.hexdigest(), sha256=sha256.hexdigest())
+
+
 async def get_single_package(
     request: fastapi.Request, platform: idoltype.PlatformType, package_type: int, package_id: int
 ):
     global CURRENT_BACKEND
     assert CURRENT_BACKEND is not None
+    if package_type == dltype.DownloadPackageType.LIVE and (
+        package := song_catalog.get_custom_live_package(package_id)
+    ):
+        size, checksums = await asyncio.to_thread(_measure_package, package)
+        return [
+            dltype.BaseInfo(
+                url=song_catalog.public_file_url(request, f"songs/client/live_packages/{package_id}.zip"),
+                size=size,
+                checksums=checksums,
+            )
+        ]
     return await CURRENT_BACKEND.get_single_package(request, platform, package_type, package_id)
 
 
 async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformType, files: list[str]):
     global CURRENT_BACKEND
     assert CURRENT_BACKEND is not None
-    if event_presentation.protocol_version() is None:
+    event_assets_enabled = event_presentation.protocol_version() is not None
+    if not event_assets_enabled and song_catalog.get_live_db_path() is None:
         return await CURRENT_BACKEND.get_raw_files(request, platform, files)
 
     published: dict[int, dltype.BaseInfo] = {}
     delegated: list[str] = []
     from ..system import score_match_delivery
 
-    store = event_presentation.get_store(pathlib.Path(config.ROOT_DIR))
+    store = event_presentation.get_store(pathlib.Path(config.ROOT_DIR)) if event_assets_enabled else None
     for index, filename in enumerate(files):
+        if override := song_catalog.get_asset_override(filename):
+            published[index] = dltype.BaseInfo(
+                url=song_catalog.public_file_url(request, f"songs/{override.path}"),
+                size=override.size,
+                checksums=dltype.Checksum(md5=override.md5, sha256=override.sha256),
+            )
+            continue
         name = filename.removeprefix("external/")
-        if not name.startswith(("assets/image/event/published/", "en/assets/image/event/published/")):
+        if store is None or not name.startswith(("assets/image/event/published/", "en/assets/image/event/published/")):
             delegated.append(filename)
             continue
         try:
@@ -111,7 +149,7 @@ async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformTyp
 
     backend = await CURRENT_BACKEND.get_raw_files(request, platform, delegated) if delegated else []
     if len(backend) != len(delegated):
-        raise ValueError("Native resource response length mismatch")
+        raise ValueError("Raw file response length mismatch")
     delegated_assets = iter(backend)
     return [published[index] if index in published else next(delegated_assets) for index in range(len(files))]
 

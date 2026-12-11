@@ -337,6 +337,8 @@ async def live_livestatus(context: idol.SchoolIdolUserParams) -> LiveStatusRespo
             marathon.set_live_context(context, event_row, event_rule)
             for song in event_rule["songs"]:
                 difficulty_id = song["id"]
+                if await live.is_live_disabled(context, difficulty_id, setting_id=song.get("setting_id")):
+                    continue
                 clear = await live.get_live_clear_data(context, current_user, difficulty_id)
                 event_status.append(await live.live_status_from_live_clear(context, difficulty_id, clear))
     return LiveStatusResponse(
@@ -383,16 +385,20 @@ async def live_schedule(context: idol.SchoolIdolUserParams) -> LiveScheduleRespo
             is_random=False,
         )
         for live_difficulty_id in special_live_rotation.values()
+        if not await live.is_live_disabled(context, live_difficulty_id)
     ]
     if event_rule and marathon.active_period(event_rule):
         live_list.extend(
-            LimitedLive(
-                live_difficulty_id=song["id"],
-                start_date=util.timestamp_to_datetime(marathon.timestamp(event_rule["start"])),
-                end_date=util.timestamp_to_datetime(marathon.timestamp(event_rule["end"])),
-                is_random=False,
-            )
-            for song in event_rule["songs"]
+            [
+                LimitedLive(
+                    live_difficulty_id=song["id"],
+                    start_date=util.timestamp_to_datetime(marathon.timestamp(event_rule["start"])),
+                    end_date=util.timestamp_to_datetime(marathon.timestamp(event_rule["end"])),
+                    is_random=False,
+                )
+                for song in event_rule["songs"]
+                if not await live.is_live_disabled(context, song["id"], setting_id=song.get("setting_id"))
+            ]
         )
     events = await delivery.listings(context)
     return LiveScheduleResponse(
@@ -416,6 +422,9 @@ DEBUG_SERVER_SCORE_CALCULATE = False
 
 @idol.register("live", "partyList")
 async def live_partylist(context: idol.SchoolIdolUserParams, request: LivePartyListRequest) -> LivePartyListResponse:
+    if await live.is_live_disabled(context, request.live_difficulty_id):
+        raise idol.error.by_code(idol.error.ERROR_CODE_LIVE_NOT_FOUND)
+
     if marathon.enabled():
         with marathon.live_scope(context):
             await marathon.prepare_party(context, request)
@@ -550,6 +559,9 @@ async def live_precisescore(
 
 @idol.register("live", "play", xmc_verify=idol.XMCVerifyMode.CROSS)
 async def live_play(context: idol.SchoolIdolUserParams, request: LivePlayRequest) -> LivePlayResponse | marathon.Wire:
+    if await live.is_live_disabled(context, request.live_difficulty_id):
+        raise idol.error.by_code(idol.error.ERROR_CODE_LIVE_NOT_FOUND)
+
     if schedule.current().instances(schedule.EventType.SCORE_MATCH):
         await score_match.lock(context)
         await score_match.sweep(context)

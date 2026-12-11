@@ -12,6 +12,7 @@ from . import event_song_goal
 from . import item
 from . import live_model
 from . import marathon
+from . import song_catalog
 from .. import const
 from .. import db
 from .. import idol
@@ -142,7 +143,10 @@ async def get_normal_live_clear_status(context: idol.BasicSchoolIdolContext, use
     live_status_result: list[live_model.LiveStatus] = []
     clear_data = {row.live_difficulty_id: row for row in await get_all_live_clear_data(context, user)}
 
+    catalog = song_catalog.get_metadata()
     for live_track_id in result.scalars():
+        if live_track_id in catalog.disabled_track_ids:
+            continue
         live_setting_ids = await get_live_setting_ids_from_track_id(context, live_track_id)
 
         q = sqlalchemy.select(live.NormalLive.live_difficulty_id).where(
@@ -151,6 +155,8 @@ async def get_normal_live_clear_status(context: idol.BasicSchoolIdolContext, use
         result = await context.db.live.execute(q)
 
         for live_difficulty_id in result.scalars():
+            if live_difficulty_id in catalog.disabled_difficulty_ids:
+                continue
             live_status_result.append(
                 await live_status_from_live_clear(context, live_difficulty_id, clear_data.get(live_difficulty_id))
             )
@@ -161,6 +167,10 @@ async def get_normal_live_clear_status(context: idol.BasicSchoolIdolContext, use
 async def get_normal_live_clear_status_of_track(
     context: idol.BasicSchoolIdolContext, user: main.User, live_track_id: int
 ):
+    catalog = song_catalog.get_metadata()
+    if live_track_id in catalog.disabled_track_ids:
+        return []
+
     live_status_result: list[live_model.LiveStatus] = []
     live_setting_ids = await get_live_setting_ids_from_track_id(context, live_track_id)
 
@@ -168,9 +178,9 @@ async def get_normal_live_clear_status_of_track(
         live.NormalLive.live_setting_id.in_(live_setting_ids)
     )
     result = await context.db.live.execute(q)
-    live_difficulty_ids = list(result.scalars())
-
-    for live_difficulty_id in live_difficulty_ids:
+    for live_difficulty_id in result.scalars():
+        if live_difficulty_id in catalog.disabled_difficulty_ids:
+            continue
         live_clear = await get_live_clear_data(context, user, live_difficulty_id)
         live_status_result.append(await live_status_from_live_clear(context, live_difficulty_id, live_clear))
 
@@ -230,6 +240,22 @@ async def get_live_setting_from_difficulty_id(context: idol.BasicSchoolIdolConte
         return None
 
     return await get_live_setting(context, live_info.live_setting_id)
+
+
+async def is_live_disabled(
+    context: idol.BasicSchoolIdolContext, difficulty_id: int, *, setting_id: int | None = None
+) -> bool:
+    catalog = song_catalog.get_metadata()
+    if difficulty_id in catalog.disabled_difficulty_ids:
+        return True
+    if not catalog.disabled_track_ids:
+        return False
+    setting = (
+        await get_live_setting_from_difficulty_id(context, difficulty_id)
+        if setting_id is None
+        else await get_live_setting(context, setting_id)
+    )
+    return setting is not None and setting.live_track_id in catalog.disabled_track_ids
 
 
 async def get_live_info(context: idol.BasicSchoolIdolContext, live_difficulty_id: int, live_setting: live.LiveSetting):
@@ -511,7 +537,12 @@ async def _live_clear_status_many(
 
 async def get_special_live_status(context: idol.BasicSchoolIdolContext, /, user: main.User):
     today_b_side_rotation = await get_special_live_rotation_difficulty_id(context)
-    return await _live_clear_status_many(context, user, today_b_side_rotation.values())
+    enabled_difficulty_ids = [
+        difficulty_id
+        for difficulty_id in today_b_side_rotation.values()
+        if not await is_live_disabled(context, difficulty_id)
+    ]
+    return await _live_clear_status_many(context, user, enabled_difficulty_ids)
 
 
 @common.context_cacheable("live_training_from_track_id")
@@ -543,16 +574,29 @@ async def get_training_live_difficulty_id_from_live_track_id(
 async def get_training_live_clear_status_of_track(
     context: idol.BasicSchoolIdolContext, user: main.User, live_track_id: int
 ):
+    catalog = song_catalog.get_metadata()
+    if live_track_id in catalog.disabled_track_ids:
+        return []
     difficulty_ids = await get_training_live_difficulty_id_from_live_track_id(context, live_track_id)
-    return await _live_clear_status_many(context, user, difficulty_ids)
+    return await _live_clear_status_many(
+        context,
+        user,
+        (difficulty_id for difficulty_id in difficulty_ids if difficulty_id not in catalog.disabled_difficulty_ids),
+    )
 
 
 async def get_training_live_status(context: idol.BasicSchoolIdolContext, /, user: main.User):
     q = sqlalchemy.select(main.NormalLiveUnlock.live_track_id).where(main.NormalLiveUnlock.user_id == user.id)
     result = await context.db.main.execute(q)
+    catalog = song_catalog.get_metadata()
     difficulty_ids: list[int] = []
     for live_track_id in result.scalars():
-        difficulty_ids.extend(await get_training_live_difficulty_id_from_live_track_id(context, live_track_id))
+        if live_track_id not in catalog.disabled_track_ids:
+            difficulty_ids.extend(
+                difficulty_id
+                for difficulty_id in await get_training_live_difficulty_id_from_live_track_id(context, live_track_id)
+                if difficulty_id not in catalog.disabled_difficulty_ids
+            )
     return await _live_clear_status_many(context, user, difficulty_ids)
 
 

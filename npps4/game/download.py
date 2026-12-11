@@ -7,9 +7,12 @@ from .. import idoltype
 from .. import svinfo
 from .. import util
 from ..config import config
-from ..download import download
+from ..download import dltype, download
 from ..idol import error
+from ..system import song_catalog
 from ..system.events import resources
+
+DownloadPackageType = dltype.DownloadPackageType
 
 _TARGET_OS_REMAP = {"Android": idoltype.PlatformType.Android, "iOS": idoltype.PlatformType.iOS}
 
@@ -17,16 +20,6 @@ _TARGET_OS_REMAP = {"Android": idoltype.PlatformType.Android, "iOS": idoltype.Pl
 class DownloadTargetOS(str, enum.Enum):
     ANDROID = "Android"
     IPHONE = "iOS"
-
-
-class DownloadPackageType(enum.IntEnum):
-    BOOTSTRAP = 0
-    LIVE = 1
-    SCENARIO = 2
-    SUBSCENARIO = 3
-    MICRO = 4
-    EVENT_SCENARIO = 5
-    MULTI_UNIT_SCENARIO = 6
 
 
 class DownloadUpdateRequest(pydantic.BaseModel):
@@ -98,6 +91,16 @@ async def download_update(context: idol.SchoolIdolAuthParams, request: DownloadU
                 url=str(context.request.url_for("server_info", filehash=filehash)),
                 size=str(size),
                 version=target_version_str,
+            )
+        )
+
+    if update_package := song_catalog.get_live_db_update_package():
+        package, size = update_package
+        result.append(
+            DownloadUpdateInfo(
+                url=song_catalog.public_file_url(context.request, f"songs/client/update/{package.name}"),
+                size=str(size),
+                version=util.sif_version_string(download.get_server_version()),
             )
         )
 

@@ -1,5 +1,6 @@
 import importlib
 import os
+import pathlib
 import runpy
 import sys
 import types
@@ -40,6 +41,19 @@ except ImportError:
 def get_data_directory():
     global ROOT_DIR
     return os.path.abspath(os.path.join(ROOT_DIR, CONFIG_DATA.main.data_directory)).replace("\\", "/")
+
+
+def get_static_assets_directory() -> pathlib.Path | None:
+    directory = CONFIG_DATA.static_assets.dir
+    return pathlib.Path(ROOT_DIR) / directory if directory else None
+
+
+def get_static_assets_public_base_url() -> str:
+    return CONFIG_DATA.static_assets.public_asset_base_url
+
+
+def get_static_assets_github() -> data.StaticAssetsGitHub:
+    return CONFIG_DATA.static_assets.github
 
 
 def is_maintenance():
