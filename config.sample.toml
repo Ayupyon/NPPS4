@@ -149,10 +149,13 @@ archive_root = "archive-root"
 file = "external/custom_downloader.py"
 
 [static_assets]
-# Directory containing the installed songs module. Relative paths start at the server root.
+# Directory containing the installed static asset modules. Relative paths start at the server root.
 dir = ""
 # Optional public URL prefix, such as "/game-assets" when using Caddy.
 public_asset_base_url = ""
+preview_audio_cache_dir = "data/preview-audio-cache"
+# In MiB. Set to 0 to serve extracted audio from memory.
+preview_audio_cache_max_mb = 64
 
 [static_assets.github]
 repo = ""

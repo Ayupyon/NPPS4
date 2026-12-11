@@ -52,6 +52,14 @@ def get_static_assets_public_base_url() -> str:
     return CONFIG_DATA.static_assets.public_asset_base_url
 
 
+def get_preview_audio_cache_directory() -> pathlib.Path:
+    return pathlib.Path(ROOT_DIR) / CONFIG_DATA.static_assets.preview_audio_cache_dir
+
+
+def get_preview_audio_cache_max_bytes() -> int:
+    return CONFIG_DATA.static_assets.preview_audio_cache_max_mb * 1024**2
+
+
 def get_static_assets_github() -> data.StaticAssetsGitHub:
     return CONFIG_DATA.static_assets.github
 

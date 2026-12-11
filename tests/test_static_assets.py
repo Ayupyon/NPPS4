@@ -120,6 +120,7 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
         settings.write_text(
             '[download]\nbackend = "none"\n'
             '[static_assets]\ndir = "configured"\npublic_asset_base_url = "/game-assets"\n'
+            'preview_audio_cache_dir = "preview-cache"\npreview_audio_cache_max_mb = 0\n'
             '[static_assets.github]\nrepo = "example/assets"\nbranch = "preview"\n'
             'token_env = "OPTIONAL_TOKEN"\nsync_trigger_file = "/runtime/trigger"\n'
         )
@@ -128,6 +129,8 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             {
                 "dir": "configured",
                 "public_asset_base_url": "/game-assets",
+                "preview_audio_cache_dir": "preview-cache",
+                "preview_audio_cache_max_mb": 0,
                 "github": {
                     "repo": "example/assets",
                     "branch": "preview",

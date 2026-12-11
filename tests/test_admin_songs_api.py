@@ -5,6 +5,7 @@ import base64
 import collections.abc
 import contextlib
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -13,14 +14,17 @@ import sqlite3
 import tempfile
 import unittest
 import unittest.mock
+import zipfile
 
 import fastapi
 import fastapi.testclient
+import honkypy
 import httpx
 
 from npps4.admin_api import app, auth, github_repo, song_store, song_validation, songs
 from npps4.config import config, data
 from npps4.download import dltype
+from npps4.system import song_catalog
 
 from typing import Any
 
@@ -253,6 +257,10 @@ class AdminSongTests(unittest.TestCase):
     def setUp(self) -> None:
         root = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.catalog = root / "catalog"
+        self.audio_cache = root / "audio-cache"
+        self.enterContext(
+            unittest.mock.patch.object(config, "get_preview_audio_cache_directory", return_value=self.audio_cache)
+        )
         compiled = self.catalog / "songs"
         compiled.mkdir(parents=True)
         self.resources = root / "resources"
@@ -686,6 +694,320 @@ class AdminSongTests(unittest.TestCase):
         self.assertEqual(
             (proxied.status_code, proxied.headers["x-asset-source"], proxied.content), (200, "n4dlapi", payload)
         )
+
+    def install_official_preview(self, virtual_path: str, filename: str, content: bytes) -> None:
+        previews = self.catalog / "previews"
+        (previews / "images").mkdir(parents=True, exist_ok=True)
+        (previews / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "items": {
+                        virtual_path: {
+                            "file": filename,
+                            "content_type": "image/webp",
+                            "size": len(content),
+                            "sha256": hashlib.sha256(content).hexdigest(),
+                        }
+                    },
+                }
+            )
+        )
+
+    def test_official_preview_priority_and_containment(self) -> None:
+        route = f"{SONGS}/preview-asset"
+        content = base64.b64decode("UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoEAAIAAUAmJaQAA3AA/v02aAA=")
+        filename = "images/cover.webp"
+        self.install_official_preview(ASSET, filename, content)
+        previews = self.catalog / "previews"
+        (previews / filename).write_bytes(content)
+        custom = self.client.get(route, params={"path": ASSET})
+        self.assertEqual(custom.headers["x-asset-source"], "static-catalog")
+        self.assertEqual(custom.content, PNG)
+
+        (self.catalog / "songs/assets_manifest.json").unlink()
+        official = self.client.get(route, params={"path": ASSET})
+        self.assertEqual(official.status_code, 200)
+        self.assertEqual(official.content, content)
+        self.assertEqual(official.headers["x-asset-source"], "official-preview")
+        self.assertEqual(official.headers["content-type"], "image/webp")
+        self.assertEqual(official.headers["cache-control"], "private, max-age=86400")
+        self.assertEqual(self.client.get(route, params={"path": "assets/image/live/../cover.webp"}).status_code, 400)
+
+        for unsafe in ("../songs/assets/preview.png", "images/../cover.webp", "/etc/passwd"):
+            with self.subTest(unsafe=unsafe):
+                self.install_official_preview(ASSET, unsafe, content)
+                self.assertIsNone(song_catalog.get_official_preview(ASSET))
+        self.install_official_preview(ASSET, "images/link.webp", content)
+        (previews / "images/link.webp").symlink_to(previews / filename)
+        self.assertIsNone(song_catalog.get_official_preview(ASSET))
+
+    def indexed_zip(self, files: collections.abc.Mapping[str, tuple[bytes, int]]) -> tuple[bytes, dict[str, dict]]:
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as archive:
+            for virtual, (content, compression) in files.items():
+                member = zipfile.ZipInfo("external/" + virtual)
+                member.extra = b"\xff\xff\x00\x08" + bytes(2048)
+                archive.writestr(member, content, compress_type=compression)
+            entries = {
+                virtual: {
+                    "url": "https://assets.example/songs.zip",
+                    "member": info.filename,
+                    "local_header_offset": info.header_offset,
+                    "compressed_size": info.compress_size,
+                    "uncompressed_size": info.file_size,
+                    "compress_type": info.compress_type,
+                    "crc32": info.CRC,
+                }
+                for virtual, info in zip(files, archive.infolist(), strict=True)
+            }
+        return stream.getvalue(), entries
+
+    def install_audio_index(self, entries: dict[str, dict]) -> None:
+        (self.catalog / "songs/official_audio_index.json").write_text(
+            json.dumps({"schema_version": 1, "base_url": "https://assets.example/", "entries": entries})
+        )
+
+    @contextlib.contextmanager
+    def mock_audio_upstream(self, archive: bytes, status_code: int = 206):
+        requests = []
+        original_client = httpx.AsyncClient
+
+        def download(request: httpx.Request) -> httpx.Response:
+            self.assertEqual(request.url.host, "8.8.8.8")
+            self.assertEqual(request.headers["Host"], "assets.example")
+            start, end = map(int, request.headers["Range"].removeprefix("bytes=").split("-"))
+            requests.append((start, end))
+            return httpx.Response(
+                status_code,
+                content=archive[start : end + 1],
+                headers={"Content-Range": f"bytes {start}-{end}/{len(archive)}", "Content-Encoding": "Identity"},
+            )
+
+        def resolve(host: str, port: int, **kwargs: Any) -> list[tuple]:
+            address = "8.8.8.8" if host == "assets.example" else host
+            return [(socket.AF_INET, socket.SOCK_STREAM, 0, "", (address, port))]
+
+        with (
+            unittest.mock.patch.object(songs.n4dlapi, "get_raw_files") as raw,
+            unittest.mock.patch.object(socket, "getaddrinfo", side_effect=resolve),
+            unittest.mock.patch.object(
+                songs, "_preview_client", side_effect=lambda: original_client(transport=httpx.MockTransport(download))
+            ),
+        ):
+            yield requests
+            raw.assert_not_awaited()
+
+    def test_indexed_audio_cache_and_range_seeking(self) -> None:
+        original = b"ID3" + b"fixture audio" * 100
+        route = f"{SONGS}/preview-asset"
+        files = {
+            "assets/sound/stored.mp3": (original, zipfile.ZIP_STORED),
+            "assets/sound/deflated.mp3": (original, zipfile.ZIP_DEFLATED),
+        }
+        archive, entries = self.indexed_zip(files)
+        self.install_audio_index(entries)
+        with self.mock_audio_upstream(archive) as ranges:
+            for path, entry in entries.items():
+                with self.subTest(path=path):
+                    first = self.client.get(route, params={"path": path})
+                    self.assertEqual(first.status_code, 200, first.text)
+                    self.assertEqual(first.headers["x-asset-source"], "n4dlapi-range")
+                    self.assertEqual(first.content, original)
+                    self.assertEqual(first.headers["content-type"], "audio/mpeg")
+                    offset = entry["local_header_offset"]
+                    end = offset + 30 + len(entry["member"]) + 2052 + entry["compressed_size"] - 1
+                    self.assertEqual(ranges[-2:], [(offset, offset + 29), (offset + 30, end)])
+                    hit = self.client.get(
+                        route, params={"path": path}, headers={"Range": "bytes=3-8", "If-Range": first.headers["etag"]}
+                    )
+                    self.assertEqual(hit.status_code, 206)
+                    self.assertEqual(hit.headers["x-asset-source"], "audio-cache")
+                    self.assertEqual(hit.content, original[3:9])
+        self.assertEqual(len(ranges), 4)
+        self.assertEqual(len(list(self.audio_cache.iterdir())), 2)
+
+    def test_indexed_encrypted_audio_decryption_and_cache_hit(self) -> None:
+        original = b"ID3" + b"fixture encrypted audio" * 100
+        route = f"{SONGS}/preview-asset"
+        path = "assets/sound/encrypted.mp3"
+        buffer = io.BytesIO()
+        context = honkypy.encrypt_setup_by_gametype("JP", "encrypted.mp3", 3)
+        honkypy.StreamIOWrapper(buffer, context, write_header=True).write(original)
+        archive, entries = self.indexed_zip({path: (buffer.getvalue(), zipfile.ZIP_STORED)})
+        self.install_audio_index(entries)
+        with self.mock_audio_upstream(archive) as ranges:
+            first = self.client.get(route, params={"path": path})
+            self.assertEqual(first.status_code, 200, first.text)
+            self.assertEqual(first.headers["x-asset-source"], "n4dlapi-range")
+            self.assertEqual(first.content, original)
+            hit = self.client.get(
+                route, params={"path": path}, headers={"Range": "bytes=0-15", "If-Range": first.headers["etag"]}
+            )
+            self.assertEqual(hit.status_code, 206)
+            self.assertEqual(hit.headers["x-asset-source"], "audio-cache")
+            self.assertEqual(hit.content, original[:16])
+        self.assertEqual(len(ranges), 2)
+
+    def test_indexed_audio_rejects_invalid_content_and_private_host(self) -> None:
+        path = "assets/sound/sample.mp3"
+        route = f"{SONGS}/preview-asset"
+        archive, entries = self.indexed_zip({path: (b"ID3" + b"x" * (1024**2), zipfile.ZIP_DEFLATED)})
+        original = entries[path]
+        for field, value, status, request_count in (
+            ("crc32", original["crc32"] ^ 1, 502, 2),
+            ("member", "external/assets/sound/different.mp3", 502, 2),
+            ("local_header_offset", original["local_header_offset"] + 1, 502, 1),
+            ("uncompressed_size", 32, 413, 2),
+            ("uncompressed_size", songs.MAX_PREVIEW_ASSET_BYTES + 1, 413, 0),
+            ("url", "http://127.0.0.1/songs.zip", 502, 0),
+        ):
+            with self.subTest(field=field, value=value):
+                self.install_audio_index({path: original | {field: value}})
+                with self.mock_audio_upstream(archive) as ranges:
+                    response = self.client.get(route, params={"path": path})
+                self.assertEqual(response.status_code, status, response.text)
+                self.assertEqual(len(ranges), request_count)
+                self.assertFalse(self.audio_cache.exists())
+
+    def test_indexed_audio_lru_and_disk_disabled(self) -> None:
+        route = f"{SONGS}/preview-asset"
+        first, second, third, oversized = [f"assets/sound/{name}.mp3" for name in ("one", "two", "three", "large")]
+        original = b"ID3" + b"x" * 450000
+        files = dict.fromkeys((first, second, third), (original, zipfile.ZIP_DEFLATED))
+        files[oversized] = (b"x" * (1024**2 + 1), zipfile.ZIP_DEFLATED)
+        archive, entries = self.indexed_zip(files)
+        self.install_audio_index(entries)
+        with (
+            self.mock_audio_upstream(archive) as ranges,
+            unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "preview_audio_cache_max_mb", 1),
+        ):
+            for path in (first, second, first, third, oversized):
+                response = self.client.get(route, params={"path": path})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertLessEqual(sum(item.stat().st_size for item in self.audio_cache.iterdir()), 1024**2)
+            self.assertEqual(len(ranges), 8)
+            expected = {
+                hashlib.sha256(
+                    f"{path}:{entries[path]['crc32']}:{entries[path]['uncompressed_size']}".encode()
+                ).hexdigest()
+                + ".mp3"
+                for path in (first, third)
+            }
+            self.assertEqual({file.name for file in self.audio_cache.iterdir()}, expected)
+        with (
+            self.mock_audio_upstream(archive) as ranges,
+            unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "preview_audio_cache_max_mb", 0),
+        ):
+            for _ in range(2):
+                response = self.client.get(route, params={"path": second})
+                self.assertEqual(response.headers["x-asset-source"], "n4dlapi-range")
+                self.assertEqual(response.content, original)
+            self.assertEqual(len(ranges), 4)
+            self.assertEqual({file.name for file in self.audio_cache.iterdir()}, expected)
+
+    def test_indexed_audio_rejects_range_ignored_by_provider(self) -> None:
+        path = "assets/sound/sample.mp3"
+        archive, entries = self.indexed_zip({path: (b"ID3sample", zipfile.ZIP_STORED)})
+        self.install_audio_index(entries)
+        with self.mock_audio_upstream(archive, status_code=200) as ranges:
+            response = self.client.get(f"{SONGS}/preview-asset", params={"path": path})
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(ranges, [(0, 29)])
+        self.assertFalse(self.audio_cache.exists())
+
+    def test_indexed_audio_reload_isolates_cache_generations(self) -> None:
+        path = "assets/sound/sample.mp3"
+        route = f"{SONGS}/preview-asset"
+        etags = set()
+        for content in (b"ID3old", b"ID3new"):
+            archive, entries = self.indexed_zip({path: (content, zipfile.ZIP_STORED)})
+            self.install_audio_index(entries)
+            with self.mock_audio_upstream(archive) as ranges:
+                first = self.client.get(route, params={"path": path})
+                hit = self.client.get(route, params={"path": path})
+            self.assertEqual(
+                (first.status_code, first.headers["x-asset-source"], first.content), (200, "n4dlapi-range", content)
+            )
+            self.assertEqual(
+                (hit.status_code, hit.headers["x-asset-source"], hit.content), (200, "audio-cache", content)
+            )
+            self.assertEqual(len(ranges), 2)
+            etags.add(hit.headers["etag"])
+        self.assertEqual(len(etags), 2)
+        self.assertEqual(len(list(self.audio_cache.iterdir())), 2)
+
+    def test_inflight_audio_requests_share_only_the_same_generation(self) -> None:
+        path = "assets/sound/sample.mp3"
+        payloads = {1: b"ID3old", 2: b"ID3new"}
+
+        async def check() -> None:
+            got_both = asyncio.Event()
+            complete = asyncio.Event()
+            seen = []
+
+            async def fetch(entry: song_catalog.OfficialAudioIndexEntry) -> bytes:
+                seen.append(entry.crc32)
+                if len(seen) == 2:
+                    got_both.set()
+                await complete.wait()
+                return payloads[entry.crc32]
+
+            async def request(crc32: int) -> fastapi.Response | None:
+                entry = song_catalog.OfficialAudioIndexEntry(
+                    url="https://assets.example/songs.zip",
+                    member=path,
+                    local_header_offset=0,
+                    compressed_size=6,
+                    uncompressed_size=6,
+                    compress_type=0,
+                    crc32=crc32,
+                )
+                return await songs._indexed_audio_response(path, entry, "audio/mpeg", {})
+
+            with (
+                unittest.mock.patch.object(songs, "_fetch_indexed_audio", side_effect=fetch),
+                unittest.mock.patch.object(config, "get_preview_audio_cache_max_bytes", return_value=0),
+            ):
+                async with asyncio.TaskGroup() as tasks:
+                    responses = [tasks.create_task(request(crc32)) for crc32 in (1, 1, 2)]
+                    await asyncio.wait_for(got_both.wait(), 2)
+                    complete.set()
+                self.assertEqual(seen, [1, 2])
+                for response, expected in zip(responses, (payloads[1], payloads[1], payloads[2]), strict=True):
+                    result = response.result()
+                    self.assertIsNotNone(result)
+                    assert result is not None
+                    self.assertEqual(result.body, expected)
+
+        asyncio.run(check())
+
+    def test_cached_hit_survives_pinned_entries_over_cap(self) -> None:
+        cache = songs.preview_audio.AudioCache()
+        pinned, victim, hit, incoming = [
+            cache.path(self.audio_cache, f"assets/sound/{name}.mp3", 0, 3)
+            for name in ("pinned", "victim", "hit", "incoming")
+        ]
+        self.assertTrue(cache.store(pinned, b"0123456", 20))
+        self.assertTrue(cache.store(victim, b"123", 20))
+        cache.release(victim)
+        self.assertTrue(cache.store(hit, b"456", 20))
+        cache.release(hit)
+        try:
+            self.assertTrue(cache.hit(hit, 3, 5))
+            cache.release(hit)
+            self.assertFalse(victim.exists())
+            self.assertFalse(cache.store(incoming, b"789", 5))
+        finally:
+            cache.release(pinned)
+
+    def test_preview_rejects_https_redirect_downgrade(self) -> None:
+        download = unittest.mock.Mock(
+            return_value=httpx.Response(302, headers={"Location": "http://assets.example/sample.mp3"})
+        )
+        response = self.preview_upstream("https://assets.example/sample.mp3", download)
+        self.assertEqual(response.status_code, 502)
+        download.assert_called_once()
 
     def preview_upstream(
         self, url: str, download: collections.abc.Callable[[httpx.Request], httpx.Response]

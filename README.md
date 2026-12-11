@@ -285,8 +285,21 @@ Static assets catalog and Admin API song management
 Configure `[static_assets]` in `config.toml` (see [`config.sample.toml`](config.sample.toml)) to point `dir` at an
 installed static release root (such as `/srv/game-assets/current`) and optionally set `public_asset_base_url` (such
 as `"/game-assets"` when fronted by Caddy). When configured with `songs/live.db_`, the server loads `live.db_`,
-beatmaps, `catalog_meta.json`, `assets_manifest.json`, and client update packages from that directory; otherwise it
-falls back to the configured download backend, `resources/master-overlays/live-59.4.json`, and `resources/beatmaps/`.
+beatmaps, `catalog_meta.json`, `assets_manifest.json`, `official_audio_index.json`, and client update packages from
+that directory; otherwise it falls back to the configured download backend, `resources/master-overlays/live-59.4.json`,
+and `resources/beatmaps/`.
+
+Preview audio caching options under `[static_assets]`:
+
+- `preview_audio_cache_dir`: Directory for the bounded LRU cache of decrypted official audio previews (default `"data/preview-audio-cache"`, relative to the server root).
+- `preview_audio_cache_max_mb`: Maximum on-disk audio cache size in MiB (default `64`; set to `0` to serve extracted audio from memory without disk caching).
+
+`GET /api/v1/songs/preview-asset` resolves client asset paths in 4 tiers (reported via `X-Asset-Source`):
+
+1. `static-catalog`: Track `asset_overrides` installed under `songs/assets/` (`songs/assets_manifest.json`).
+2. `official-preview`: Pre-extracted official cover/title WebP previews under `previews/` (`previews/manifest.json`).
+3. `audio-cache` / `n4dlapi-range`: Official audio indexed in `songs/official_audio_index.json`, fetched via verified ZIP byte-range requests and HonokaMiku decryption, then stored in `preview_audio_cache_dir` so browser `<audio>` HTTP `206` range seeking is served from disk.
+4. `n4dlapi`: Fallback raw asset proxy via the configured `n4dlapi` backend.
 
 To enable GitHub-backed song editing and server sync status in the standalone Admin API (`npps4.admin_api.app`),
 configure `[static_assets.github]` in `config.toml`:
