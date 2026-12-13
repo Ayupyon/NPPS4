@@ -9,7 +9,7 @@ from .. import util
 from ..config import config
 from ..download import dltype, download
 from ..idol import error
-from ..system import song_catalog
+from ..system import item_catalog, song_catalog
 from ..system.events import resources
 
 DownloadPackageType = dltype.DownloadPackageType
@@ -104,6 +104,14 @@ async def download_update(context: idol.SchoolIdolAuthParams, request: DownloadU
             )
         )
 
+    for package, size in item_catalog.get_update_packages():
+        result.append(
+            DownloadUpdateInfo(
+                url=item_catalog.public_file_url(context.request, f"items/client/update/{package.name}"),
+                size=str(size),
+                version=util.sif_version_string(download.get_server_version()),
+            )
+        )
     return DownloadUpdateResponse.model_validate(result)
 
 
