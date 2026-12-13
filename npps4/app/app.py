@@ -13,7 +13,7 @@ from .. import errhand
 from .. import util
 from .. import version
 from ..config import config
-from ..system import song_catalog
+from ..system import item_catalog, song_catalog
 
 core = fastapi.FastAPI(title="NPPS4", version="%d.%d.%d" % version.NPPS4_VERSION, docs_url="/main.php/api")
 main = fastapi.APIRouter(prefix="/main.php")
@@ -37,7 +37,7 @@ def todo_main_page():
 
 @core.get("/game-assets/{asset_path:path}", name="static_asset_file")
 def static_asset_file(asset_path: str) -> fastapi.responses.FileResponse:
-    path = song_catalog.resolve_public_file(asset_path)
+    path = song_catalog.resolve_public_file(asset_path) or item_catalog.resolve_public_file(asset_path)
     if path is None:
         raise fastapi.HTTPException(status_code=404)
     return fastapi.responses.FileResponse(path)
