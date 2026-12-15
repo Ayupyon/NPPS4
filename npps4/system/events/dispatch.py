@@ -8,6 +8,7 @@ from .. import score_match
 from .. import score_match_ranking
 from .. import team_duty
 from .. import team_duty_rewards
+from ..challenge_festival import ranking as challenge_ranking
 from ..medley import ranking as medley_ranking
 
 
@@ -53,6 +54,8 @@ async def ranking(
                 response = await team_duty_rewards.ranking(context, request, "score" if scores else "point", friends)
         case schedule.EventType.MEDLEY_FESTIVAL:
             return await medley_ranking.board(context, request, "score" if scores else "pt", friends)
+        case schedule.EventType.CHALLENGE_FESTIVAL:
+            return await challenge_ranking.board(context, request, scores=scores, friends=friends)
     return marathon.Wire(response.root)
 
 
@@ -68,4 +71,6 @@ async def ranking_detail(context: idol.SchoolIdolUserParams, request: marathon.D
                 response = await team_duty_rewards.detail(context, request)
         case schedule.EventType.MEDLEY_FESTIVAL:
             return await medley_ranking.detail(context, request)
+        case schedule.EventType.CHALLENGE_FESTIVAL:
+            raise idol.error.IdolError(detail="This CF edition has no score details", http_code=409)
     return marathon.Wire(response.root)

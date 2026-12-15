@@ -1,0 +1,6740 @@
+{
+  "event_id": 69,
+  "instance_key": "jp-cf-001-0521",
+  "name": "第1次 Challenge Festival",
+  "version": "1.0",
+  "historical_number": 1,
+  "start_at": 1796523200,
+  "end_at": 1797387200,
+  "settle_until": 1797390800,
+  "close_at": 1797819200,
+  "enabled": false,
+  "source_urls": [
+    "https://zh.moegirl.org.cn/LoveLive!学园偶像祭/第一次_Challenge_Festival",
+    "https://moegirl.uk/index.php?title=LoveLive!学园偶像祭/活动介绍&variant=zh",
+    "https://lovelive.huijiwiki.com/wiki/第一次Challenge_Festival",
+    "https://w.atwiki.jp/lovelive-sif/pages/629.html",
+    "https://w.atwiki.jp/lovelive-sif/pages/631.html"
+  ],
+  "revision": "cf-jp01-0521-r1",
+  "bgm_id": 1,
+  "background_asset": "assets/image/event/cf0521/background.png",
+  "banner_asset": "assets/image/event/cf0521/banner.png",
+  "navigator_unit_id": 837,
+  "courses": [
+    {
+      "course_id": 1,
+      "lp": 5,
+      "base_pt": [
+        39,
+        40,
+        41,
+        42,
+        43
+      ],
+      "exp": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "coin": [
+        300,
+        325,
+        350,
+        375,
+        400
+      ],
+      "bond": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "rounds": [
+        [
+          {
+            "track_id": 369,
+            "title": "ふたりハピネス",
+            "attribute": 2,
+            "difficulty": 1,
+            "live_setting_id": 307,
+            "live_difficulty_id": 400099,
+            "notes": 72,
+            "score_s": 25200,
+            "score_limits": [
+              7200,
+              18000,
+              21600,
+              25200
+            ],
+            "combo_limits": [
+              22,
+              36,
+              51,
+              72
+            ],
+            "chart_sha256": "2e6962426111c9326221b5c3012215b9c1ef54984ac7a297f7a4bb4283fe7756",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 1,
+            "title": "僕らのLIVE 君とのLIFE",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 1,
+            "live_difficulty_id": 400113,
+            "notes": 95,
+            "score_s": 21375,
+            "score_limits": [
+              8550,
+              12825,
+              17100,
+              21375
+            ],
+            "combo_limits": [
+              29,
+              48,
+              67,
+              95
+            ],
+            "chart_sha256": "a78769c43178178273d510836192ad40b936039c19935bb072beb3b2b282b838",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 7,
+            "title": "もぎゅっと“love”で接近中！",
+            "attribute": 2,
+            "difficulty": 1,
+            "live_setting_id": 19,
+            "live_difficulty_id": 400120,
+            "notes": 89,
+            "score_s": 21360,
+            "score_limits": [
+              8544,
+              12816,
+              17088,
+              21360
+            ],
+            "combo_limits": [
+              27,
+              45,
+              62,
+              89
+            ],
+            "chart_sha256": "8644312c39cdef559479750a7dc3f8fddca53f33959351b1f59fc7993a7a10bd",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 143,
+            "title": "キミのくせに！",
+            "attribute": 2,
+            "difficulty": 1,
+            "live_setting_id": 133,
+            "live_difficulty_id": 400324,
+            "notes": 94,
+            "score_s": 23500,
+            "score_limits": [
+              9400,
+              14100,
+              18800,
+              23500
+            ],
+            "combo_limits": [
+              28,
+              47,
+              66,
+              94
+            ],
+            "chart_sha256": "0b3b4bcb2d6770db629a5ffa79a0270a3179b435b9298db2fadbd70e9995a4e2",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 238,
+            "title": "ありふれた悲しみの果て",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 203,
+            "live_difficulty_id": 400383,
+            "notes": 73,
+            "score_s": 25550,
+            "score_limits": [
+              7300,
+              18250,
+              21900,
+              25550
+            ],
+            "combo_limits": [
+              22,
+              37,
+              52,
+              73
+            ],
+            "chart_sha256": "bc88f0681efbdb7adf4d70b1e40111c85e4e96f35b29bd613e50e86b7816c762",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 13,
+            "title": "僕らは今のなかで",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 37,
+            "live_difficulty_id": 400013,
+            "notes": 110,
+            "score_s": 27500,
+            "score_limits": [
+              11000,
+              16500,
+              22000,
+              27500
+            ],
+            "combo_limits": [
+              33,
+              55,
+              77,
+              110
+            ],
+            "chart_sha256": "f7b97e1cf8ac74f2d70875bcca51a67b57cbebd0b081b3bf6e7e9cf9b28c7523",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 2
+          },
+          {
+            "track_id": 14,
+            "title": "WILD STARS",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 40,
+            "live_difficulty_id": 400435,
+            "notes": 119,
+            "score_s": 30048,
+            "score_limits": [
+              12019,
+              18029,
+              24038,
+              30048
+            ],
+            "combo_limits": [
+              36,
+              60,
+              84,
+              119
+            ],
+            "chart_sha256": "d3c803e391c5f5a87d46260558d688744aba07d13f72a8997d42cc4c0a89145d",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 3
+          },
+          {
+            "track_id": 10,
+            "title": "Oh,Love＆Peace!",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 28,
+            "live_difficulty_id": 400433,
+            "notes": 113,
+            "score_s": 27968,
+            "score_limits": [
+              11187,
+              16781,
+              22374,
+              27968
+            ],
+            "combo_limits": [
+              34,
+              57,
+              79,
+              113
+            ],
+            "chart_sha256": "b52556ecd5501fba97fd5081b86bd9b9f990e8548a9e90d87a528a50aee40790",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 3
+          }
+        ],
+        [
+          {
+            "track_id": 459,
+            "title": "Storm in Lover",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 442,
+            "live_difficulty_id": 400432,
+            "notes": 108,
+            "score_s": 37800,
+            "score_limits": [
+              10800,
+              27000,
+              32400,
+              37800
+            ],
+            "combo_limits": [
+              33,
+              54,
+              76,
+              108
+            ],
+            "chart_sha256": "70cc20bdf067c750f65d1be5af1d79483f9b53023020e8227b12047ed62491a9",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 2
+          },
+          {
+            "track_id": 21,
+            "title": "輝夜の城で踊りたい",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 61,
+            "live_difficulty_id": 400232,
+            "notes": 110,
+            "score_s": 28325,
+            "score_limits": [
+              11330,
+              16995,
+              22660,
+              28325
+            ],
+            "combo_limits": [
+              33,
+              55,
+              77,
+              110
+            ],
+            "chart_sha256": "0b847f6fe9af49082ba242452d9d633f3261a876da23590f3d1eb32dc3ab9201",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 2
+          },
+          {
+            "track_id": 12,
+            "title": "sweet&sweet holiday",
+            "attribute": 2,
+            "difficulty": 1,
+            "live_setting_id": 34,
+            "live_difficulty_id": 400010,
+            "notes": 119,
+            "score_s": 27965,
+            "score_limits": [
+              11186,
+              16779,
+              22372,
+              27965
+            ],
+            "combo_limits": [
+              36,
+              60,
+              84,
+              119
+            ],
+            "chart_sha256": "6ae83baf65d21601f8143318e680aeb08f2513b97eb4a2343f91473acf777ea0",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 3
+          },
+          {
+            "track_id": 268,
+            "title": "Daring!!",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 226,
+            "live_difficulty_id": 400339,
+            "notes": 95,
+            "score_s": 33250,
+            "score_limits": [
+              9500,
+              23750,
+              28500,
+              33250
+            ],
+            "combo_limits": [
+              29,
+              48,
+              67,
+              95
+            ],
+            "chart_sha256": "252633cb2ee224862b7743bf18d1c02e0b2c29f87f7f2ef291e61a6ff29e66e8",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 454,
+            "title": "くるりんMIRACLE",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 415,
+            "live_difficulty_id": 400294,
+            "notes": 94,
+            "score_s": 32900,
+            "score_limits": [
+              9400,
+              23500,
+              28200,
+              32900
+            ],
+            "combo_limits": [
+              29,
+              47,
+              66,
+              94
+            ],
+            "chart_sha256": "c312d3498ee6711f64fa04dc4d7bb567fa4a307f7cc2c0c72494f065e6d5e132",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 256,
+            "title": "Love wing bell",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 218,
+            "live_difficulty_id": 400337,
+            "notes": 91,
+            "score_s": 37583,
+            "score_limits": [
+              10738,
+              26845,
+              32214,
+              37583
+            ],
+            "combo_limits": [
+              28,
+              46,
+              64,
+              91
+            ],
+            "chart_sha256": "3cfbcbfb4a9c002ef3fb799c9f395477fe2fc0b3448623b544acf7f0406fc4e1",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          },
+          {
+            "track_id": 40,
+            "title": "これからのSomeday",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 93,
+            "live_difficulty_id": 400043,
+            "notes": 133,
+            "score_s": 35578,
+            "score_limits": [
+              14231,
+              21347,
+              28462,
+              35578
+            ],
+            "combo_limits": [
+              40,
+              67,
+              94,
+              133
+            ],
+            "chart_sha256": "bf35e9f166da9b6b721b2017ca05b4fb6608372fbd191eb4667daf29b67d4a4a",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 67,
+            "title": "Cutie Panther",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 117,
+            "live_difficulty_id": 400239,
+            "notes": 146,
+            "score_s": 36500,
+            "score_limits": [
+              14600,
+              21900,
+              29200,
+              36500
+            ],
+            "combo_limits": [
+              44,
+              73,
+              103,
+              146
+            ],
+            "chart_sha256": "9f1d3ac2d5e878ecabe6bea489b7d55295a5ad1a0e9b12f56e568ac8cf68cc90",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          }
+        ],
+        [
+          {
+            "track_id": 281,
+            "title": "勇気のReason",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 236,
+            "live_difficulty_id": 400341,
+            "notes": 115,
+            "score_s": 40250,
+            "score_limits": [
+              11500,
+              28750,
+              34500,
+              40250
+            ],
+            "combo_limits": [
+              35,
+              58,
+              81,
+              115
+            ],
+            "chart_sha256": "5e961445edc534e4c8215ed1d1d5466cabbd99112973556922d0af1b9f303aa6",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 3
+          },
+          {
+            "track_id": 299,
+            "title": "Happy maker!",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 251,
+            "live_difficulty_id": 400267,
+            "notes": 112,
+            "score_s": 39200,
+            "score_limits": [
+              11200,
+              28000,
+              33600,
+              39200
+            ],
+            "combo_limits": [
+              34,
+              56,
+              79,
+              112
+            ],
+            "chart_sha256": "3d8ffebba11f41dd0f489fda9172594e74fd7db34f1a3ca102fa3a7529808ee7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 3
+          },
+          {
+            "track_id": 460,
+            "title": "MOMENT RING",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 453,
+            "live_difficulty_id": 400436,
+            "notes": 124,
+            "score_s": 43400,
+            "score_limits": [
+              12400,
+              31000,
+              37200,
+              43400
+            ],
+            "combo_limits": [
+              38,
+              62,
+              87,
+              124
+            ],
+            "chart_sha256": "d3c9b6c7ec3bb1ab7dbf41bb1c760fd295b7e08a85b50a83fbde5181a8877831",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 3
+          },
+          {
+            "track_id": 10,
+            "title": "Oh,Love＆Peace!",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 28,
+            "live_difficulty_id": 400433,
+            "notes": 113,
+            "score_s": 27968,
+            "score_limits": [
+              11187,
+              16781,
+              22374,
+              27968
+            ],
+            "combo_limits": [
+              34,
+              57,
+              79,
+              113
+            ],
+            "chart_sha256": "b52556ecd5501fba97fd5081b86bd9b9f990e8548a9e90d87a528a50aee40790",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 3
+          },
+          {
+            "track_id": 211,
+            "title": "なわとび",
+            "attribute": 2,
+            "difficulty": 1,
+            "live_setting_id": 176,
+            "live_difficulty_id": 400161,
+            "notes": 83,
+            "score_s": 25730,
+            "score_limits": [
+              10292,
+              15438,
+              20584,
+              25730
+            ],
+            "combo_limits": [
+              25,
+              42,
+              59,
+              83
+            ],
+            "chart_sha256": "ad7af077d8ef677d7fe06504c1118ab6328ba47322c6551a2d4d54507bc8d9a2",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 2
+          },
+          {
+            "track_id": 374,
+            "title": "私たちは未来の花",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 311,
+            "live_difficulty_id": 400346,
+            "notes": 145,
+            "score_s": 50750,
+            "score_limits": [
+              14500,
+              36250,
+              43500,
+              50750
+            ],
+            "combo_limits": [
+              44,
+              73,
+              102,
+              145
+            ],
+            "chart_sha256": "c6b3a0762f1f92a620f874d87c831da64ad974014bcde74d2b93878484b858f6",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 166,
+            "title": "Music S.T.A.R.T!!",
+            "attribute": 1,
+            "difficulty": 1,
+            "live_setting_id": 145,
+            "live_difficulty_id": 400245,
+            "notes": 141,
+            "score_s": 39480,
+            "score_limits": [
+              15792,
+              23688,
+              31584,
+              39480
+            ],
+            "combo_limits": [
+              43,
+              71,
+              99,
+              141
+            ],
+            "chart_sha256": "d02adf290029c413b0d65cec5a49322ca67fd90b3572d1692430ba04fcd57068",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 268,
+            "title": "Daring!!",
+            "attribute": 3,
+            "difficulty": 1,
+            "live_setting_id": 226,
+            "live_difficulty_id": 400339,
+            "notes": 95,
+            "score_s": 33250,
+            "score_limits": [
+              9500,
+              23750,
+              28500,
+              33250
+            ],
+            "combo_limits": [
+              29,
+              48,
+              67,
+              95
+            ],
+            "chart_sha256": "252633cb2ee224862b7743bf18d1c02e0b2c29f87f7f2ef291e61a6ff29e66e8",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 1
+          }
+        ],
+        [
+          {
+            "track_id": 3,
+            "title": "Snow halation",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 8,
+            "live_difficulty_id": 400117,
+            "notes": 139,
+            "score_s": 48372,
+            "score_limits": [
+              16124,
+              32248,
+              40310,
+              48372
+            ],
+            "combo_limits": [
+              42,
+              70,
+              97,
+              139
+            ],
+            "chart_sha256": "3bbc9f95ffc8a5a1f859025554c6c897bb24b7389d403ee4191bac05690d57ff",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 334,
+            "title": "SENTIMENTAL StepS",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 278,
+            "live_difficulty_id": 400273,
+            "notes": 149,
+            "score_s": 68838,
+            "score_limits": [
+              19668,
+              49170,
+              59004,
+              68838
+            ],
+            "combo_limits": [
+              45,
+              75,
+              105,
+              149
+            ],
+            "chart_sha256": "7593976101c25f211d5f907e8041fa81a6726677dd090aae6b044f4d23b12f28",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 2,
+            "title": "友情ノーチェンジ",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 5,
+            "live_difficulty_id": 400224,
+            "notes": 125,
+            "score_s": 42750,
+            "score_limits": [
+              14250,
+              28500,
+              35625,
+              42750
+            ],
+            "combo_limits": [
+              38,
+              63,
+              88,
+              125
+            ],
+            "chart_sha256": "4b63d4ab811103fc83c29bd026e9d6c7f53ac20c3e14b4db05a629dd43458ee8",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 26,
+            "title": "No brand girls",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 73,
+            "live_difficulty_id": 400233,
+            "notes": 186,
+            "score_s": 79236,
+            "score_limits": [
+              26412,
+              52824,
+              66030,
+              79236
+            ],
+            "combo_limits": [
+              56,
+              93,
+              131,
+              186
+            ],
+            "chart_sha256": "d79912321dc85ae39aec8b91b6fcbf7b81308b05e5e2111adb4745b9429ce9e7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 12,
+            "title": "sweet&sweet holiday",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 35,
+            "live_difficulty_id": 400011,
+            "notes": 174,
+            "score_s": 60030,
+            "score_limits": [
+              20880,
+              40020,
+              50112,
+              60030
+            ],
+            "combo_limits": [
+              53,
+              87,
+              122,
+              174
+            ],
+            "chart_sha256": "af670fe371c74a1501a7cfa767b1618492103f7b7e18096a09b0fa2d3ed00710",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 8,
+            "title": "愛してるばんざーい！",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 23,
+            "live_difficulty_id": 400124,
+            "notes": 164,
+            "score_s": 61992,
+            "score_limits": [
+              20664,
+              41328,
+              51660,
+              61992
+            ],
+            "combo_limits": [
+              49,
+              82,
+              115,
+              164
+            ],
+            "chart_sha256": "b1a36bb8e6f2fc175bd9e0379ba59d459f30a2bb7fbc0c64a763b84367b96e94",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 79,
+            "title": "愛は太陽じゃない？",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 122,
+            "live_difficulty_id": 400143,
+            "notes": 162,
+            "score_s": 72900,
+            "score_limits": [
+              24300,
+              48600,
+              60750,
+              72900
+            ],
+            "combo_limits": [
+              49,
+              81,
+              114,
+              162
+            ],
+            "chart_sha256": "26a7fb0b81da79376f7544432c7621169ad9147ac1ee4ed18f365b92a7176223",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 256,
+            "title": "Love wing bell",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 219,
+            "live_difficulty_id": 400259,
+            "notes": 167,
+            "score_s": 93019,
+            "score_limits": [
+              26553,
+              66466,
+              79659,
+              93019
+            ],
+            "combo_limits": [
+              51,
+              84,
+              117,
+              167
+            ],
+            "chart_sha256": "2b254a292c7f5eda212f30bd0c842389b1ca6cfe101f7827a8a00279de6cbc22",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          }
+        ],
+        [
+          {
+            "track_id": 6,
+            "title": "Mermaid festa vol.1",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 17,
+            "live_difficulty_id": 400005,
+            "notes": 158,
+            "score_s": 57828,
+            "score_limits": [
+              19276,
+              38552,
+              48190,
+              57828
+            ],
+            "combo_limits": [
+              47,
+              79,
+              111,
+              158
+            ],
+            "chart_sha256": "c9cd0f89ca80ea157d09196c3d4ce4a289e7e230e9f50072b3057fd7533f9dfe",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 32,
+            "title": "Wonder zone",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 81,
+            "live_difficulty_id": 400031,
+            "notes": 179,
+            "score_s": 77328,
+            "score_limits": [
+              25776,
+              51552,
+              64440,
+              77328
+            ],
+            "combo_limits": [
+              54,
+              90,
+              126,
+              179
+            ],
+            "chart_sha256": "f9b065bfaef37b03a9873227d84b8eda26ae5a41ff39dc3609a73f866056f3b7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 21,
+            "title": "輝夜の城で踊りたい",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 62,
+            "live_difficulty_id": 400318,
+            "notes": 178,
+            "score_s": 73692,
+            "score_limits": [
+              24564,
+              49128,
+              61410,
+              73692
+            ],
+            "combo_limits": [
+              54,
+              89,
+              125,
+              178
+            ],
+            "chart_sha256": "691621835b7f551ca35f86442d013f0c9bb9e7409677f3efb00803cd7fdb0d41",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 79,
+            "title": "愛は太陽じゃない？",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 122,
+            "live_difficulty_id": 400143,
+            "notes": 162,
+            "score_s": 72900,
+            "score_limits": [
+              24300,
+              48600,
+              60750,
+              72900
+            ],
+            "combo_limits": [
+              49,
+              81,
+              114,
+              162
+            ],
+            "chart_sha256": "26a7fb0b81da79376f7544432c7621169ad9147ac1ee4ed18f365b92a7176223",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 211,
+            "title": "なわとび",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 177,
+            "live_difficulty_id": 400162,
+            "notes": 168,
+            "score_s": 79128,
+            "score_limits": [
+              26376,
+              52752,
+              66024,
+              79128
+            ],
+            "combo_limits": [
+              51,
+              84,
+              118,
+              168
+            ],
+            "chart_sha256": "26e07a5865833a700d97de912785defb6b21d4fc9951bba50c19cca4137f8a0f",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 26,
+            "title": "No brand girls",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 73,
+            "live_difficulty_id": 400233,
+            "notes": 186,
+            "score_s": 79236,
+            "score_limits": [
+              26412,
+              52824,
+              66030,
+              79236
+            ],
+            "combo_limits": [
+              56,
+              93,
+              131,
+              186
+            ],
+            "chart_sha256": "d79912321dc85ae39aec8b91b6fcbf7b81308b05e5e2111adb4745b9429ce9e7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 444,
+            "title": "僕たちはひとつの光",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 372,
+            "live_difficulty_id": 400197,
+            "notes": 208,
+            "score_s": 96096,
+            "score_limits": [
+              27456,
+              68640,
+              82368,
+              96096
+            ],
+            "combo_limits": [
+              63,
+              104,
+              146,
+              208
+            ],
+            "chart_sha256": "c2ebf8ad2ae091b8d3667340166cd9abfd5a884b456987190c487d718fe88093",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 12,
+            "title": "sweet&sweet holiday",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 35,
+            "live_difficulty_id": 400011,
+            "notes": 174,
+            "score_s": 60030,
+            "score_limits": [
+              20880,
+              40020,
+              50112,
+              60030
+            ],
+            "combo_limits": [
+              53,
+              87,
+              122,
+              174
+            ],
+            "chart_sha256": "af670fe371c74a1501a7cfa767b1618492103f7b7e18096a09b0fa2d3ed00710",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          }
+        ]
+      ],
+      "guest_rate": [
+        2500,
+        3250,
+        4000,
+        4750,
+        5500
+      ],
+      "drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 87,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 12,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 1,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 84,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 14,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 2,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 81,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 16,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 3,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 78,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 18,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 4,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 75,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 20,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 5,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ],
+      "boosted_drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 74,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 22,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 4,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 71,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 24,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 5,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 68,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 26,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 6,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 65,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 28,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 7,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 62,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 30,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 8,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "course_id": 2,
+      "lp": 10,
+      "base_pt": [
+        91,
+        94,
+        97,
+        100,
+        103
+      ],
+      "exp": [
+        26,
+        29,
+        32,
+        35,
+        38
+      ],
+      "coin": [
+        600,
+        650,
+        700,
+        750,
+        800
+      ],
+      "bond": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "rounds": [
+        [
+          {
+            "track_id": 7,
+            "title": "もぎゅっと“love”で接近中！",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 20,
+            "live_difficulty_id": 400121,
+            "notes": 143,
+            "score_s": 53196,
+            "score_limits": [
+              17732,
+              35464,
+              44330,
+              53196
+            ],
+            "combo_limits": [
+              43,
+              72,
+              100,
+              143
+            ],
+            "chart_sha256": "13192eb0a015e2cd5da9915d871fd59624045a874332dd65267f7b38fd7a4f39",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 143,
+            "title": "キミのくせに！",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 134,
+            "live_difficulty_id": 400146,
+            "notes": 149,
+            "score_s": 59004,
+            "score_limits": [
+              19668,
+              39336,
+              49170,
+              59004
+            ],
+            "combo_limits": [
+              45,
+              75,
+              104,
+              149
+            ],
+            "chart_sha256": "ce26a971f828ee5ca981f851e2fce21fe4f130a723059ac2f3fa37f872d972c4",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 238,
+            "title": "ありふれた悲しみの果て",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 204,
+            "live_difficulty_id": 400169,
+            "notes": 125,
+            "score_s": 57750,
+            "score_limits": [
+              16500,
+              41250,
+              49500,
+              57750
+            ],
+            "combo_limits": [
+              38,
+              63,
+              88,
+              125
+            ],
+            "chart_sha256": "b6328e36cf4d8d69b2c0aaab6e2ae019b051b6756f7e03b616bfed931225e4ea",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 1,
+            "title": "僕らのLIVE 君とのLIFE",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 2,
+            "live_difficulty_id": 400114,
+            "notes": 120,
+            "score_s": 40320,
+            "score_limits": [
+              13440,
+              26880,
+              33600,
+              40320
+            ],
+            "combo_limits": [
+              36,
+              60,
+              84,
+              120
+            ],
+            "chart_sha256": "d71893acea585c8c0198e15093eb66d292425fbbdbfd4f00106c1a4748637143",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 4
+          },
+          {
+            "track_id": 13,
+            "title": "僕らは今のなかで",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 38,
+            "live_difficulty_id": 400014,
+            "notes": 178,
+            "score_s": 70488,
+            "score_limits": [
+              23496,
+              46992,
+              58740,
+              70488
+            ],
+            "combo_limits": [
+              54,
+              89,
+              125,
+              178
+            ],
+            "chart_sha256": "49459252138dd54d5b83acddbc29df9202c2287c82d764794514fde2b8aa43f5",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 369,
+            "title": "ふたりハピネス",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 308,
+            "live_difficulty_id": 400100,
+            "notes": 152,
+            "score_s": 70224,
+            "score_limits": [
+              20064,
+              50160,
+              60192,
+              70224
+            ],
+            "combo_limits": [
+              46,
+              76,
+              107,
+              152
+            ],
+            "chart_sha256": "a20ddde0ac76fd09047d56f09b312b4909fc838cb6b5d69cddd3bc2864f5a2bd",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 10,
+            "title": "Oh,Love＆Peace!",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 29,
+            "live_difficulty_id": 400404,
+            "notes": 183,
+            "score_s": 71370,
+            "score_limits": [
+              23790,
+              47580,
+              59475,
+              71370
+            ],
+            "combo_limits": [
+              55,
+              92,
+              128,
+              183
+            ],
+            "chart_sha256": "096be68fad022090c5dcbbb6babc32cf79ce97cc3a8bcd9cf2a9ba86ae42af2a",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 14,
+            "title": "WILD STARS",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 41,
+            "live_difficulty_id": 400313,
+            "notes": 181,
+            "score_s": 72219,
+            "score_limits": [
+              24073,
+              48146,
+              60183,
+              72219
+            ],
+            "combo_limits": [
+              55,
+              91,
+              127,
+              181
+            ],
+            "chart_sha256": "a9d6ca4c65d22dbdf966b6b7df8fae262fdc522292b019583c206106e534ac36",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          }
+        ],
+        [
+          {
+            "track_id": 268,
+            "title": "Daring!!",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 227,
+            "live_difficulty_id": 400176,
+            "notes": 189,
+            "score_s": 87318,
+            "score_limits": [
+              24948,
+              62370,
+              74844,
+              87318
+            ],
+            "combo_limits": [
+              57,
+              95,
+              133,
+              189
+            ],
+            "chart_sha256": "2d2053ae3976da03f3843887e2d4e96f9f789066295dc2d880535dd8640930c0",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 454,
+            "title": "くるりんMIRACLE",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 416,
+            "live_difficulty_id": 400205,
+            "notes": 181,
+            "score_s": 83622,
+            "score_limits": [
+              23892,
+              59730,
+              71676,
+              83622
+            ],
+            "combo_limits": [
+              55,
+              91,
+              127,
+              181
+            ],
+            "chart_sha256": "95d0472cd4d8530c94c7d4e2b04092427a8d513b58222fa139396a104fdfe881",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 459,
+            "title": "Storm in Lover",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 443,
+            "live_difficulty_id": 400211,
+            "notes": 178,
+            "score_s": 82236,
+            "score_limits": [
+              23496,
+              58740,
+              70488,
+              82236
+            ],
+            "combo_limits": [
+              54,
+              89,
+              125,
+              178
+            ],
+            "chart_sha256": "2e358fa1c461f48f7695d40cbe81f999fa182356c9e368bb4878dcc797eca5fa",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 12,
+            "title": "sweet&sweet holiday",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 35,
+            "live_difficulty_id": 400011,
+            "notes": 174,
+            "score_s": 60030,
+            "score_limits": [
+              20880,
+              40020,
+              50112,
+              60030
+            ],
+            "combo_limits": [
+              53,
+              87,
+              122,
+              174
+            ],
+            "chart_sha256": "af670fe371c74a1501a7cfa767b1618492103f7b7e18096a09b0fa2d3ed00710",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 40,
+            "title": "これからのSomeday",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 94,
+            "live_difficulty_id": 400044,
+            "notes": 187,
+            "score_s": 81906,
+            "score_limits": [
+              27302,
+              54604,
+              68255,
+              81906
+            ],
+            "combo_limits": [
+              57,
+              94,
+              131,
+              187
+            ],
+            "chart_sha256": "3722050b75981a0ddf2ebaaa3b1e0cca4f171de232afc1a8e057694cb51bd525",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 21,
+            "title": "輝夜の城で踊りたい",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 62,
+            "live_difficulty_id": 400318,
+            "notes": 178,
+            "score_s": 73692,
+            "score_limits": [
+              24564,
+              49128,
+              61410,
+              73692
+            ],
+            "combo_limits": [
+              54,
+              89,
+              125,
+              178
+            ],
+            "chart_sha256": "691621835b7f551ca35f86442d013f0c9bb9e7409677f3efb00803cd7fdb0d41",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 256,
+            "title": "Love wing bell",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 219,
+            "live_difficulty_id": 400259,
+            "notes": 167,
+            "score_s": 93019,
+            "score_limits": [
+              26553,
+              66466,
+              79659,
+              93019
+            ],
+            "combo_limits": [
+              51,
+              84,
+              117,
+              167
+            ],
+            "chart_sha256": "2b254a292c7f5eda212f30bd0c842389b1ca6cfe101f7827a8a00279de6cbc22",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 67,
+            "title": "Cutie Panther",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 118,
+            "live_difficulty_id": 400321,
+            "notes": 207,
+            "score_s": 81972,
+            "score_limits": [
+              27324,
+              54648,
+              68310,
+              81972
+            ],
+            "combo_limits": [
+              63,
+              104,
+              145,
+              207
+            ],
+            "chart_sha256": "071c018c12ce43fdcc72afc11433dd9657e523aecbdc2e29da89ac5951a5f667",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          }
+        ],
+        [
+          {
+            "track_id": 281,
+            "title": "勇気のReason",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 237,
+            "live_difficulty_id": 400179,
+            "notes": 230,
+            "score_s": 106260,
+            "score_limits": [
+              30360,
+              75900,
+              91080,
+              106260
+            ],
+            "combo_limits": [
+              69,
+              115,
+              161,
+              230
+            ],
+            "chart_sha256": "54364788dba0b4a778ddd10234991eae3ac47b4c8f98f72c3583852487725f25",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 299,
+            "title": "Happy maker!",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 252,
+            "live_difficulty_id": 400182,
+            "notes": 221,
+            "score_s": 102102,
+            "score_limits": [
+              29172,
+              72930,
+              87516,
+              102102
+            ],
+            "combo_limits": [
+              67,
+              111,
+              155,
+              221
+            ],
+            "chart_sha256": "e1745ba24710688b1f3603a48cfcb0da2141cd802a4af99a4538d2d7a49bb996",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 166,
+            "title": "Music S.T.A.R.T!!",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 146,
+            "live_difficulty_id": 400326,
+            "notes": 216,
+            "score_s": 99144,
+            "score_limits": [
+              33048,
+              66096,
+              82728,
+              99144
+            ],
+            "combo_limits": [
+              65,
+              108,
+              152,
+              216
+            ],
+            "chart_sha256": "aff4019b028394bedd40da64a38215bad54c31d2d95d3a4c81b8db692f8b16b2",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 211,
+            "title": "なわとび",
+            "attribute": 2,
+            "difficulty": 2,
+            "live_setting_id": 177,
+            "live_difficulty_id": 400162,
+            "notes": 168,
+            "score_s": 79128,
+            "score_limits": [
+              26376,
+              52752,
+              66024,
+              79128
+            ],
+            "combo_limits": [
+              51,
+              84,
+              118,
+              168
+            ],
+            "chart_sha256": "26e07a5865833a700d97de912785defb6b21d4fc9951bba50c19cca4137f8a0f",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 374,
+            "title": "私たちは未来の花",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 312,
+            "live_difficulty_id": 400277,
+            "notes": 219,
+            "score_s": 101178,
+            "score_limits": [
+              28908,
+              72270,
+              86724,
+              101178
+            ],
+            "combo_limits": [
+              66,
+              110,
+              154,
+              219
+            ],
+            "chart_sha256": "d577d4fffc6d576d3d214e775f5f87b4f62ac7c8b2104ea48a52f4ebbfc02f2f",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 460,
+            "title": "MOMENT RING",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 454,
+            "live_difficulty_id": 400296,
+            "notes": 232,
+            "score_s": 107184,
+            "score_limits": [
+              30624,
+              76560,
+              91872,
+              107184
+            ],
+            "combo_limits": [
+              70,
+              116,
+              163,
+              232
+            ],
+            "chart_sha256": "184741410d031e1697dcd0a3896f1dd3f1bf55e23cec0bada0da542784e99aa8",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 10,
+            "title": "Oh,Love＆Peace!",
+            "attribute": 1,
+            "difficulty": 2,
+            "live_setting_id": 29,
+            "live_difficulty_id": 400404,
+            "notes": 183,
+            "score_s": 71370,
+            "score_limits": [
+              23790,
+              47580,
+              59475,
+              71370
+            ],
+            "combo_limits": [
+              55,
+              92,
+              128,
+              183
+            ],
+            "chart_sha256": "096be68fad022090c5dcbbb6babc32cf79ce97cc3a8bcd9cf2a9ba86ae42af2a",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          },
+          {
+            "track_id": 268,
+            "title": "Daring!!",
+            "attribute": 3,
+            "difficulty": 2,
+            "live_setting_id": 227,
+            "live_difficulty_id": 400176,
+            "notes": 189,
+            "score_s": 87318,
+            "score_limits": [
+              24948,
+              62370,
+              74844,
+              87318
+            ],
+            "combo_limits": [
+              57,
+              95,
+              133,
+              189
+            ],
+            "chart_sha256": "2d2053ae3976da03f3843887e2d4e96f9f789066295dc2d880535dd8640930c0",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 5
+          }
+        ],
+        [
+          {
+            "track_id": 3,
+            "title": "Snow halation",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 9,
+            "live_difficulty_id": 400118,
+            "notes": 206,
+            "score_s": 105266,
+            "score_limits": [
+              30076,
+              75190,
+              90228,
+              105266
+            ],
+            "combo_limits": [
+              62,
+              103,
+              144,
+              206
+            ],
+            "chart_sha256": "6501c050f2f434d0eb84d0ab76021c80717f1da55dd5cc1244ad2a042f6cee9e",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 8,
+            "title": "愛してるばんざーい！",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 24,
+            "live_difficulty_id": 400125,
+            "notes": 223,
+            "score_s": 125661,
+            "score_limits": [
+              35903,
+              89758,
+              107709,
+              125661
+            ],
+            "combo_limits": [
+              67,
+              112,
+              156,
+              223
+            ],
+            "chart_sha256": "ea169af4f1a974a0500e2c17bb47522a2498612cf12e56d02f602151b2eb2722",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 26,
+            "title": "No brand girls",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 74,
+            "live_difficulty_id": 400319,
+            "notes": 300,
+            "score_s": 192150,
+            "score_limits": [
+              54900,
+              137250,
+              164700,
+              192150
+            ],
+            "combo_limits": [
+              90,
+              150,
+              210,
+              300
+            ],
+            "chart_sha256": "5865dbef1bf12c4cc85d0511ab0857805852e22f11fb4121c74f8b0c7c79ef87",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 79,
+            "title": "愛は太陽じゃない？",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 123,
+            "live_difficulty_id": 400144,
+            "notes": 276,
+            "score_s": 184506,
+            "score_limits": [
+              52716,
+              131790,
+              158148,
+              184506
+            ],
+            "combo_limits": [
+              83,
+              138,
+              194,
+              276
+            ],
+            "chart_sha256": "84828fbbef872a24d31f761ba3e8dce0a09f5d046ddc0d9ecb903ecea6c900bb",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 256,
+            "title": "Love wing bell",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 220,
+            "live_difficulty_id": 400173,
+            "notes": 291,
+            "score_s": 203700,
+            "score_limits": [
+              58200,
+              145500,
+              174600,
+              203700
+            ],
+            "combo_limits": [
+              88,
+              146,
+              204,
+              291
+            ],
+            "chart_sha256": "e5e7218675a799b727203e23c325218b9a76d219eeda5f994668c61e82e57acd",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 334,
+            "title": "SENTIMENTAL StepS",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 279,
+            "live_difficulty_id": 400188,
+            "notes": 283,
+            "score_s": 168385,
+            "score_limits": [
+              48110,
+              120275,
+              144330,
+              168385
+            ],
+            "combo_limits": [
+              85,
+              142,
+              199,
+              283
+            ],
+            "chart_sha256": "781bacf01405898e5049aea0d7dbffa7a169dfff2353ea8ff8dab9865888d453",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 12,
+            "title": "sweet&sweet holiday",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 36,
+            "live_difficulty_id": 400012,
+            "notes": 265,
+            "score_s": 134620,
+            "score_limits": [
+              40280,
+              96195,
+              115275,
+              134620
+            ],
+            "combo_limits": [
+              80,
+              133,
+              186,
+              265
+            ],
+            "chart_sha256": "5bb99f1461ac15f7e8791afa91f5a548e7ed4ec8da3171b1981084b2efc43065",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 2,
+            "title": "友情ノーチェンジ",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 6,
+            "live_difficulty_id": 400225,
+            "notes": 204,
+            "score_s": 102102,
+            "score_limits": [
+              29172,
+              72930,
+              87516,
+              102102
+            ],
+            "combo_limits": [
+              61,
+              102,
+              143,
+              204
+            ],
+            "chart_sha256": "80565e48ce13102c415f2605a1bfbfce46e8fc7fc7de2d993b7bd937a5ade92a",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          }
+        ],
+        [
+          {
+            "track_id": 21,
+            "title": "輝夜の城で踊りたい",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 63,
+            "live_difficulty_id": 400131,
+            "notes": 280,
+            "score_s": 175420,
+            "score_limits": [
+              50120,
+              125300,
+              150360,
+              175420
+            ],
+            "combo_limits": [
+              84,
+              140,
+              196,
+              280
+            ],
+            "chart_sha256": "e17eeb2ea6797389512984898ef3f4bb2f688372b150d853873fc049bd454540",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 79,
+            "title": "愛は太陽じゃない？",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 123,
+            "live_difficulty_id": 400144,
+            "notes": 276,
+            "score_s": 184506,
+            "score_limits": [
+              52716,
+              131790,
+              158148,
+              184506
+            ],
+            "combo_limits": [
+              83,
+              138,
+              194,
+              276
+            ],
+            "chart_sha256": "84828fbbef872a24d31f761ba3e8dce0a09f5d046ddc0d9ecb903ecea6c900bb",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 6,
+            "title": "Mermaid festa vol.1",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 18,
+            "live_difficulty_id": 400006,
+            "notes": 237,
+            "score_s": 128573,
+            "score_limits": [
+              36735,
+              91838,
+              110205,
+              128573
+            ],
+            "combo_limits": [
+              71,
+              119,
+              166,
+              237
+            ],
+            "chart_sha256": "34ade4cdc9f5cd05a781770d75a0968494fc2f352a350e7eed5ae4523f6c340c",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 32,
+            "title": "Wonder zone",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 82,
+            "live_difficulty_id": 400032,
+            "notes": 300,
+            "score_s": 194250,
+            "score_limits": [
+              55500,
+              138750,
+              166500,
+              194250
+            ],
+            "combo_limits": [
+              90,
+              150,
+              210,
+              300
+            ],
+            "chart_sha256": "b15bfa848da3668e1e72a206fbc472f010d2847a8ab1ce62b729eac67c0622da",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 17,
+            "title": "乙女式れんあい塾",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 51,
+            "live_difficulty_id": 400129,
+            "notes": 325,
+            "score_s": 202800,
+            "score_limits": [
+              62400,
+              171600,
+              187200,
+              202800
+            ],
+            "combo_limits": [
+              98,
+              163,
+              228,
+              325
+            ],
+            "chart_sha256": "d4db49e166f7a59158743ce0513091466c802b2357000a2a7ee6aaf9f2701470",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 211,
+            "title": "なわとび",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 178,
+            "live_difficulty_id": 400163,
+            "notes": 299,
+            "score_s": 211393,
+            "score_limits": [
+              60398,
+              150995,
+              181194,
+              211393
+            ],
+            "combo_limits": [
+              90,
+              150,
+              210,
+              299
+            ],
+            "chart_sha256": "d91a155b86d5701bed871f30ae94f7eeca9f199e87da776f4f77eed3a060e001",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 444,
+            "title": "僕たちはひとつの光",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 373,
+            "live_difficulty_id": 400506,
+            "notes": 375,
+            "score_s": 223125,
+            "score_limits": [
+              63750,
+              159375,
+              191250,
+              223125
+            ],
+            "combo_limits": [
+              113,
+              188,
+              263,
+              375
+            ],
+            "chart_sha256": "ec942eed979baf529e743c388b6902a88e8b3adde171c535fc941326c12ded7e",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 26,
+            "title": "No brand girls",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 74,
+            "live_difficulty_id": 400319,
+            "notes": 300,
+            "score_s": 192150,
+            "score_limits": [
+              54900,
+              137250,
+              164700,
+              192150
+            ],
+            "combo_limits": [
+              90,
+              150,
+              210,
+              300
+            ],
+            "chart_sha256": "5865dbef1bf12c4cc85d0511ab0857805852e22f11fb4121c74f8b0c7c79ef87",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          }
+        ]
+      ],
+      "guest_rate": [
+        2500,
+        3250,
+        4000,
+        4750,
+        5500
+      ],
+      "drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 84,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 14,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 2,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 81,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 16,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 3,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 78,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 18,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 4,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 75,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 20,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 5,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 72,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 22,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 6,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ],
+      "boosted_drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 71,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 24,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 5,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 68,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 26,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 6,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 65,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 28,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 7,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 62,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 30,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 8,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 59,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 32,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 9,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "course_id": 3,
+      "lp": 15,
+      "base_pt": [
+        158,
+        164,
+        170,
+        176,
+        182
+      ],
+      "exp": [
+        46,
+        51,
+        56,
+        61,
+        66
+      ],
+      "coin": [
+        900,
+        975,
+        1050,
+        1125,
+        1200
+      ],
+      "bond": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "rounds": [
+        [
+          {
+            "track_id": 1,
+            "title": "僕らのLIVE 君とのLIFE",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 3,
+            "live_difficulty_id": 400115,
+            "notes": 181,
+            "score_s": 88690,
+            "score_limits": [
+              25340,
+              63350,
+              76020,
+              88690
+            ],
+            "combo_limits": [
+              54,
+              91,
+              127,
+              181
+            ],
+            "chart_sha256": "a77d816137b33a03338f06c370e24c3968a2109ff57dd3a050a5dfdd65e8f5b5",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 10,
+            "title": "Oh,Love＆Peace!",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 30,
+            "live_difficulty_id": 400126,
+            "notes": 255,
+            "score_s": 149048,
+            "score_limits": [
+              42585,
+              106463,
+              127755,
+              149048
+            ],
+            "combo_limits": [
+              77,
+              128,
+              179,
+              255
+            ],
+            "chart_sha256": "595a686b98f5c001247726c0b6668872169c77fc0f61fb75798dbb35dcc94507",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 13,
+            "title": "僕らは今のなかで",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 39,
+            "live_difficulty_id": 400015,
+            "notes": 260,
+            "score_s": 154700,
+            "score_limits": [
+              44200,
+              110500,
+              132600,
+              154700
+            ],
+            "combo_limits": [
+              78,
+              130,
+              182,
+              260
+            ],
+            "chart_sha256": "e9aadddad75128bdf16b42b4c7c995bd1fcc17e05c1d5a4ae056daecbfe90a01",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 7,
+            "title": "もぎゅっと“love”で接近中！",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 21,
+            "live_difficulty_id": 400122,
+            "notes": 224,
+            "score_s": 123872,
+            "score_limits": [
+              35392,
+              88480,
+              106176,
+              123872
+            ],
+            "combo_limits": [
+              67,
+              112,
+              157,
+              224
+            ],
+            "chart_sha256": "81fd6173e9bd5e2ba0459380d9108592ac5e00e832b3c8350931eeb5a9d26ea5",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          },
+          {
+            "track_id": 369,
+            "title": "ふたりハピネス",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 309,
+            "live_difficulty_id": 400101,
+            "notes": 271,
+            "score_s": 161245,
+            "score_limits": [
+              46070,
+              115175,
+              138210,
+              161245
+            ],
+            "combo_limits": [
+              82,
+              136,
+              190,
+              271
+            ],
+            "chart_sha256": "4ae816b095a24bf7adb9e1917a0203f27e22cc0e472b5e8e0e3cd5d3cc0bf708",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 14,
+            "title": "WILD STARS",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 42,
+            "live_difficulty_id": 400127,
+            "notes": 280,
+            "score_s": 169540,
+            "score_limits": [
+              48440,
+              121100,
+              145320,
+              169540
+            ],
+            "combo_limits": [
+              84,
+              140,
+              196,
+              280
+            ],
+            "chart_sha256": "58ed6768dbe57d851389164c16975ac1950e22b7c8155881d4aee34e2ff059fc",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 238,
+            "title": "ありふれた悲しみの果て",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 205,
+            "live_difficulty_id": 400170,
+            "notes": 201,
+            "score_s": 119595,
+            "score_limits": [
+              34170,
+              85425,
+              102510,
+              119595
+            ],
+            "combo_limits": [
+              61,
+              101,
+              141,
+              201
+            ],
+            "chart_sha256": "0bf74ea43d0d99848014662fabc1501596962d4a9b3e193ceaff3579206fcd30",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 451,
+            "title": "Shocking Party",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 407,
+            "live_difficulty_id": 400204,
+            "notes": 231,
+            "score_s": 137445,
+            "score_limits": [
+              39270,
+              98175,
+              117810,
+              137445
+            ],
+            "combo_limits": [
+              70,
+              116,
+              162,
+              231
+            ],
+            "chart_sha256": "d2ad303fba0c839c96c87aaa8d0d25b03f9796559137549bcfab359b7d38978d",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 6
+          }
+        ],
+        [
+          {
+            "track_id": 40,
+            "title": "これからのSomeday",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 95,
+            "live_difficulty_id": 400045,
+            "notes": 316,
+            "score_s": 206822,
+            "score_limits": [
+              59092,
+              147730,
+              177276,
+              206822
+            ],
+            "combo_limits": [
+              95,
+              158,
+              222,
+              316
+            ],
+            "chart_sha256": "763c336f7f3651a6f628e73957ef756d3365c1899cb91817d66a1078f64b99df",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 67,
+            "title": "Cutie Panther",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 119,
+            "live_difficulty_id": 400141,
+            "notes": 339,
+            "score_s": 201705,
+            "score_limits": [
+              57630,
+              144075,
+              172890,
+              201705
+            ],
+            "combo_limits": [
+              102,
+              170,
+              238,
+              339
+            ],
+            "chart_sha256": "0645b15011cfeb3901f60d7fff1ba84be234fdc141325488558bcae70d4761f7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 256,
+            "title": "Love wing bell",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 220,
+            "live_difficulty_id": 400173,
+            "notes": 291,
+            "score_s": 203700,
+            "score_limits": [
+              58200,
+              145500,
+              174600,
+              203700
+            ],
+            "combo_limits": [
+              88,
+              146,
+              204,
+              291
+            ],
+            "chart_sha256": "e5e7218675a799b727203e23c325218b9a76d219eeda5f994668c61e82e57acd",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 334,
+            "title": "SENTIMENTAL StepS",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 279,
+            "live_difficulty_id": 400188,
+            "notes": 283,
+            "score_s": 168385,
+            "score_limits": [
+              48110,
+              120275,
+              144330,
+              168385
+            ],
+            "combo_limits": [
+              85,
+              142,
+              199,
+              283
+            ],
+            "chart_sha256": "781bacf01405898e5049aea0d7dbffa7a169dfff2353ea8ff8dab9865888d453",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          },
+          {
+            "track_id": 455,
+            "title": "ミはμ'sicのミ",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 421,
+            "live_difficulty_id": 400209,
+            "notes": 313,
+            "score_s": 186235,
+            "score_limits": [
+              53210,
+              133025,
+              159630,
+              186235
+            ],
+            "combo_limits": [
+              94,
+              157,
+              220,
+              313
+            ],
+            "chart_sha256": "063ed731ad2f5d8529562964eed931e0bab709c95ccb382943458b09d08304e1",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 12,
+            "title": "sweet&sweet holiday",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 36,
+            "live_difficulty_id": 400012,
+            "notes": 265,
+            "score_s": 134620,
+            "score_limits": [
+              40280,
+              96195,
+              115275,
+              134620
+            ],
+            "combo_limits": [
+              80,
+              133,
+              186,
+              265
+            ],
+            "chart_sha256": "5bb99f1461ac15f7e8791afa91f5a548e7ed4ec8da3171b1981084b2efc43065",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 459,
+            "title": "Storm in Lover",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 444,
+            "live_difficulty_id": 400212,
+            "notes": 312,
+            "score_s": 185640,
+            "score_limits": [
+              53040,
+              132600,
+              159120,
+              185640
+            ],
+            "combo_limits": [
+              94,
+              156,
+              219,
+              312
+            ],
+            "chart_sha256": "5122358be99171e6cface8535453af132b8d6a470d193b9872d0af5a399ccbb7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 21,
+            "title": "輝夜の城で踊りたい",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 63,
+            "live_difficulty_id": 400131,
+            "notes": 280,
+            "score_s": 175420,
+            "score_limits": [
+              50120,
+              125300,
+              150360,
+              175420
+            ],
+            "combo_limits": [
+              84,
+              140,
+              196,
+              280
+            ],
+            "chart_sha256": "e17eeb2ea6797389512984898ef3f4bb2f688372b150d853873fc049bd454540",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 7
+          }
+        ],
+        [
+          {
+            "track_id": 166,
+            "title": "Music S.T.A.R.T!!",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 147,
+            "live_difficulty_id": 400150,
+            "notes": 325,
+            "score_s": 220675,
+            "score_limits": [
+              63050,
+              157625,
+              189150,
+              220675
+            ],
+            "combo_limits": [
+              98,
+              163,
+              228,
+              325
+            ],
+            "chart_sha256": "5f3dc1528f08af2f819e1d977dc938b02fa55074f73f23e896043af1a0cc7924",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 460,
+            "title": "MOMENT RING",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 455,
+            "live_difficulty_id": 400213,
+            "notes": 411,
+            "score_s": 244545,
+            "score_limits": [
+              69870,
+              174675,
+              209610,
+              244545
+            ],
+            "combo_limits": [
+              124,
+              206,
+              288,
+              411
+            ],
+            "chart_sha256": "9672f668a4dc7d66b95ef87f1e324177303436633f9b5dc525f0d8f45e339dfc",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 454,
+            "title": "くるりんMIRACLE",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 417,
+            "live_difficulty_id": 400206,
+            "notes": 346,
+            "score_s": 205870,
+            "score_limits": [
+              58820,
+              147050,
+              176460,
+              205870
+            ],
+            "combo_limits": [
+              104,
+              173,
+              243,
+              346
+            ],
+            "chart_sha256": "977f811b2116f3a14a83016b0b305c932ba87ee931b6e98caa5a530280f45708",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 10,
+            "title": "Oh,Love＆Peace!",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 96,
+            "live_difficulty_id": 400137,
+            "notes": 457,
+            "score_s": 304477,
+            "score_limits": [
+              93685,
+              257634,
+              281055,
+              304477
+            ],
+            "combo_limits": [
+              138,
+              229,
+              320,
+              457
+            ],
+            "chart_sha256": "c315502a8398645820306142c50e612d69b4f5c4f30372bbe553a124faf3affd",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 211,
+            "title": "なわとび",
+            "attribute": 2,
+            "difficulty": 3,
+            "live_setting_id": 178,
+            "live_difficulty_id": 400163,
+            "notes": 299,
+            "score_s": 211393,
+            "score_limits": [
+              60398,
+              150995,
+              181194,
+              211393
+            ],
+            "combo_limits": [
+              90,
+              150,
+              210,
+              299
+            ],
+            "chart_sha256": "d91a155b86d5701bed871f30ae94f7eeca9f199e87da776f4f77eed3a060e001",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 443,
+            "title": "もしもからきっと",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 364,
+            "live_difficulty_id": 400196,
+            "notes": 310,
+            "score_s": 229090,
+            "score_limits": [
+              65410,
+              163680,
+              196230,
+              229090
+            ],
+            "combo_limits": [
+              93,
+              155,
+              217,
+              310
+            ],
+            "chart_sha256": "8a20bf1523ce3ad0cb1a9a8eb2c44939631cea3c8947203c78114b435f248fba",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 374,
+            "title": "私たちは未来の花",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 313,
+            "live_difficulty_id": 400191,
+            "notes": 387,
+            "score_s": 230265,
+            "score_limits": [
+              65790,
+              164475,
+              197370,
+              230265
+            ],
+            "combo_limits": [
+              117,
+              194,
+              271,
+              387
+            ],
+            "chart_sha256": "8713aa15e9920c5d42fd418d473f771856977b69889c3a15862aa950ad5007df",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          },
+          {
+            "track_id": 268,
+            "title": "Daring!!",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 228,
+            "live_difficulty_id": 400177,
+            "notes": 342,
+            "score_s": 203490,
+            "score_limits": [
+              58140,
+              145350,
+              174420,
+              203490
+            ],
+            "combo_limits": [
+              103,
+              171,
+              240,
+              342
+            ],
+            "chart_sha256": "2ee99bdd31ba1c667d520779c328c5f00973b9f111063cce0b94adcb436598e7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 8
+          }
+        ],
+        [
+          {
+            "track_id": 79,
+            "title": "愛は太陽じゃない？",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 140,
+            "live_difficulty_id": 400148,
+            "notes": 383,
+            "score_s": 260440,
+            "score_limits": [
+              80047,
+              220225,
+              240141,
+              260440
+            ],
+            "combo_limits": [
+              115,
+              192,
+              269,
+              383
+            ],
+            "chart_sha256": "edd9e176755fa868da98e1536eb51ea5656fb0e9c34c3b66cd4b62bb36ca3c64",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 256,
+            "title": "Love wing bell",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 268,
+            "live_difficulty_id": 400186,
+            "notes": 438,
+            "score_s": 323682,
+            "score_limits": [
+              92418,
+              231264,
+              277254,
+              323682
+            ],
+            "combo_limits": [
+              132,
+              219,
+              307,
+              438
+            ],
+            "chart_sha256": "f4fcb8ab8eab33e89442d0bdab38a92eb46bc787a5d6aab27921db06d3e61e90",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 2,
+            "title": "友情ノーチェンジ",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 68,
+            "live_difficulty_id": 400133,
+            "notes": 359,
+            "score_s": 233350,
+            "score_limits": [
+              71800,
+              197450,
+              215400,
+              233350
+            ],
+            "combo_limits": [
+              108,
+              180,
+              252,
+              359
+            ],
+            "chart_sha256": "46972ccc60617b84e4149c176d82404fab78b8bdf4bf87acab063cbd76b66282",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 12,
+            "title": "sweet&sweet holiday",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 132,
+            "live_difficulty_id": 400065,
+            "notes": 471,
+            "score_s": 315335,
+            "score_limits": [
+              97026,
+              266822,
+              291078,
+              315335
+            ],
+            "combo_limits": [
+              141,
+              236,
+              330,
+              471
+            ],
+            "chart_sha256": "ea31032bcecddfaa67e9eaf539395983af8d682c9a2e25844f298adabf5b4549",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 334,
+            "title": "SENTIMENTAL StepS",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 344,
+            "live_difficulty_id": 400193,
+            "notes": 370,
+            "score_s": 273430,
+            "score_limits": [
+              78070,
+              195360,
+              234210,
+              273430
+            ],
+            "combo_limits": [
+              111,
+              185,
+              259,
+              370
+            ],
+            "chart_sha256": "68a2e3ee421f5e47e862adf5609a095696887fc9dd121edf22fb85e769089bb9",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 3,
+            "title": "Snow halation",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 75,
+            "live_difficulty_id": 400135,
+            "notes": 355,
+            "score_s": 226135,
+            "score_limits": [
+              69580,
+              191345,
+              208740,
+              226135
+            ],
+            "combo_limits": [
+              107,
+              178,
+              249,
+              355
+            ],
+            "chart_sha256": "daa010e273c983a028eb4f7f0765141fedf5ae2e81ea0ca665c553644bb376da",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 26,
+            "title": "No brand girls",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 109,
+            "live_difficulty_id": 400140,
+            "notes": 457,
+            "score_s": 308932,
+            "score_limits": [
+              95056,
+              261404,
+              285168,
+              308932
+            ],
+            "combo_limits": [
+              138,
+              229,
+              320,
+              457
+            ],
+            "chart_sha256": "71f667afdded6d7e3ae7c0a703cb680329f75941492c288a37d385489f08f785",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 193,
+            "title": "UNBALANCED LOVE",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 160,
+            "live_difficulty_id": 400154,
+            "notes": 435,
+            "score_s": 298410,
+            "score_limits": [
+              91785,
+              252735,
+              275355,
+              298410
+            ],
+            "combo_limits": [
+              131,
+              218,
+              305,
+              435
+            ],
+            "chart_sha256": "d58817e480a710049c0fd6933cc6e7e2b13df6f7a850af6782924e8e0dc09912",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          }
+        ],
+        [
+          {
+            "track_id": 444,
+            "title": "僕たちはひとつの光",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 432,
+            "live_difficulty_id": 400210,
+            "notes": 494,
+            "score_s": 365066,
+            "score_limits": [
+              104234,
+              260832,
+              312702,
+              365066
+            ],
+            "combo_limits": [
+              149,
+              247,
+              346,
+              494
+            ],
+            "chart_sha256": "2da15279f24792625d4962c99ef5e1d51548085242e169c49f387c2f2037c508",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 204,
+            "title": "夢なき夢は夢じゃない",
+            "attribute": 1,
+            "difficulty": 3,
+            "live_setting_id": 167,
+            "live_difficulty_id": 400158,
+            "notes": 442,
+            "score_s": 311168,
+            "score_limits": [
+              88842,
+              222326,
+              266526,
+              311168
+            ],
+            "combo_limits": [
+              133,
+              221,
+              310,
+              442
+            ],
+            "chart_sha256": "0867d93b5f882e3a6ededcb2a2896eb32aeb51acfbbf821d6c27e492b7c11033",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 32,
+            "title": "Wonder zone",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 113,
+            "live_difficulty_id": 400057,
+            "notes": 490,
+            "score_s": 331240,
+            "score_limits": [
+              101920,
+              280280,
+              305760,
+              331240
+            ],
+            "combo_limits": [
+              147,
+              245,
+              343,
+              490
+            ],
+            "chart_sha256": "47c23e99d65004e709e97dd34db904173c3a57821980d984d06b7307a1bb885c",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 211,
+            "title": "なわとび",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 224,
+            "live_difficulty_id": 400175,
+            "notes": 363,
+            "score_s": 249018,
+            "score_limits": [
+              76593,
+              210903,
+              229779,
+              249018
+            ],
+            "combo_limits": [
+              109,
+              182,
+              255,
+              363
+            ],
+            "chart_sha256": "835b0437a218e4047416444b6c40a53c8f9e01fda6d155771d1d5f5afb9975f5",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 17,
+            "title": "乙女式れんあい塾",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 171,
+            "live_difficulty_id": 400160,
+            "notes": 553,
+            "score_s": 399266,
+            "score_limits": [
+              122766,
+              337883,
+              368298,
+              399266
+            ],
+            "combo_limits": [
+              166,
+              277,
+              388,
+              553
+            ],
+            "chart_sha256": "c53a32da6ceefabcff0cceef9b1f06c4724928f8e07e21634ae344736b32682e",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 6,
+            "title": "Mermaid festa vol.1",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 84,
+            "live_difficulty_id": 400033,
+            "notes": 431,
+            "score_s": 285753,
+            "score_limits": [
+              87924,
+              241791,
+              263772,
+              285753
+            ],
+            "combo_limits": [
+              130,
+              216,
+              302,
+              431
+            ],
+            "chart_sha256": "fbee9c35a7c13ea6c423aaea127573a05f65327b008eb5b349a764d164963300",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 21,
+            "title": "輝夜の城で踊りたい",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 79,
+            "live_difficulty_id": 400136,
+            "notes": 421,
+            "score_s": 283228,
+            "score_limits": [
+              87147,
+              239654,
+              261441,
+              283228
+            ],
+            "combo_limits": [
+              127,
+              211,
+              295,
+              421
+            ],
+            "chart_sha256": "f0df599e9b850a76681b268686a586d9a2e98c987210bcd260c4042562a021cd",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 223,
+            "title": "Beat in Angel",
+            "attribute": 3,
+            "difficulty": 3,
+            "live_setting_id": 188,
+            "live_difficulty_id": 400166,
+            "notes": 463,
+            "score_s": 327341,
+            "score_limits": [
+              93526,
+              233815,
+              280578,
+              327341
+            ],
+            "combo_limits": [
+              139,
+              232,
+              325,
+              463
+            ],
+            "chart_sha256": "d1c01819aa2ce26b5e879bd3e82fa9d6c21b7f3d298872af7b08298077aeef80",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          }
+        ]
+      ],
+      "guest_rate": [
+        2500,
+        3250,
+        4000,
+        4750,
+        5500
+      ],
+      "drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 81,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 16,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 3,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 78,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 18,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 4,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 75,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 20,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 5,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 72,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 22,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 6,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 69,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 24,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 7,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ],
+      "boosted_drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 68,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 26,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 6,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 65,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 28,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 7,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 62,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 30,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 8,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 59,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 32,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 9,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 56,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 34,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 10,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "course_id": 4,
+      "lp": 25,
+      "base_pt": [
+        301,
+        320,
+        339,
+        358,
+        377
+      ],
+      "exp": [
+        83,
+        93,
+        103,
+        113,
+        123
+      ],
+      "coin": [
+        1200,
+        1300,
+        1400,
+        1500,
+        1600
+      ],
+      "bond": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "rounds": [
+        [
+          {
+            "track_id": 365,
+            "title": "もうひとりじゃないよ",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 357,
+            "live_difficulty_id": 400109,
+            "notes": 297,
+            "score_s": 219483,
+            "score_limits": [
+              62667,
+              156816,
+              188001,
+              219483
+            ],
+            "combo_limits": [
+              90,
+              149,
+              208,
+              297
+            ],
+            "chart_sha256": "f847e5675776be738c212e7e2cd07572818ad595ec838e6d768997452588f444",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 1,
+            "title": "僕らのLIVE 君とのLIFE",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 64,
+            "live_difficulty_id": 400132,
+            "notes": 348,
+            "score_s": 221676,
+            "score_limits": [
+              68208,
+              187572,
+              204624,
+              221676
+            ],
+            "combo_limits": [
+              105,
+              174,
+              244,
+              348
+            ],
+            "chart_sha256": "98438a84a987918ba1f72c70e0dd2191df43e45cac41cd4924bcf1cef6411b03",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 2,
+            "title": "友情ノーチェンジ",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 68,
+            "live_difficulty_id": 400133,
+            "notes": 359,
+            "score_s": 233350,
+            "score_limits": [
+              71800,
+              197450,
+              215400,
+              233350
+            ],
+            "combo_limits": [
+              108,
+              180,
+              252,
+              359
+            ],
+            "chart_sha256": "46972ccc60617b84e4149c176d82404fab78b8bdf4bf87acab063cbd76b66282",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 334,
+            "title": "SENTIMENTAL StepS",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 344,
+            "live_difficulty_id": 400193,
+            "notes": 370,
+            "score_s": 273430,
+            "score_limits": [
+              78070,
+              195360,
+              234210,
+              273430
+            ],
+            "combo_limits": [
+              111,
+              185,
+              259,
+              370
+            ],
+            "chart_sha256": "68a2e3ee421f5e47e862adf5609a095696887fc9dd121edf22fb85e769089bb9",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 143,
+            "title": "キミのくせに！",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 136,
+            "live_difficulty_id": 400147,
+            "notes": 390,
+            "score_s": 261105,
+            "score_limits": [
+              80340,
+              220935,
+              241020,
+              261105
+            ],
+            "combo_limits": [
+              117,
+              195,
+              273,
+              390
+            ],
+            "chart_sha256": "80178e36ada4c26fb30327879c5baccd8c7f8e6cafb04bbf4ac725e0f7927b05",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 14,
+            "title": "WILD STARS",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 104,
+            "live_difficulty_id": 400138,
+            "notes": 476,
+            "score_s": 318682,
+            "score_limits": [
+              98056,
+              269654,
+              294168,
+              318682
+            ],
+            "combo_limits": [
+              143,
+              238,
+              334,
+              476
+            ],
+            "chart_sha256": "a49957adb3b242ed9e1b2ef9b0f5ac32d724ba867cfa997391ba4d0d3a4c0ceb",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 15,
+            "title": "知らないLove＊教えてLove",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 116,
+            "live_difficulty_id": 400062,
+            "notes": 438,
+            "score_s": 293241,
+            "score_limits": [
+              90228,
+              248127,
+              270684,
+              293241
+            ],
+            "combo_limits": [
+              132,
+              219,
+              307,
+              438
+            ],
+            "chart_sha256": "6c3159c85a672232a2005efb40bf939c3ea724f059f05f23315ea39ad319e088",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 336,
+            "title": "小夜啼鳥恋詩",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 283,
+            "live_difficulty_id": 400190,
+            "notes": 375,
+            "score_s": 277125,
+            "score_limits": [
+              79125,
+              198000,
+              237375,
+              277125
+            ],
+            "combo_limits": [
+              113,
+              188,
+              263,
+              375
+            ],
+            "chart_sha256": "503caeaa60654e1e3c38f074676aeba4b01b48c375b4bf4a0dc4f808f8840817",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          }
+        ],
+        [
+          {
+            "track_id": 444,
+            "title": "僕たちはひとつの光",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 432,
+            "live_difficulty_id": 400210,
+            "notes": 494,
+            "score_s": 365066,
+            "score_limits": [
+              104234,
+              260832,
+              312702,
+              365066
+            ],
+            "combo_limits": [
+              149,
+              247,
+              346,
+              494
+            ],
+            "chart_sha256": "2da15279f24792625d4962c99ef5e1d51548085242e169c49f387c2f2037c508",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 226,
+            "title": "Someday of my life",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 198,
+            "live_difficulty_id": 400082,
+            "notes": 479,
+            "score_s": 328594,
+            "score_limits": [
+              101069,
+              278299,
+              303207,
+              328594
+            ],
+            "combo_limits": [
+              144,
+              240,
+              336,
+              479
+            ],
+            "chart_sha256": "b71fae7db1b10c6d56b672c6884c34372cafceba0fd9335c5fbe271531fb0fe3",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 454,
+            "title": "くるりんMIRACLE",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 418,
+            "live_difficulty_id": 400207,
+            "notes": 504,
+            "score_s": 372456,
+            "score_limits": [
+              106344,
+              266112,
+              319032,
+              372456
+            ],
+            "combo_limits": [
+              152,
+              252,
+              353,
+              504
+            ],
+            "chart_sha256": "fd0d98d3185b316dddf7141801510bc072ef8cd0bb2e5eb5fd5a33115c38ac03",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 20,
+            "title": "きっと青春が聞こえる",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 98,
+            "live_difficulty_id": 400047,
+            "notes": 491,
+            "score_s": 330321,
+            "score_limits": [
+              101637,
+              279502,
+              304911,
+              330321
+            ],
+            "combo_limits": [
+              148,
+              246,
+              344,
+              491
+            ],
+            "chart_sha256": "4415b8646a91365dfb74bfa4d51987e648d93d1f3df7a70b410478210c2dcce2",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 39,
+            "title": "Listen to my heart!!",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 97,
+            "live_difficulty_id": 400046,
+            "notes": 473,
+            "score_s": 316674,
+            "score_limits": [
+              97438,
+              267955,
+              292314,
+              316674
+            ],
+            "combo_limits": [
+              142,
+              237,
+              331,
+              473
+            ],
+            "chart_sha256": "95e93bfd6b8c4302445b539701204ecaf136345cf10a8ade23b09b18902b650c",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 211,
+            "title": "なわとび",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 224,
+            "live_difficulty_id": 400175,
+            "notes": 363,
+            "score_s": 249018,
+            "score_limits": [
+              76593,
+              210903,
+              229779,
+              249018
+            ],
+            "combo_limits": [
+              109,
+              182,
+              255,
+              363
+            ],
+            "chart_sha256": "835b0437a218e4047416444b6c40a53c8f9e01fda6d155771d1d5f5afb9975f5",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          },
+          {
+            "track_id": 35,
+            "title": "ダイヤモンドプリンセスの憂鬱",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 148,
+            "live_difficulty_id": 400070,
+            "notes": 410,
+            "score_s": 278800,
+            "score_limits": [
+              85690,
+              235750,
+              257070,
+              278800
+            ],
+            "combo_limits": [
+              123,
+              205,
+              287,
+              410
+            ],
+            "chart_sha256": "0e15d53b70e735de227ac17414fe2ebd8d3a4aba641ea4a9611d23e31d70fba5",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 238,
+            "title": "ありふれた悲しみの果て",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 206,
+            "live_difficulty_id": 400171,
+            "notes": 358,
+            "score_s": 264562,
+            "score_limits": [
+              75538,
+              189024,
+              226614,
+              264562
+            ],
+            "combo_limits": [
+              108,
+              179,
+              251,
+              358
+            ],
+            "chart_sha256": "7ceaf446283bbbd07de53dce0ba8a8eff1e74cae45e260ea493455213e70f834",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 9
+          }
+        ],
+        [
+          {
+            "track_id": 13,
+            "title": "僕らは今のなかで",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 88,
+            "live_difficulty_id": 400038,
+            "notes": 434,
+            "score_s": 290563,
+            "score_limits": [
+              89404,
+              245861,
+              268212,
+              290563
+            ],
+            "combo_limits": [
+              131,
+              217,
+              304,
+              434
+            ],
+            "chart_sha256": "dc7b1abcdcfe8195429ee639cf76c15eaf19cb03571354136bac31ee4ea3f6d9",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 294,
+            "title": "恋のシグナルRin rin rin!",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 250,
+            "live_difficulty_id": 400181,
+            "notes": 521,
+            "score_s": 385019,
+            "score_limits": [
+              109931,
+              275088,
+              329793,
+              385019
+            ],
+            "combo_limits": [
+              157,
+              261,
+              365,
+              521
+            ],
+            "chart_sha256": "6242a7e55d26a6bd3bb8106622a2b8fc9b68c53fe2c0ccafc3b0965615a57146",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 322,
+            "title": "まほうつかいはじめました！",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 272,
+            "live_difficulty_id": 400216,
+            "notes": 428,
+            "score_s": 316292,
+            "score_limits": [
+              90308,
+              225984,
+              270924,
+              316292
+            ],
+            "combo_limits": [
+              129,
+              214,
+              300,
+              428
+            ],
+            "chart_sha256": "125b121b8955d16f8a864c4f6254afbd73f3e0cbc46ecc6547bc418af66e8aa6",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 32,
+            "title": "Wonder zone",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 113,
+            "live_difficulty_id": 400058,
+            "notes": 490,
+            "score_s": 331240,
+            "score_limits": [
+              101920,
+              280280,
+              305760,
+              331240
+            ],
+            "combo_limits": [
+              147,
+              245,
+              343,
+              490
+            ],
+            "chart_sha256": "47c23e99d65004e709e97dd34db904173c3a57821980d984d06b7307a1bb885c",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 445,
+            "title": "好きですが好きですか？",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 378,
+            "live_difficulty_id": 400198,
+            "notes": 596,
+            "score_s": 440444,
+            "score_limits": [
+              125756,
+              314688,
+              377268,
+              440444
+            ],
+            "combo_limits": [
+              179,
+              298,
+              418,
+              596
+            ],
+            "chart_sha256": "081688bb6c893e6fdbd7425d68c0c59a13e14a466cb389c736a4c81fd7a92c71",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 146,
+            "title": "Paradise Live",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 185,
+            "live_difficulty_id": 400078,
+            "notes": 509,
+            "score_s": 349174,
+            "score_limits": [
+              107399,
+              295729,
+              322197,
+              349174
+            ],
+            "combo_limits": [
+              153,
+              255,
+              357,
+              509
+            ],
+            "chart_sha256": "6a35fcf103d3b4fca49e673bb869f8a8e383067b87333dd98ba6b4ee724faf9f",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 197,
+            "title": "LONELIEST BABY",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 221,
+            "live_difficulty_id": 400214,
+            "notes": 515,
+            "score_s": 380585,
+            "score_limits": [
+              108665,
+              271920,
+              325995,
+              380585
+            ],
+            "combo_limits": [
+              155,
+              258,
+              361,
+              515
+            ],
+            "chart_sha256": "a51d3551826a0cd1efc44782675dd274cdd97087f71b89649c8d3db6bdc6d8b9",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 268,
+            "title": "Daring!!",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 229,
+            "live_difficulty_id": 400215,
+            "notes": 467,
+            "score_s": 345113,
+            "score_limits": [
+              98537,
+              246576,
+              295611,
+              345113
+            ],
+            "combo_limits": [
+              141,
+              234,
+              327,
+              467
+            ],
+            "chart_sha256": "5224d6b4def21df458fee35fdbd47dd6944fe49ca0001eaf0b75084930a758a1",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 10
+          }
+        ],
+        [
+          {
+            "track_id": 166,
+            "title": "Music S.T.A.R.T!!",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 202,
+            "live_difficulty_id": 400168,
+            "notes": 551,
+            "score_s": 377986,
+            "score_limits": [
+              116261,
+              320131,
+              348783,
+              377986
+            ],
+            "combo_limits": [
+              166,
+              276,
+              386,
+              551
+            ],
+            "chart_sha256": "946d5873301e88a96dad942c9e431a78e09e52a7f7034520b364b0a3b310d044",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 396,
+            "title": "Trouble Busters",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 331,
+            "live_difficulty_id": 400219,
+            "notes": 579,
+            "score_s": 427881,
+            "score_limits": [
+              122169,
+              305712,
+              366507,
+              427881
+            ],
+            "combo_limits": [
+              174,
+              290,
+              406,
+              579
+            ],
+            "chart_sha256": "29ef18a11fbf987c94e28df258663d9a036d6adbdffdfbaf4778fdd3e8130081",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 25,
+            "title": "ススメ→トゥモロウ",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 103,
+            "live_difficulty_id": 400053,
+            "notes": 474,
+            "score_s": 334289,
+            "score_limits": [
+              102858,
+              282860,
+              308574,
+              334289
+            ],
+            "combo_limits": [
+              143,
+              237,
+              332,
+              474
+            ],
+            "chart_sha256": "bcaff2dc049c207b2bebd49a7e7737c732a06bfb500271829c767ad6c8e5f939",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 242,
+            "title": "ユメノトビラ",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 257,
+            "live_difficulty_id": 400183,
+            "notes": 577,
+            "score_s": 426403,
+            "score_limits": [
+              121747,
+              304656,
+              365241,
+              426403
+            ],
+            "combo_limits": [
+              174,
+              289,
+              404,
+              577
+            ],
+            "chart_sha256": "88d5a855c80de70bd255819cda3598ef0e8be6b5cd4400779643e7cb9baa4419",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 442,
+            "title": "SUNNY DAY SONG",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 411,
+            "live_difficulty_id": 400217,
+            "notes": 566,
+            "score_s": 418274,
+            "score_limits": [
+              119426,
+              298848,
+              358278,
+              418274
+            ],
+            "combo_limits": [
+              170,
+              283,
+              397,
+              566
+            ],
+            "chart_sha256": "2c4ba7a52e7707afef84f347bbdb12a4effcaeb5dc72018edd7caed5262503ef",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 395,
+            "title": "スピカテリブル",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 374,
+            "live_difficulty_id": 400220,
+            "notes": 544,
+            "score_s": 402016,
+            "score_limits": [
+              114784,
+              287232,
+              344352,
+              402016
+            ],
+            "combo_limits": [
+              164,
+              272,
+              381,
+              544
+            ],
+            "chart_sha256": "95b554086c7f08f52861da0bb2379a5f0a5664a5fcb4333c09dd1073bf8d1e3e",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 163,
+            "title": "微熱からMystery",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 144,
+            "live_difficulty_id": 400149,
+            "notes": 530,
+            "score_s": 363580,
+            "score_limits": [
+              111830,
+              307930,
+              335490,
+              363580
+            ],
+            "combo_limits": [
+              159,
+              265,
+              371,
+              530
+            ],
+            "chart_sha256": "e3da1b52e49f51baccbfc496e7473f8d416834439fafe9cf681c700b95c287e7",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 272,
+            "title": "Dancing stars on me!",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 276,
+            "live_difficulty_id": 400218,
+            "notes": 453,
+            "score_s": 334767,
+            "score_limits": [
+              95583,
+              239184,
+              286749,
+              334767
+            ],
+            "combo_limits": [
+              136,
+              227,
+              318,
+              453
+            ],
+            "chart_sha256": "f209f792eef87147d90af459942c5e170fbc3c40566af9bc853ed098791cfbe8",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 10
+          }
+        ],
+        [
+          {
+            "track_id": 214,
+            "title": "それは僕たちの奇跡",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 233,
+            "live_difficulty_id": 400178,
+            "notes": 460,
+            "score_s": 315560,
+            "score_limits": [
+              97060,
+              267260,
+              291180,
+              315560
+            ],
+            "combo_limits": [
+              138,
+              230,
+              322,
+              460
+            ],
+            "chart_sha256": "7315f96870acf39c095cd7ce9e98233fff2fd081ea2aba0571773a411b72cc12",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 204,
+            "title": "夢なき夢は夢じゃない",
+            "attribute": 1,
+            "difficulty": 4,
+            "live_setting_id": 222,
+            "live_difficulty_id": 400174,
+            "notes": 612,
+            "score_s": 441864,
+            "score_limits": [
+              135864,
+              373932,
+              407592,
+              441864
+            ],
+            "combo_limits": [
+              184,
+              306,
+              429,
+              612
+            ],
+            "chart_sha256": "46a4c6db51f2a99219dac91e5d0811e4d334a6e91aa6571776c4b748ab211ff6",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 309,
+            "title": "純愛レンズ",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 261,
+            "live_difficulty_id": 400222,
+            "notes": 550,
+            "score_s": 406450,
+            "score_limits": [
+              116050,
+              290400,
+              348150,
+              406450
+            ],
+            "combo_limits": [
+              165,
+              275,
+              385,
+              550
+            ],
+            "chart_sha256": "4ec219b8ffb51658ddd68ea37aa1782bc8cbec91395095134d37fabd0d804226",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 17,
+            "title": "乙女式れんあい塾",
+            "attribute": 2,
+            "difficulty": 4,
+            "live_setting_id": 171,
+            "live_difficulty_id": 400160,
+            "notes": 553,
+            "score_s": 399266,
+            "score_limits": [
+              122766,
+              337883,
+              368298,
+              399266
+            ],
+            "combo_limits": [
+              166,
+              277,
+              388,
+              553
+            ],
+            "chart_sha256": "c53a32da6ceefabcff0cceef9b1f06c4724928f8e07e21634ae344736b32682e",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 374,
+            "title": "私たちは未来の花",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 365,
+            "live_difficulty_id": 400223,
+            "notes": 559,
+            "score_s": 413101,
+            "score_limits": [
+              117949,
+              295152,
+              353847,
+              413101
+            ],
+            "combo_limits": [
+              168,
+              280,
+              392,
+              559
+            ],
+            "chart_sha256": "04551a366edd7b8bed6285ea4f5317574f89f40cc6bfdd6e080adf53904de88d",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 449,
+            "title": "ずるいよMagnetic today",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 398,
+            "live_difficulty_id": 400202,
+            "notes": 537,
+            "score_s": 396843,
+            "score_limits": [
+              113307,
+              283536,
+              339921,
+              396843
+            ],
+            "combo_limits": [
+              162,
+              269,
+              376,
+              537
+            ],
+            "chart_sha256": "cc61336b585ef86cbdc5df69299b63cb8638007ecfa0cbda2d3ccee524e281dc",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 10
+          },
+          {
+            "track_id": 281,
+            "title": "勇気のReason",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 239,
+            "live_difficulty_id": 400221,
+            "notes": 473,
+            "score_s": 349547,
+            "score_limits": [
+              99803,
+              249744,
+              299409,
+              349547
+            ],
+            "combo_limits": [
+              142,
+              237,
+              332,
+              473
+            ],
+            "chart_sha256": "037a2f5042ac12a964ea7cc9dc015fa269cc9198399cf70b596851ef306bad3c",
+            "resource_verified": true,
+            "random_flag": true,
+            "asset_background_id": 32
+          },
+          {
+            "track_id": 19,
+            "title": "soldier game",
+            "attribute": 3,
+            "difficulty": 4,
+            "live_setting_id": 180,
+            "live_difficulty_id": 400164,
+            "notes": 563,
+            "score_s": 406486,
+            "score_limits": [
+              124986,
+              343993,
+              374958,
+              406486
+            ],
+            "combo_limits": [
+              169,
+              282,
+              395,
+              563
+            ],
+            "chart_sha256": "6866988a4b68e65bcd3cef7d085745ca5206fc0eb7359c424b448e94f4231110",
+            "resource_verified": true,
+            "random_flag": false,
+            "asset_background_id": 32
+          }
+        ]
+      ],
+      "guest_rate": [
+        2500,
+        3250,
+        4000,
+        4750,
+        5500
+      ],
+      "drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 78,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 18,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 4,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 75,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 20,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 5,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 72,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 22,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 6,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 69,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 24,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 7,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 66,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 26,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 8,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ],
+      "boosted_drops": [
+        [
+          {
+            "grade": "bronze",
+            "weight": 65,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 28,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 7,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 62,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 30,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 8,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 59,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 32,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 9,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 56,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 34,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 10,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ],
+        [
+          {
+            "grade": "bronze",
+            "weight": 53,
+            "reward": {
+              "key": "box-bronze",
+              "threshold": 1,
+              "kind": "coin",
+              "item_id": 0,
+              "amount": 1000
+            }
+          },
+          {
+            "grade": "silver",
+            "weight": 36,
+            "reward": {
+              "key": "box-silver",
+              "threshold": 1,
+              "kind": "social",
+              "item_id": 0,
+              "amount": 500
+            }
+          },
+          {
+            "grade": "gold",
+            "weight": 11,
+            "reward": {
+              "key": "box-gold",
+              "threshold": 1,
+              "kind": "loveca",
+              "item_id": 0,
+              "amount": 1
+            }
+          }
+        ]
+      ]
+    }
+  ],
+  "lp_factors": [
+    1
+  ],
+  "score_percent": [
+    100,
+    105,
+    110,
+    115,
+    120
+  ],
+  "combo_percent": [
+    100,
+    102,
+    104,
+    106,
+    108
+  ],
+  "arrangements": [
+    {
+      "name": "提升经验值",
+      "item_id": 1,
+      "cost": 15000,
+      "effect": "exp",
+      "value": 10
+    },
+    {
+      "name": "提升活动点数",
+      "item_id": 2,
+      "cost": 5000,
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "name": "提升点击分数",
+      "item_id": 3,
+      "cost": 12500,
+      "effect": "score",
+      "value": 10
+    },
+    {
+      "name": "提升特技发动率",
+      "item_id": 4,
+      "cost": 12500,
+      "effect": "skill",
+      "value": 10
+    },
+    {
+      "name": "完美支援",
+      "item_id": 5,
+      "cost": 25000,
+      "effect": "perfect_support",
+      "value": 5
+    },
+    {
+      "name": "提升报酬概率",
+      "item_id": 6,
+      "cost": 50000,
+      "effect": "drop",
+      "value": 20
+    }
+  ],
+  "guests": [
+    {
+      "unit_id": 161,
+      "member": 2,
+      "costume": "cheer",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 162,
+      "member": 4,
+      "costume": "cheer",
+      "year": 2,
+      "group": "lily white",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 163,
+      "member": 8,
+      "costume": "cheer",
+      "year": 1,
+      "group": "Printemps",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 164,
+      "member": 7,
+      "costume": "cheer",
+      "year": 3,
+      "group": "lily white",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 165,
+      "member": 1,
+      "costume": "cheer",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 169,
+      "member": 3,
+      "costume": "cheer",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 170,
+      "member": 6,
+      "costume": "cheer",
+      "year": 1,
+      "group": "BiBi",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 171,
+      "member": 9,
+      "costume": "cheer",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 172,
+      "member": 5,
+      "costume": "cheer",
+      "year": 1,
+      "group": "lily white",
+      "effect": "pt",
+      "value": 10
+    },
+    {
+      "unit_id": 278,
+      "member": 1,
+      "costume": "fruit",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 279,
+      "member": 3,
+      "costume": "fruit",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 280,
+      "member": 5,
+      "costume": "fruit",
+      "year": 1,
+      "group": "lily white",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 281,
+      "member": 8,
+      "costume": "fruit",
+      "year": 1,
+      "group": "Printemps",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 282,
+      "member": 2,
+      "costume": "fruit",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 295,
+      "member": 6,
+      "costume": "fruit",
+      "year": 1,
+      "group": "BiBi",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 296,
+      "member": 7,
+      "costume": "fruit",
+      "year": 3,
+      "group": "lily white",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 297,
+      "member": 9,
+      "costume": "fruit",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 298,
+      "member": 4,
+      "costume": "fruit",
+      "year": 2,
+      "group": "lily white",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 374,
+      "member": 1,
+      "costume": "qipao",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 375,
+      "member": 2,
+      "costume": "qipao",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 376,
+      "member": 5,
+      "costume": "qipao",
+      "year": 1,
+      "group": "lily white",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 377,
+      "member": 7,
+      "costume": "qipao",
+      "year": 3,
+      "group": "lily white",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 378,
+      "member": 3,
+      "costume": "qipao",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 394,
+      "member": 4,
+      "costume": "qipao",
+      "year": 2,
+      "group": "lily white",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 395,
+      "member": 6,
+      "costume": "qipao",
+      "year": 1,
+      "group": "BiBi",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 396,
+      "member": 8,
+      "costume": "qipao",
+      "year": 1,
+      "group": "Printemps",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 397,
+      "member": 9,
+      "costume": "qipao",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 588,
+      "member": 3,
+      "costume": "game",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 589,
+      "member": 4,
+      "costume": "game",
+      "year": 2,
+      "group": "lily white",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 590,
+      "member": 5,
+      "costume": "game",
+      "year": 1,
+      "group": "lily white",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 591,
+      "member": 7,
+      "costume": "game",
+      "year": 3,
+      "group": "lily white",
+      "effect": "pt",
+      "value": 5
+    },
+    {
+      "unit_id": 592,
+      "member": 9,
+      "costume": "game",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "perfect_support",
+      "value": 1
+    },
+    {
+      "unit_id": 599,
+      "member": 2,
+      "costume": "game",
+      "year": 3,
+      "group": "BiBi",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 600,
+      "member": 6,
+      "costume": "game",
+      "year": 1,
+      "group": "BiBi",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 601,
+      "member": 8,
+      "costume": "game",
+      "year": 1,
+      "group": "Printemps",
+      "effect": "coin",
+      "value": 5
+    },
+    {
+      "unit_id": 602,
+      "member": 1,
+      "costume": "game",
+      "year": 2,
+      "group": "Printemps",
+      "effect": "pt",
+      "value": 5
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": 1,
+      "match": "year",
+      "match_value": "1",
+      "condition": "full_hp",
+      "effect": "lp",
+      "value": 20,
+      "asset_name": "assets/image/event/cf0521/ms_m_type_01.png"
+    },
+    {
+      "mission_id": 2,
+      "match": "year",
+      "match_value": "2",
+      "condition": "full_hp",
+      "effect": "exp",
+      "value": 20,
+      "asset_name": "assets/image/event/cf0521/ms_m_type_02.png"
+    },
+    {
+      "mission_id": 3,
+      "match": "year",
+      "match_value": "3",
+      "condition": "full_hp",
+      "effect": "pt",
+      "value": 20,
+      "asset_name": "assets/image/event/cf0521/ms_m_type_03.png"
+    },
+    {
+      "mission_id": 4,
+      "match": "group",
+      "match_value": "Printemps",
+      "condition": "full_combo",
+      "effect": "pt",
+      "value": 30,
+      "asset_name": "assets/image/event/cf0521/ms_m_type_04.png"
+    },
+    {
+      "mission_id": 5,
+      "match": "group",
+      "match_value": "lily white",
+      "condition": "full_combo",
+      "effect": "lp",
+      "value": 30,
+      "asset_name": "assets/image/event/cf0521/ms_m_type_05.png"
+    },
+    {
+      "mission_id": 6,
+      "match": "group",
+      "match_value": "BiBi",
+      "condition": "full_combo",
+      "effect": "exp",
+      "value": 30,
+      "asset_name": "assets/image/event/cf0521/ms_m_type_06.png"
+    },
+    {
+      "mission_id": 7,
+      "match": "costume",
+      "match_value": "game",
+      "condition": "score_s",
+      "effect": "pt",
+      "value": 10,
+      "asset_name": "assets/image/event/cf0521/ms_m_group_01.png"
+    },
+    {
+      "mission_id": 8,
+      "match": "costume",
+      "match_value": "qipao",
+      "condition": "score_s",
+      "effect": "lp",
+      "value": 10,
+      "asset_name": "assets/image/event/cf0521/ms_m_group_02.png"
+    },
+    {
+      "mission_id": 9,
+      "match": "costume",
+      "match_value": "fruit",
+      "condition": "score_s",
+      "effect": "exp",
+      "value": 10,
+      "asset_name": "assets/image/event/cf0521/ms_m_group_04.png"
+    },
+    {
+      "mission_id": 10,
+      "match": "costume",
+      "match_value": "cheer",
+      "condition": "score_s",
+      "effect": "gold",
+      "value": 1,
+      "asset_name": "assets/image/event/cf0521/ms_m_group_05.png"
+    }
+  ],
+  "rewards": [
+    {
+      "key": "jp-067-t3-r1",
+      "threshold": 20,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 5000
+    },
+    {
+      "key": "jp-067-t3-r2",
+      "threshold": 100,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 300
+    },
+    {
+      "key": "jp-067-t3-r3",
+      "threshold": 500,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r4",
+      "threshold": 1000,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 5000
+    },
+    {
+      "key": "jp-067-t3-r5",
+      "threshold": 2000,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r6",
+      "threshold": 3000,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 400
+    },
+    {
+      "key": "jp-067-t3-r7",
+      "threshold": 4500,
+      "kind": "unit",
+      "item_id": 836,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r8",
+      "threshold": 6000,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 10000
+    },
+    {
+      "key": "jp-067-t3-r9",
+      "threshold": 8000,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r10",
+      "threshold": 10000,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 15000
+    },
+    {
+      "key": "jp-067-t3-r11",
+      "threshold": 12500,
+      "kind": "unit",
+      "item_id": 89,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r12",
+      "threshold": 15000,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 500
+    },
+    {
+      "key": "jp-067-t3-r13",
+      "threshold": 17500,
+      "kind": "unit",
+      "item_id": 28,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r14",
+      "threshold": 20000,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 20000
+    },
+    {
+      "key": "jp-067-t3-r15",
+      "threshold": 22500,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 500
+    },
+    {
+      "key": "jp-067-t3-r16",
+      "threshold": 25000,
+      "kind": "unit",
+      "item_id": 837,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r17",
+      "threshold": 27500,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 750
+    },
+    {
+      "key": "jp-067-t3-r18",
+      "threshold": 30000,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 25000
+    },
+    {
+      "key": "jp-067-t3-r19",
+      "threshold": 32500,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 750
+    },
+    {
+      "key": "jp-067-t3-r20",
+      "threshold": 35000,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r21",
+      "threshold": 37500,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 30000
+    },
+    {
+      "key": "jp-067-t3-r22",
+      "threshold": 40000,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 750
+    },
+    {
+      "key": "jp-067-t3-r23",
+      "threshold": 42500,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r24",
+      "threshold": 45000,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 40000
+    },
+    {
+      "key": "jp-067-t3-r25",
+      "threshold": 47500,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 1000
+    },
+    {
+      "key": "jp-067-t3-r26",
+      "threshold": 50000,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r27",
+      "threshold": 52500,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 50000
+    },
+    {
+      "key": "jp-067-t3-r28",
+      "threshold": 55000,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 1000
+    },
+    {
+      "key": "jp-067-t3-r29",
+      "threshold": 57500,
+      "kind": "coin",
+      "item_id": 0,
+      "amount": 60000
+    },
+    {
+      "key": "jp-067-t3-r30",
+      "threshold": 60000,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 2
+    },
+    {
+      "key": "jp-067-t3-r31",
+      "threshold": 64000,
+      "kind": "social",
+      "item_id": 0,
+      "amount": 1500
+    },
+    {
+      "key": "jp-067-t3-r32",
+      "threshold": 70000,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 2
+    },
+    {
+      "key": "jp-067-t3-r33",
+      "threshold": 80000,
+      "kind": "loveca",
+      "item_id": 0,
+      "amount": 3
+    },
+    {
+      "key": "jp-067-t3-r34",
+      "threshold": 100000,
+      "kind": "item",
+      "item_id": 1,
+      "amount": 1
+    },
+    {
+      "key": "jp-067-t3-r35",
+      "threshold": 125000,
+      "kind": "item",
+      "item_id": 1,
+      "amount": 1
+    }
+  ],
+  "rank_rewards": [
+    {
+      "metric": "pt",
+      "first": 1,
+      "last": 10000,
+      "reward": {
+        "key": "jp-067-t4-r1",
+        "threshold": 1,
+        "kind": "unit",
+        "item_id": 837,
+        "amount": 2
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 1,
+      "last": 10000,
+      "reward": {
+        "key": "jp-067-t4-r2",
+        "threshold": 1,
+        "kind": "unit",
+        "item_id": 836,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 1,
+      "last": 10000,
+      "reward": {
+        "key": "jp-067-t4-r3",
+        "threshold": 1,
+        "kind": "item",
+        "item_id": 1,
+        "amount": 2
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 10001,
+      "last": 50000,
+      "reward": {
+        "key": "jp-067-t4-r4",
+        "threshold": 10001,
+        "kind": "unit",
+        "item_id": 837,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 10001,
+      "last": 50000,
+      "reward": {
+        "key": "jp-067-t4-r5",
+        "threshold": 10001,
+        "kind": "unit",
+        "item_id": 836,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 10001,
+      "last": 50000,
+      "reward": {
+        "key": "jp-067-t4-r6",
+        "threshold": 10001,
+        "kind": "item",
+        "item_id": 1,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 50001,
+      "last": 120000,
+      "reward": {
+        "key": "jp-067-t4-r7",
+        "threshold": 50001,
+        "kind": "unit",
+        "item_id": 836,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 50001,
+      "last": 120000,
+      "reward": {
+        "key": "jp-067-t4-r8",
+        "threshold": 50001,
+        "kind": "item",
+        "item_id": 1,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 50001,
+      "last": 120000,
+      "reward": {
+        "key": "jp-067-t4-r9",
+        "threshold": 50001,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 3
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 120001,
+      "last": 250000,
+      "reward": {
+        "key": "jp-067-t4-r10",
+        "threshold": 120001,
+        "kind": "unit",
+        "item_id": 836,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 120001,
+      "last": 250000,
+      "reward": {
+        "key": "jp-067-t4-r11",
+        "threshold": 120001,
+        "kind": "item",
+        "item_id": 1,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 120001,
+      "last": 250000,
+      "reward": {
+        "key": "jp-067-t4-r12",
+        "threshold": 120001,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 2
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 250001,
+      "last": 450000,
+      "reward": {
+        "key": "jp-067-t4-r13",
+        "threshold": 250001,
+        "kind": "unit",
+        "item_id": 836,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 250001,
+      "last": 450000,
+      "reward": {
+        "key": "jp-067-t4-r14",
+        "threshold": 250001,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 4
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 450001,
+      "last": 700000,
+      "reward": {
+        "key": "jp-067-t4-r15",
+        "threshold": 450001,
+        "kind": "unit",
+        "item_id": 836,
+        "amount": 1
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 450001,
+      "last": 700000,
+      "reward": {
+        "key": "jp-067-t4-r16",
+        "threshold": 450001,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 2
+      }
+    },
+    {
+      "metric": "pt",
+      "first": 700001,
+      "last": 1000000,
+      "reward": {
+        "key": "jp-067-t4-r17",
+        "threshold": 700001,
+        "kind": "loveca",
+        "item_id": 0,
+        "amount": 1
+      }
+    }
+  ],
+  "score_ranking": false,
+  "continue_cost": 1
+}

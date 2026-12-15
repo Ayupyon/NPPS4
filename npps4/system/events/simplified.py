@@ -176,6 +176,8 @@ def compile_song(database: sqlite3.Connection, kind: schedule.EventType, song: d
 
 def compile_event(data: dict, base: pathlib.Path) -> schedule.Event:
     kind = schedule.EventType(data["event_type"])
+    if kind == schedule.EventType.CHALLENGE_FESTIVAL:
+        raise ValueError("CF requires an explicit v1 per-round definition; v2 compilation is not available")
     key = data["instance_key"]
     event_id = data["event_id"]
     timing = data["schedule"]

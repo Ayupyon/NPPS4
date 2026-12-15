@@ -39,14 +39,21 @@ def model_metadata() -> sqlalchemy.MetaData:
     import npps4.db.marathon
     import npps4.db.score_match
     import npps4.db.team_duty
+    import npps4.system.challenge_festival.tables
     import npps4.system.medley.tables
 
     metadata = sqlalchemy.MetaData()
-    for source in (
+    sources = [
         npps4.db.main.common.Base.metadata,
         npps4.db.team_duty.metadata,
         npps4.system.medley.tables.Base.metadata,
-    ):
+    ]
+    # The maintainer publishes the CF revision separately. Match the checked-out
+    # Alembic head, never infer a valid schema from missing tables in a backup.
+    head = alembic.script.ScriptDirectory.from_config(migration_config()).get_current_head()
+    if head != "ace019120301":
+        sources.append(npps4.system.challenge_festival.tables.Base.metadata)
+    for source in sources:
         for table in source.tables.values():
             table.to_metadata(metadata)
     return metadata

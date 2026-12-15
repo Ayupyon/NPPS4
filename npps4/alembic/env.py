@@ -28,6 +28,7 @@ import npps4.db.main as npps4_model
 import npps4.db.marathon
 import npps4.db.score_match
 import npps4.db.team_duty
+import npps4.system.challenge_festival.tables
 import npps4.system.medley.tables
 import npps4.config.config as npps4_config
 import npps4.evloop
@@ -36,6 +37,7 @@ target_metadata = [
     npps4_model.common.Base.metadata,
     npps4.db.team_duty.metadata,
     npps4.system.medley.tables.Base.metadata,
+    npps4.system.challenge_festival.tables.Base.metadata,
 ]
 
 # other values from the config, defined by the needs of env.py,
