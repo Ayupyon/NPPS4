@@ -12,6 +12,7 @@ from .. import marathon
 from .. import score_match
 from .. import score_match_delivery
 from .. import team_duty
+from ..challenge_festival import entry as challenge_entry
 from ..medley import entry as medley_entry
 
 from typing import Protocol
@@ -115,11 +116,36 @@ class MedleyProvider:
         return Listing(descriptor, package.assets.banner, event.event_id)
 
 
+class ChallengeProvider:
+    async def listing(self, context: idol.SchoolIdolUserParams, event: schedule.Event) -> Listing | None:
+        if event.rules not in await challenge_entry.visible(context):
+            return None
+        rules = event.rules
+        descriptor = dict(
+            event_id=event.event_id,
+            event_category=4,
+            event_category_id=4,
+            name=rules.name,
+            description=rules.name,
+            member_category=1,
+            open_date=util.timestamp_to_datetime(rules.start_at),
+            start_date=util.timestamp_to_datetime(rules.start_at),
+            end_date=util.timestamp_to_datetime(rules.end_at),
+            close_date=util.timestamp_to_datetime(rules.close_at),
+            banner_asset_name=rules.banner_asset,
+            result_banner_asset_name=rules.banner_asset,
+            banner_se_asset_name="",
+            cf_assets=rules.revision,
+        )
+        return Listing(descriptor, rules.banner_asset, banner_id(event.instance_key))
+
+
 PROVIDERS: dict[schedule.EventType, EventProvider] = {
     schedule.EventType.MARATHON: MarathonProvider(),
     schedule.EventType.SCORE_MATCH: ScoreMatchProvider(),
     schedule.EventType.TEAM_DUTY: TeamDutyProvider(),
     schedule.EventType.MEDLEY_FESTIVAL: MedleyProvider(),
+    schedule.EventType.CHALLENGE_FESTIVAL: ChallengeProvider(),
 }
 
 

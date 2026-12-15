@@ -72,9 +72,11 @@ def test_instance() -> str:
     from .system.events import schedule
 
     return "+".join(
-        event.options["server_info_instance"]
-        for event in schedule.current().instances(schedule.EventType.MEDLEY_FESTIVAL)
-        if event.options.get("server_info_instance")
+        dict.fromkeys(
+            event.options["server_info_instance"]
+            for event in schedule.current().events
+            if event.enabled and event.options.get("server_info_instance")
+        )
     )
 
 

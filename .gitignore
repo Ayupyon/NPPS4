@@ -19,3 +19,6 @@
 /backups/
 /*.lnk
 /static/net-check-*/
+/static/challenge/entry-*.zip
+/resources/events/cf-69-*.json
+/resources/events/schedule-with-cf-*.json

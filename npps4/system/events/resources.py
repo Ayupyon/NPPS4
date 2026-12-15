@@ -1,6 +1,7 @@
 """Dispatch event downloads, login acknowledgements, and presentations."""
 
 import functools
+import hashlib
 import pathlib
 
 from . import schedule
@@ -14,6 +15,7 @@ from .. import marathon
 from .. import score_match_delivery
 from .. import team_duty
 from .. import team_duty_content
+from ..challenge_festival import entry as challenge_entry
 from ..medley import config as medley_config
 
 
@@ -45,9 +47,38 @@ async def downloads(
                     packages.append((package["zip_path"], package["zip_size"]))
             case schedule.EventType.MEDLEY_FESTIVAL:
                 packages.extend(medley_downloads(event, excluded))
+            case schedule.EventType.CHALLENGE_FESTIVAL:
+                package = challenge_download(event, excluded)
+                if package and event.rules in await challenge_entry.visible(context):
+                    packages.append(package)
         for path, size in packages:
             links[str(context.request.url_for("static_file", path=path))] = size
     return list(links.items())
+
+
+@functools.lru_cache(maxsize=16)
+def _file_digest(path: pathlib.Path, size: int, mtime_ns: int, ctime_ns: int) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def challenge_download(event: schedule.Event, excluded: list[int]) -> tuple[str, int] | None:
+    package = event.options.get("entry_download")
+    if not package or package["package_id"] in excluded:
+        return None
+    if any(package[k] != getattr(event.rules, k) for k in ("revision", "start_at", "end_at", "close_at")):
+        return None
+    name = package["zip_path"]
+    if not name.startswith("challenge/"):
+        raise ValueError("Invalid CF package path")
+    path = event_presentation.inside(pathlib.Path(config.ROOT_DIR) / "static", name)
+    stat = path.stat()
+    if (
+        stat.st_size != package["zip_size"]
+        or _file_digest(path, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns) != package["zip_sha256"]
+    ):
+        raise ValueError("CF entry package does not match its release manifest")
+    return name, stat.st_size
 
 
 def medley_downloads(event: schedule.Event, excluded: list[int]) -> list[tuple[str, int]]:

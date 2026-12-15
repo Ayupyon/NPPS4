@@ -16,6 +16,7 @@ class EventType(enum.StrEnum):
     MARATHON = "marathon"
     SCORE_MATCH = "score_match"
     MEDLEY_FESTIVAL = "medley_festival"
+    CHALLENGE_FESTIVAL = "challenge_festival"
     TEAM_DUTY = "team_duty"
 
 
@@ -95,6 +96,10 @@ class EventScheduler:
         for previous, following in zip(marathons, marathons[1:]):
             if previous.window.end_at > following.window.start_at:
                 raise ValueError("Overlapping active Marathon windows")
+        challenges = self.instances(EventType.CHALLENGE_FESTIVAL)
+        for previous, following in zip(challenges, challenges[1:]):
+            if previous.window.close_at > following.window.open_at:
+                raise ValueError("Overlapping visible CF windows conflict with native challengeInfo cache")
 
     def instances(self, kind: EventType) -> tuple[Event, ...]:
         return tuple(event for event in self.by_type[kind] if event.enabled)
@@ -122,6 +127,12 @@ def marathon_events(policy: dict, options: dict) -> list[Event]:
 
 
 def legacy(kind: EventType, path: pathlib.Path, options: dict) -> list[Event]:
+    if kind == EventType.CHALLENGE_FESTIVAL:
+        from ..challenge_festival import config as challenge_config
+
+        event = challenge_config.load(path)
+        window = Window(event.start_at, event.start_at, event.end_at, event.settle_until, event.close_at)
+        return [Event(kind, event.event_id, event.instance_key, window, event, options, event.enabled)]
     if kind == EventType.MEDLEY_FESTIVAL:
         from ..medley import catalog
 

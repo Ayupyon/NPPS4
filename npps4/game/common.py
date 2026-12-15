@@ -8,6 +8,7 @@ from ..system import marathon
 from ..system import reward
 from ..system import reward_egg
 from ..system import user
+from ..system.medley import catalog
 from . import mf_candidate
 
 
@@ -40,7 +41,9 @@ class CommonRecoveryEnergyResponse(common.TimestampMixin):
 @idol.register("common", "liveResume")
 async def common_liveresume(context: mf_candidate.MFContext, request: CommonLiveResumeRequest) -> None:
     if request.cancel:
-        if request.mf_event_id in mf_candidate.CATALOG and request.mf_session_id:
+        if request.mf_event_id is not None and request.mf_session_id:
+            if catalog.get(request.mf_event_id) is None:
+                return
             mf = mf_candidate.service(context)
             _, actor, _ = await mf._lock(request.mf_event_id)
             if actor.active_session == request.mf_session_id:
