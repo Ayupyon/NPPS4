@@ -8,6 +8,16 @@ def chunk(kind: bytes, payload: bytes) -> bytes:
     return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
 
 
+def rgba_png(width: int, height: int, last_filter: int = 0) -> bytes:
+    """Generate scanlines without allocating a full high-resolution raster."""
+    header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    row = bytes(4 * width + 1)
+    encoder = zlib.compressobj(level=1)
+    pixels = b"".join(encoder.compress(row) for _ in range(height - 1))
+    pixels += encoder.compress(bytes([last_filter]) + row[1:]) + encoder.flush()
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+
+
 def indexed_cases() -> tuple[dict[str, bytes], dict[str, bytes]]:
     signature = b"\x89PNG\r\n\x1a\n"
     header = chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 3, 0, 0, 0))

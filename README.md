@@ -301,7 +301,7 @@ Preview audio caching options under `[static_assets]`:
 3. `audio-cache` / `n4dlapi-range`: Official audio indexed in `songs/official_audio_index.json`, fetched via verified ZIP byte-range requests and HonokaMiku decryption, then stored in `preview_audio_cache_dir` so browser `<audio>` HTTP `206` range seeking is served from disk.
 4. `n4dlapi`: Fallback raw asset proxy via the configured `n4dlapi` backend.
 
-To enable GitHub-backed song editing and server sync status in the standalone Admin API (`npps4.admin_api.app`),
+To enable GitHub-backed song, item and member editing in the standalone Admin API (`npps4.admin_api.app`),
 configure `[static_assets.github]` in `config.toml`:
 
 ```toml
@@ -312,7 +312,14 @@ token_env = "STATIC_ASSETS_GITHUB_TOKEN"
 sync_trigger_file = "/run/npps4/sync.trigger"
 ```
 
-- `repo` / `branch`: GitHub repository and branch holding `songs/` source documents, charts, and assets.
+- `repo` and `branch` select the GitHub repository and branch holding songs, items and member overrides.
+- The member editor requires `units/overrides.json` and `units/editor-rules.json` on that branch. Install those files before enabling writes. The token stays on the server.
+- Member reads and writes return the server-selected repository, branch and document path in `target` alongside `base_commit_sha`. These fields let operators review the destination. Only send the revision and mutation fields on save. All uploaded originals and cropped images share the destination repository's visibility.
+- Each custom art slot can use `frames[slot].mode` of `fixed` (512 × 720) or `crop`. A crop stores the full source, normalized offsets `x` and `y`, zoom percentage and a separate plain 512 × 720 PNG. Pass the PNG as base64 in `rendered` for a changed crop. Unchanged crops can reuse their digest. Read the result with `&cropped=true` on the revision-pinned artwork URL.
+- Custom members additionally use `units/custom.json` and `units/custom-rules.json`. Authenticated `GET /api/v1/members/custom` returns the document and revision. Use `POST` on that path to allocate an ID, or `PUT /api/v1/members/custom/{id}` to update a saved member. Send `base_commit_sha`, the single member as `document`, and the usual CSRF header.
+- The custom member `kind` uses catalog IDs 1 regular, 2 event, 3 promotional, 4 practice, 5 BOX, 6 costume, 7 LIVE ARENA. Legacy records default to 1. Use the matching 59.4 custom rules export for all seven kinds. BOX and costume require an awakened UR. Practice and arena have a single non-awakened state. Practice, costume and arena have one level and no leader skill. Only practice can use skill EXP templates.
+- The member's `art.main` and optional `art.awakened` accept a base64 PNG without a data URL prefix, or the same slot's previous SHA-256 digest to keep the image. Omitting an existing secondary slot removes it on update. The server commits the record and PNG changes together. Read the image with `GET /api/v1/members/custom/{id}/art/{slot}?ref={base_commit_sha}`. This editor does not publish client bundles.
+- Authenticated `GET /api/v1/members/overrides` returns the document and `base_commit_sha`. Submit that revision, a full per-card `document` and optional `sync_unit_ids` to `PUT /api/v1/members/{unit_id}/overrides` with the usual CSRF header. An empty changes map without template or growth restores original values. For shared skill edits include the source and the complete confirmed group. A stale revision returns 409. One commit updates the source configuration only. No player database is modified.
 - `token_env`: Environment variable name containing the GitHub PAT (read-only routes work without a token for public repos or local fallback; mutations require write access).
 - `sync_trigger_file`: Local trigger file path written by `POST /api/v1/assets/sync-now` for host sync watchers.
 
