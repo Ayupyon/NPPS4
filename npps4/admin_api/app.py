@@ -14,7 +14,7 @@ import fastapi
 import fastapi.middleware.cors
 import fastapi.responses
 
-from . import auth, items, songs
+from . import auth, items, members, songs
 from ..config import data
 from ..system import online_monitor
 
@@ -168,6 +168,7 @@ def create_app(
 
     protected.include_router(songs.create_router(source))
     protected.include_router(items.create_router(source))
+    protected.include_router(members.create_router())
     application.include_router(public)
     application.include_router(protected)
     return application

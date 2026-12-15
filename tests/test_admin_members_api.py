@@ -1,0 +1,132 @@
+"""Exercise member overrides against the existing GitHub HTTP fixture."""
+
+import json
+import os
+import unittest
+import unittest.mock
+
+import fastapi.testclient
+
+from npps4.admin_api import app, auth, github_repo, members
+from npps4.config import config, data
+
+from tests import test_admin_songs_api
+
+API = "/api/v1/members"
+CSRF = {"X-Requested-With": "XMLHttpRequest"}
+VERSION = {"schema_version": 1, "base_client_version": "59.4"}
+RULES = VERSION | {
+    "units": {
+        "50": [1, "R", 1, 60, [2, 771, 771, 771], 0],
+        "52": [1, "R", 2, 60, [2, 771, 771, 771], 0],
+        "53": [1, "R", 3, 60, [2, 771, 771, 771], 0],
+        "54": [1, "SR", 1, 80, [2, 771, 771, 771], 0],
+        "55": [7, "R", 1, 60, [2, 771, 771, 771], 0],
+        "132": [58, "UR", 1, 500, [2, 1491, 1491, 1491], 1],
+        "202": [0, "N", 1, 40, [1, 1, 1, 1], -1],
+    },
+    "skills": {"1": [11, 1, 9, "012"], "7": [9, 1, 9, "012"], "58": [5, 3, 16, "013"], "763": [2000, 3, 16, "0123"]},
+}
+TEMPLATE = {"sid": 7, "effect": 9, "trigger": 1}
+GROWTH = {"mode": "manual", "curve": 1, "levels": [1, 40, 60], "edits": {"manual.22.2": "4000"}}
+
+
+class AdminMembers(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.password_hash = auth.hash_password("member-tests")
+
+    def setUp(self):
+        self.initial = VERSION | {
+            "overrides": {"52": {"unitId": 52, "changes": {"skill.1.0": 8, "stat.0": 8}, "growth": GROWTH}}
+        }
+        self.remote = test_admin_songs_api.GitHubMock({members.PATH: self.initial, members.RULES: RULES})
+        settings = data.StaticAssetsGitHub(repo="example/assets", token_env="MEMBER_TEST_TOKEN")
+        self.enterContext(unittest.mock.patch.object(config, "get_static_assets_github", return_value=settings))
+        self.enterContext(unittest.mock.patch.dict(os.environ, {"MEMBER_TEST_TOKEN": "test-token"}))
+        repo_class = github_repo.GitHubRepository
+        self.enterContext(
+            unittest.mock.patch.object(
+                github_repo, "GitHubRepository", side_effect=lambda: repo_class(self.remote.transport)
+            )
+        )
+        admin = data._AdminAPI(admin_password_hash=self.password_hash, cookie_secure=False, auto_start_collector=False)
+        self.client = self.enterContext(fastapi.testclient.TestClient(app.create_app(admin)))
+        self.client.post("/api/v1/auth/login", json={"password": "member-tests"})
+
+    def put(self, changes: dict, group: list | None = None, identity: int = 50, **extra):
+        return self.client.put(
+            f"{API}/{identity}/overrides",
+            headers=CSRF,
+            json={
+                "base_commit_sha": self.remote.head,
+                "sync_unit_ids": group or [],
+                "document": {"unitId": identity, "changes": changes, **extra},
+            },
+        )
+
+    def test_sync_and_restore(self):
+        original = self.client.get(API + "/overrides").json()
+        self.assertEqual(original, {"base_commit_sha": "base", "document": self.initial})
+        result = self.put({"stat.0": 7, "skill.1.2": 4}, [50, 52], skillTemplate=TEMPLATE)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(result.json(), self.client.get(API + "/overrides").json())
+        self.assertEqual(result.json()["base_commit_sha"], self.remote.head)
+        records = json.loads(self.remote.files[members.PATH])["overrides"]
+        self.assertEqual(set(records), {"50", "52"})
+        self.assertEqual(
+            records["52"],
+            {"unitId": 52, "changes": {"skill.1.2": 4, "stat.0": 8}, "skillTemplate": TEMPLATE, "growth": GROWTH},
+        )
+        self.assertEqual(self.put({}).status_code, 200)
+        restored = self.client.get(API + "/overrides").json()["document"]["overrides"]
+        self.assertEqual(restored, {"52": records["52"]})
+
+    def test_parameters_and_growth(self):
+        result = self.put({"skill.1.1": 0}, [50, 52])
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(
+            result.json()["document"]["overrides"]["52"]["changes"], {"skill.1.0": 8, "stat.0": 8, "skill.1.1": 0}
+        )
+        growth = {"mode": "custom", "curve": 2, "levels": [1, 100, 500], "edits": {"custom.500.1": "20000"}}
+        result = self.put({"extra.0": 10, "rate": 12, "skill.16.3": 9.125}, identity=132, growth=growth)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(result.json()["document"]["overrides"]["132"]["growth"], growth)
+
+    def test_reject_bad_input_before_commit(self):
+        for group in ([50], [52, 52], [50, 52, 53], [50, 54], [50, 55]):
+            self.assertEqual(self.put({"skill.1.1": 55}, group).status_code, 422)
+        for changes in (
+            {"stat.0": 1},
+            {"rate": True},
+            {"skill.1.1": 101},
+            {"skill.10.0": 20},
+            {"skill.1.5": 3},
+            {"skill.1.1": 33.5},
+            {"skill.1.3": 2},
+            {"extra.0": 5},
+            {"x": 5},
+        ):
+            self.assertEqual(self.put(changes).status_code, 422, changes)
+        self.assertEqual(self.put({}, identity=999).status_code, 422)
+        self.assertEqual(self.put({}, skillTemplate=TEMPLATE | {"effect": 11}).status_code, 422)
+        self.assertEqual(self.put({}, growth=GROWTH | {"edits": {"custom.2.1": "7"}}).status_code, 422)
+        self.assertEqual(self.put({}, growth=GROWTH | {"levels": [1, 61]}).status_code, 422)
+        self.assertEqual(self.put({"skill.16.3": 1.2345}, identity=132).status_code, 422)
+        self.assertEqual(self.remote.head, "base")
+        self.assertFalse(any(call[0] == "POST" for call in self.remote.calls))
+
+    def test_auth_conflicts_and_access(self):
+        path = API + "/50/overrides"
+        body = {"base_commit_sha": "base", "document": {"unitId": 50, "changes": {"stat.0": 7}}}
+        self.assertEqual(self.client.put(path, json=body).status_code, 403)
+        self.assertEqual(self.client.put(path, headers=CSRF, json=body | {"base_commit_sha": "stale"}).status_code, 409)
+        self.assertEqual(self.client.put(path, headers=CSRF, json=body | {"path": "other.json"}).status_code, 422)
+        self.remote.reject_patch = True
+        self.assertEqual(self.put({"stat.0": 7}).status_code, 409)
+        self.assertEqual(self.remote.head, "base")
+        with unittest.mock.patch.dict(os.environ, {"MEMBER_TEST_TOKEN": ""}):
+            self.assertEqual(self.put({"stat.0": 7}).status_code, 503)
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(API + "/overrides").status_code, 401)
+        self.assertEqual(self.client.put(path, json=body, headers=CSRF).status_code, 401)

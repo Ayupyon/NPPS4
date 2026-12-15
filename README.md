@@ -301,7 +301,7 @@ Preview audio caching options under `[static_assets]`:
 3. `audio-cache` / `n4dlapi-range`: Official audio indexed in `songs/official_audio_index.json`, fetched via verified ZIP byte-range requests and HonokaMiku decryption, then stored in `preview_audio_cache_dir` so browser `<audio>` HTTP `206` range seeking is served from disk.
 4. `n4dlapi`: Fallback raw asset proxy via the configured `n4dlapi` backend.
 
-To enable GitHub-backed song editing and server sync status in the standalone Admin API (`npps4.admin_api.app`),
+To enable GitHub-backed song, item and member editing in the standalone Admin API (`npps4.admin_api.app`),
 configure `[static_assets.github]` in `config.toml`:
 
 ```toml
@@ -312,7 +312,9 @@ token_env = "STATIC_ASSETS_GITHUB_TOKEN"
 sync_trigger_file = "/run/npps4/sync.trigger"
 ```
 
-- `repo` / `branch`: GitHub repository and branch holding `songs/` source documents, charts, and assets.
+- `repo` and `branch` select the GitHub repository and branch holding songs, items and member overrides.
+- The member editor requires `units/overrides.json` and `units/editor-rules.json` on that branch. Install those files before enabling writes. The token stays on the server.
+- Authenticated `GET /api/v1/members/overrides` returns the document and `base_commit_sha`. Submit that revision, a full per-card `document` and optional `sync_unit_ids` to `PUT /api/v1/members/{unit_id}/overrides` with the usual CSRF header. An empty changes map without template or growth restores original values. For shared skill edits include the source and the complete confirmed group. A stale revision returns 409. One commit updates the source configuration only. No player database is modified.
 - `token_env`: Environment variable name containing the GitHub PAT (read-only routes work without a token for public repos or local fallback; mutations require write access).
 - `sync_trigger_file`: Local trigger file path written by `POST /api/v1/assets/sync-now` for host sync watchers.
 
