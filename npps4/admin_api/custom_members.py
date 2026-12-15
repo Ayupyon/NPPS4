@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import re
+import struct
 
 import fastapi
 import pydantic
@@ -27,6 +28,18 @@ class CustomRules(members.StrictModel):
     leaders: list[int]
 
 
+class FixedFrame(members.StrictModel):
+    mode: Literal["fixed"]
+
+
+class CropFrame(members.StrictModel):
+    mode: Literal["crop"]
+    zoom: int = pydantic.Field(ge=100, le=500)
+    x: float = pydantic.Field(ge=0, le=1)
+    y: float = pydantic.Field(ge=0, le=1)
+    rendered: str
+
+
 class Member(members.StrictModel):
     name: Text
     title: Text
@@ -44,6 +57,8 @@ class Member(members.StrictModel):
     changes: dict[str, int | float] = pydantic.Field(max_length=128)
     # Requests may replace a digest with a base64 PNG. Only digests are persisted.
     art: dict[Slot, str]
+    # Older members have plain artwork only, with no declared dimensions.
+    frames: dict[Slot, FixedFrame | CropFrame] = pydantic.Field(default_factory=dict)
 
 
 class Document(members.StrictModel):
@@ -62,6 +77,8 @@ def check(member: Member, rules: members.Rules, catalog: CustomRules) -> None:
         raise ValueError("Invalid member or skill name")
     if "main" not in member.art or member.awakenedOnly and "awakened" in member.art:
         raise ValueError("Expected a main image and optionally a separate awakened image")
+    if member.frames.keys() - member.art.keys():
+        raise ValueError("Missing artwork for frame")
     kind = member.kind
     if kind in (5, 6) and not member.awakenedOnly:
         raise ValueError("BOX and costume cards start awakened")
@@ -107,15 +124,62 @@ async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Docum
             if not re.fullmatch("[1-9][0-9]{6,9}", key) or not FIRST_ID <= int(key) <= members.MAX_VALUE:
                 raise ValueError("Invalid custom ID")
             check(record, rules, catalog)
-            if any(not re.fullmatch("[0-9a-f]{64}", digest) for digest in record.art.values()):
+            crops = [frame.rendered for frame in record.frames.values() if isinstance(frame, CropFrame)]
+            if any(not re.fullmatch("[0-9a-f]{64}", digest) for digest in [*record.art.values(), *crops]):
                 raise ValueError("Invalid artwork digest")
         return doc, rules, catalog
     except (ValueError, TypeError, KeyError) as exc:
         raise fastapi.HTTPException(502, "Invalid custom member configuration in static-resources") from exc
 
 
-def image_path(identity: int, slot: Slot) -> str:
-    return f"units/custom/{identity}/{slot}.png"
+def image_path(identity: int, slot: Slot, cropped: bool = False) -> str:
+    suffix = "-crop" if cropped else ""
+    return f"units/custom/{identity}/{slot}{suffix}.png"
+
+
+def check_card_size(content: bytes) -> None:
+    if content[16:24] != struct.pack(">II", 512, 720):
+        raise fastapi.HTTPException(422, "Fixed artwork and rendered crops must be 512 x 720")
+
+
+async def prepare_art(
+    repo: github_repo.GitHubRepository, head: str, identity: int, member: Member, current: Member | None
+) -> tuple[dict[str, bytes], list[str]]:
+    previous = current.art if current else {}
+    frames = current.frames if current else {}
+    upserts: dict[str, bytes] = {}
+    deletes = [image_path(identity, slot) for slot in previous if slot not in member.art]
+    for slot, old in frames.items():
+        if isinstance(old, CropFrame) and not isinstance(member.frames.get(slot), CropFrame):
+            deletes.append(image_path(identity, slot, True))
+
+    for slot, value in member.art.items():
+        frame = member.frames.get(slot)
+        old = frames.get(slot)
+        path = image_path(identity, slot)
+        if value != previous.get(slot):
+            content = await asyncio.to_thread(item_validation.decode_png, value)
+            if isinstance(frame, FixedFrame):
+                check_card_size(content)
+            member.art[slot] = hashlib.sha256(content).hexdigest()
+            if member.art[slot] != previous.get(slot):
+                upserts[path] = content
+        elif isinstance(frame, FixedFrame) and not isinstance(old, FixedFrame):
+            check_card_size(await repo.get_file_bytes(path, head))
+
+        if not isinstance(frame, CropFrame):
+            continue
+        # Only an unchanged source and crop can reuse an existing result by digest.
+        if isinstance(old, CropFrame) and frame.rendered == old.rendered:
+            if frame != old or path in upserts:
+                raise fastapi.HTTPException(422, "Changed crop requires a new rendered PNG")
+            continue
+        rendered = await asyncio.to_thread(item_validation.decode_png, frame.rendered)
+        check_card_size(rendered)
+        frame.rendered = hashlib.sha256(rendered).hexdigest()
+        if not isinstance(old, CropFrame) or frame.rendered != old.rendered:
+            upserts[image_path(identity, slot, True)] = rendered
+    return upserts, deletes
 
 
 async def save(body: Mutation, identity: int | None = None) -> dict:
@@ -130,24 +194,14 @@ async def save(body: Mutation, identity: int | None = None) -> dict:
     elif str(identity) not in doc.members:
         raise fastapi.HTTPException(404, "Unknown custom member")
     current = doc.members.get(str(identity))
-    previous = current.art if current else {}
     member = body.document
     try:
         check(member, rules, catalog)
     except ValueError as exc:
         raise fastapi.HTTPException(422, str(exc)) from exc
-    upserts = {}
-    for slot, value in member.art.items():
-        if value == previous.get(slot):
-            continue
-        content = await asyncio.to_thread(item_validation.decode_png, value)
-        digest = hashlib.sha256(content).hexdigest()
-        member.art[slot] = digest
-        if digest != previous.get(slot):
-            upserts[image_path(identity, slot)] = content
+    upserts, deletes = await prepare_art(repo, head, identity, member, current)
     if current == member:
         raise fastapi.HTTPException(422, "No custom member changes")
-    deletes = [image_path(identity, slot) for slot in previous if slot not in member.art]
     doc.members[str(identity)] = member
     after = doc.model_dump()
     upserts[PATH] = (json.dumps(after, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
@@ -168,9 +222,9 @@ def create_router() -> fastapi.APIRouter:
 
     @router.get("/{identity}/art/{slot}")
     async def image(
-        identity: int, slot: Slot, ref: str = fastapi.Query(pattern="^[a-zA-Z0-9_-]{1,64}$")
+        identity: int, slot: Slot, ref: str = fastapi.Query(pattern="^[a-zA-Z0-9_-]{1,64}$"), cropped: bool = False
     ) -> fastapi.Response:
-        content = await github_repo.GitHubRepository().get_file_bytes(image_path(identity, slot), ref)
+        content = await github_repo.GitHubRepository().get_file_bytes(image_path(identity, slot, cropped), ref)
         if not content.startswith(b"\x89PNG\r\n\x1a\n"):
             raise fastapi.HTTPException(502, "Invalid artwork")
         return fastapi.Response(content, media_type="image/png", headers={"Cache-Control": "private, no-cache"})

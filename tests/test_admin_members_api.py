@@ -203,6 +203,61 @@ class AdminMembers(unittest.TestCase):
             stored = result.json()["document"]["members"][str(result.json()["id"])]
             self.assertEqual((stored["kind"], stored["awakenedOnly"]), (row["kind"], row["awakenedOnly"]))
 
+    def test_custom_art_framing(self):
+        path = API + "/custom"
+        small = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAC0lEQVR4nGNgwAUAABoAAbw84EEAAAAASUVORK5CYII="
+        card = (
+            "iVBORw0KGgoAAAANSUhEUgAAAgAAAALQAQAAAADOPfV4AAAARElEQVR4nO3BMQEAA"
+            "ADCoPVPbQsvoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+            "AAAAAAAHgYttAAAdHeXWsAAAAASUVORK5CYII="
+        )
+        fixed = {"mode": "fixed"}
+        crop = {"mode": "crop", "zoom": 140, "x": 0, "y": 0.75, "rendered": card}
+        record = {
+            "name": "Test",
+            "title": "",
+            "baseId": 50,
+            "rarity": "R",
+            "color": "Pure",
+            "awakenedOnly": False,
+            "sid": 0,
+            "skillName": "",
+            "lead": 0,
+            "bonusTag": 0,
+            "bonusColor": 1,
+            "growth": GROWTH,
+            "changes": {},
+            "art": {"main": small},
+            "frames": {"main": crop},
+        }
+
+        def write(document, new=False):
+            body = {"document": document, "base_commit_sha": self.remote.head}
+            if new:
+                return self.client.post(path, headers=CSRF, json=body)
+            return self.client.put(path + "/1000001", headers=CSRF, json=body)
+
+        for frame in (fixed, crop | {"zoom": 501}, crop | {"x": -1}, crop | {"rendered": small}):
+            self.assertEqual(write(record | {"frames": {"main": frame}}, True).status_code, 422)
+        self.assertEqual(write(record | {"frames": {"awakened": crop}}, True).status_code, 422)
+        self.assertEqual(self.remote.head, "base")
+        response = write(record, True)
+        self.assertEqual(response.status_code, 200, response.text)
+        saved = response.json()["document"]["members"]["1000001"]
+        self.assertEqual(len(saved["frames"]["main"]["rendered"]), 64)
+        self.assertEqual(
+            self.client.get(f"{path}/1000001/art/main?ref={self.remote.head}&cropped=true").content,
+            base64.b64decode(card),
+        )
+        self.assertEqual(write(saved | {"title": "NEW"}).status_code, 200)
+        changed = saved["frames"]["main"] | {"x": 0.1}
+        self.assertEqual(write(saved | {"frames": {"main": changed}}).status_code, 422)
+        self.assertEqual(write(saved | {"art": {"main": card}}).status_code, 422)
+        self.assertEqual(write(saved | {"frames": {"main": fixed}}).status_code, 422)
+        self.assertIn("units/custom/1000001/main-crop.png", self.remote.files)
+        self.assertEqual(write(saved | {"art": {"main": card}, "frames": {"main": fixed}}).status_code, 200)
+        self.assertNotIn("units/custom/1000001/main-crop.png", self.remote.files)
+
     def test_custom_member_art_and_isolated_skill(self):
         path = API + "/custom"
         png = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAC0lEQVR4nGNgwAUAABoAAbw84EEAAAAASUVORK5CYII="
