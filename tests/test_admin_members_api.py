@@ -1,5 +1,6 @@
 """Exercise member overrides against the existing GitHub HTTP fixture."""
 
+import base64
 import json
 import os
 import unittest
@@ -7,7 +8,7 @@ import unittest.mock
 
 import fastapi.testclient
 
-from npps4.admin_api import app, auth, github_repo, members
+from npps4.admin_api import app, auth, custom_members, github_repo, members
 from npps4.config import config, data
 
 from tests import test_admin_songs_api
@@ -40,7 +41,14 @@ class AdminMembers(unittest.TestCase):
         self.initial = VERSION | {
             "overrides": {"52": {"unitId": 52, "changes": {"skill.1.0": 8, "stat.0": 8}, "growth": GROWTH}}
         }
-        self.remote = test_admin_songs_api.GitHubMock({members.PATH: self.initial, members.RULES: RULES})
+        self.remote = test_admin_songs_api.GitHubMock(
+            {
+                members.PATH: self.initial,
+                members.RULES: RULES,
+                custom_members.PATH: VERSION | {"members": {}},
+                custom_members.RULES: VERSION | {"bases": {"R.Pure": 50}, "tags": [4], "leaders": [112]},
+            }
+        )
         settings = data.StaticAssetsGitHub(repo="example/assets", token_env="MEMBER_TEST_TOKEN")
         self.enterContext(unittest.mock.patch.object(config, "get_static_assets_github", return_value=settings))
         self.enterContext(unittest.mock.patch.dict(os.environ, {"MEMBER_TEST_TOKEN": "test-token"}))
@@ -115,6 +123,64 @@ class AdminMembers(unittest.TestCase):
         self.assertEqual(self.put({"skill.16.3": 1.2345}, identity=132).status_code, 422)
         self.assertEqual(self.remote.head, "base")
         self.assertFalse(any(call[0] == "POST" for call in self.remote.calls))
+
+    def test_custom_member_art_and_isolated_skill(self):
+        path = API + "/custom"
+        png = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAC0lEQVR4nGNgwAUAABoAAbw84EEAAAAASUVORK5CYII="
+        record = {
+            "name": "自定义",
+            "title": "",
+            "baseId": 50,
+            "rarity": "R",
+            "color": "Pure",
+            "awakenedOnly": False,
+            "sid": 1,
+            "skillName": "Custom",
+            "lead": 112,
+            "bonusTag": 4,
+            "bonusColor": 1,
+            "growth": GROWTH,
+            "changes": {"stat.0": 9, "skill.1.1": 66, "rate": 5, "extra.0": 1},
+            "art": {"main": png, "awakened": png},
+        }
+        body = {"document": record, "base_commit_sha": "base"}
+        self.assertEqual(self.client.post(path, json=body).status_code, 403)
+        for bad in (
+            {"art": {}},
+            {"art": {"main": "x"}},
+            {"awakenedOnly": True},
+            {"color": "Cool"},
+            {"changes": {"skill.1.1": 101}},
+            {"bonusTag": 5},
+            {"sid": 999},
+            {"name": "  "},
+            {"baseId": 52},
+        ):
+            self.assertEqual(
+                self.client.post(path, headers=CSRF, json=body | {"document": record | bad}).status_code, 422
+            )
+        self.assertEqual(self.remote.head, "base")
+        result = self.client.post(path, headers=CSRF, json=body)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(result.json()["id"], 1000001)
+        saved = self.client.get(path).json()["document"]["members"]["1000001"]
+        self.assertEqual(len(saved["art"]["main"]), 64)
+        self.assertEqual(saved["changes"], record["changes"])
+        self.assertEqual(
+            self.client.get(f"{path}/1000001/art/main?ref={self.remote.head}").content, base64.b64decode(png)
+        )
+        self.assertEqual(self.client.post(path, headers=CSRF, json=body).status_code, 409)
+        saved["awakenedOnly"] = True
+        del saved["art"]["awakened"]
+        update = {"document": saved, "base_commit_sha": self.remote.head}
+        self.assertEqual(self.client.put(path + "/1000002", headers=CSRF, json=update).status_code, 404)
+        self.assertEqual(self.client.put(path + "/1000001", headers=CSRF, json=update).status_code, 200)
+        self.assertNotIn("units/custom/1000001/awakened.png", self.remote.files)
+        self.assertEqual(self.remote.files["units/custom/1000001/main.png"], base64.b64decode(png))
+        self.assertEqual(self.client.get(API + "/overrides").json()["document"], self.initial)
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(path).status_code, 401)
+        self.assertEqual(self.client.get(path + "/1000001/art/main?ref=base").status_code, 401)
 
     def test_auth_conflicts_and_access(self):
         path = API + "/50/overrides"

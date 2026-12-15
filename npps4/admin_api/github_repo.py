@@ -81,8 +81,8 @@ class GitHubRepository:
                 commit = await self._request(client, "GET", f"commits/{urllib.parse.quote(self.branch, safe='')}")
                 return commit["sha"], commit["commit"]["message"]
 
-    async def get_file_json(self, path: str, ref: str | None = None) -> Any:
-        """Read JSON from a file at a branch or immutable commit."""
+    async def get_file_bytes(self, path: str, ref: str | None = None) -> bytes:
+        """Read a raw asset at a branch or immutable commit."""
         url = f"contents/{urllib.parse.quote(validate_path(path))}"
         async with self._client() as client:
             with github_errors():
@@ -90,10 +90,16 @@ class GitHubRepository:
                     url, params={"ref": ref or self.branch}, headers={"Accept": "application/vnd.github.raw+json"}
                 )
                 response.raise_for_status()
-                value = response.json()
-                if isinstance(value, dict) and value.get("encoding") == "base64" and "content" in value:
-                    return json.loads(base64.b64decode(value["content"]))
-                return value
+                return response.content
+
+    async def get_file_json(self, path: str, ref: str | None = None) -> Any:
+        """Read JSON from a file at a branch or immutable commit."""
+        raw = await self.get_file_bytes(path, ref)
+        with github_errors():
+            value = json.loads(raw)
+            if isinstance(value, dict) and value.get("encoding") == "base64" and "content" in value:
+                return json.loads(base64.b64decode(value["content"]))
+            return value
 
     async def list_directory(self, path: str, ref: str | None = None) -> list[dict[str, Any]]:
         """List directory entries at a branch or commit."""

@@ -97,7 +97,13 @@ def check_record(record: Override, rules: Rules) -> None:
             skill = rules.skills.get(str(sid))
             if not skill or skill[:2] != (template.effect, template.trigger) or (kind == 4) != (skill[0] == 0):
                 raise ValueError("Unknown or incompatible skill template")
-    for key, value in record.changes.items():
+    check_fields(record.changes, rules, sid, minimums, extras)
+
+
+def check_fields(
+    changes: dict[str, int | float], rules: Rules, sid: int, minimums: tuple[int, int, int, int], extras: int
+) -> None:
+    for key, value in changes.items():
         low, high, decimal = 0, MAX_VALUE, False
         if stat := re.fullmatch(r"stat\.([0-3])", key):
             low = minimums[int(stat[1])]
