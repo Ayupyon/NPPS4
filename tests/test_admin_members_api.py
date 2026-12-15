@@ -8,10 +8,10 @@ import unittest.mock
 
 import fastapi.testclient
 
-from npps4.admin_api import app, auth, custom_members, github_repo, members
+from npps4.admin_api import app, auth, custom_members, github_repo, item_validation, members
 from npps4.config import config, data
 
-from tests import test_admin_songs_api
+from tests import item_png_fixtures, test_admin_songs_api
 
 API = "/api/v1/members"
 CSRF = {"X-Requested-With": "XMLHttpRequest"}
@@ -203,6 +203,15 @@ class AdminMembers(unittest.TestCase):
             stored = result.json()["document"]["members"][str(result.json()["id"])]
             self.assertEqual((stored["kind"], stored["awakenedOnly"]), (row["kind"], row["awakenedOnly"]))
 
+    def test_free_crop_streaming_validation(self):
+        for width, height in ((10000, 11), (11, 10000), (4096, 4096)):
+            source = item_png_fixtures.rgba_png(width, height)
+            item_validation.validate_png(source, crop_source=True)
+            with self.assertRaises(ValueError):
+                item_validation.validate_png(source)
+        with self.assertRaisesRegex(ValueError, "scanline filter"):
+            item_validation.validate_png(item_png_fixtures.rgba_png(9000, 33, last_filter=5), crop_source=True)
+
     def test_custom_art_framing(self):
         path = API + "/custom"
         small = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAC0lEQVR4nGNgwAUAABoAAbw84EEAAAAASUVORK5CYII="
@@ -241,9 +250,13 @@ class AdminMembers(unittest.TestCase):
             self.assertEqual(write(record | {"frames": {"main": frame}}, True).status_code, 422)
         self.assertEqual(write(record | {"frames": {"awakened": crop}}, True).status_code, 422)
         self.assertEqual(self.remote.head, "base")
+        original = item_png_fixtures.rgba_png(9000, 2000)
+        record["art"]["main"] = base64.b64encode(original).decode()
         response = write(record, True)
         self.assertEqual(response.status_code, 200, response.text)
         saved = response.json()["document"]["members"]["1000001"]
+        self.assertEqual(self.remote.files["units/custom/1000001/main.png"], original)
+        self.assertEqual(write(saved | {"frames": {}}).status_code, 422)
         self.assertEqual(len(saved["frames"]["main"]["rendered"]), 64)
         self.assertEqual(
             self.client.get(f"{path}/1000001/art/main?ref={self.remote.head}&cropped=true").content,

@@ -158,7 +158,9 @@ async def prepare_art(
         old = frames.get(slot)
         path = image_path(identity, slot)
         if value != previous.get(slot):
-            content = await asyncio.to_thread(item_validation.decode_png, value)
+            content = await asyncio.to_thread(
+                item_validation.decode_png, value, crop_source=isinstance(frame, CropFrame)
+            )
             if isinstance(frame, FixedFrame):
                 check_card_size(content)
             member.art[slot] = hashlib.sha256(content).hexdigest()
@@ -166,6 +168,8 @@ async def prepare_art(
                 upserts[path] = content
         elif isinstance(frame, FixedFrame) and not isinstance(old, FixedFrame):
             check_card_size(await repo.get_file_bytes(path, head))
+        elif frame is None and isinstance(old, CropFrame):
+            raise fastapi.HTTPException(422, "Select a frame when reusing a crop source")
 
         if not isinstance(frame, CropFrame):
             continue

@@ -2,6 +2,7 @@
 
 import base64
 import binascii
+import collections.abc
 import json
 import struct
 import zlib
@@ -322,8 +323,8 @@ def _require_png(condition: object, message: str) -> None:
         raise ValueError(message)
 
 
-def validate_png(content: bytes) -> None:
-    """Check complete PNG chunks, their CRCs, and bounded image dimensions."""
+def validate_png(content: bytes, *, crop_source: bool = False) -> None:
+    """Validate the PNG. Only free-crop originals may exceed the item pixel limits."""
     _require_png(
         content.startswith(b"\x89PNG\r\n\x1a\n") and len(content) <= 20 * 1024**2,
         "Expected a PNG image under 20 MiB",
@@ -345,7 +346,9 @@ def validate_png(content: bytes) -> None:
             _require_png(kind == b"IHDR" and length == 13, "Missing PNG IHDR")
             header = payload
             width, height = struct.unpack_from(">II", payload)
-            _require_png(0 < width <= 8192 and 0 < height <= 8192, "Invalid PNG dimensions")
+            _require_png(0 < width < 2**31 and 0 < height < 2**31, "Invalid PNG dimensions")
+            if not crop_source:
+                _require_png(max(width, height) <= 8192, "Invalid PNG dimensions")
         validate_png_chunk(kind, payload, kinds, header)
         if kind == b"IDAT":
             compressed.extend(payload)
@@ -357,7 +360,7 @@ def validate_png(content: bytes) -> None:
                 length == 0 and position == len(content) and b"IDAT" in kinds,
                 "Invalid PNG IEND or missing IDAT",
             )
-            validate_png_pixels(header, bytes(compressed))
+            validate_png_pixels(header, bytes(compressed), crop_source=crop_source)
             return
     raise ValueError("Missing PNG IEND")
 
@@ -387,8 +390,25 @@ def validate_png_chunk(kind: bytes, payload: bytes, previous: list[bytes], heade
         _require_png(b"PLTE" in previous, "PNG palette must precede dependent chunks")
 
 
-def validate_png_pixels(header: bytes, compressed: bytes) -> None:
-    """Check the bounded pixel stream, including Adam7 scanline dimensions."""
+def _png_blocks(compressed: bytes) -> collections.abc.Iterator[bytes]:
+    """Limit both the inflater output and the unconsumed input copied per call."""
+    decoder = zlib.decompressobj()
+    try:
+        for offset in range(0, len(compressed), 65536):
+            pending = compressed[offset : offset + 65536]
+            while pending:
+                block = decoder.decompress(pending, 256 * 1024)
+                _require_png(not decoder.unused_data, "Invalid PNG pixel stream size")
+                pending = decoder.unconsumed_tail
+                if block:
+                    yield block
+    except zlib.error as error:
+        raise ValueError("Invalid PNG compressed pixels") from error
+    _require_png(decoder.eof, "Invalid PNG pixel stream size")
+
+
+def validate_png_pixels(header: bytes, compressed: bytes, *, crop_source: bool = False) -> None:
+    """Check scanline lengths and filters across block and Adam7 pass boundaries."""
     width, height, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", header)
     depths = {0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}
     _require_png(
@@ -415,27 +435,27 @@ def validate_png_pixels(header: bytes, compressed: bytes) -> None:
         count = max(0, (height - start_y + step_y - 1) // step_y)
         if columns and count:
             rows.append((1 + (columns * channels * depth + 7) // 8, count))
-    expected = sum(size * count for size, count in rows)
-    _require_png(expected <= 64 * 1024**2, "PNG decoded image exceeds 64 MiB")
-    try:
-        decoder = zlib.decompressobj()
-        pixels = decoder.decompress(compressed, expected + 1)
-    except zlib.error as error:
-        raise ValueError("Invalid PNG compressed pixels") from error
-    _require_png(
-        len(pixels) == expected and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
-        "Invalid PNG pixel stream size",
-    )
-    position = 0
+    if not crop_source:
+        expected = sum(size * count for size, count in rows)
+        _require_png(expected <= 64 * 1024**2, "PNG decoded image exceeds 64 MiB")
+    blocks = _png_blocks(compressed)
+    block = b""
     for size, count in rows:
-        _require_png(
-            all(pixels[position + index * size] <= 4 for index in range(count)),
-            "Invalid PNG scanline filter",
-        )
-        position += size * count
+        remaining = size * count
+        while remaining:
+            if not block:
+                block = next(blocks, b"")
+                _require_png(block, "Invalid PNG pixel stream size")
+            length = min(len(block), remaining)
+            # Each pass ends on a row boundary, so the remainder locates the next filter byte.
+            filters = block[remaining % size : length : size]
+            _require_png(max(filters, default=0) <= 4, "Invalid PNG scanline filter")
+            remaining -= length
+            block = block[length:]
+    _require_png(not block and not next(blocks, None), "Invalid PNG pixel stream size")
 
 
-def decode_png(value: str) -> bytes:
+def decode_png(value: str, *, crop_source: bool = False) -> bytes:
     """Decode a bounded base64 PNG upload and validate its pixel stream."""
     if len(value) > 28 * 1024**2:
         raise fastapi.HTTPException(413, "PNG exceeds 20 MiB")
@@ -443,7 +463,7 @@ def decode_png(value: str) -> bytes:
         content = base64.b64decode(value, validate=True)
         if len(content) > 20 * 1024**2:
             raise fastapi.HTTPException(413, "PNG exceeds 20 MiB")
-        validate_png(content)
+        validate_png(content, crop_source=crop_source)
         return content
     except (ValueError, binascii.Error, struct.error) as error:
         raise fastapi.HTTPException(422, str(error)) from error
