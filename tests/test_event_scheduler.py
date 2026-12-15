@@ -26,6 +26,8 @@ from npps4.system import score_match_delivery
 from npps4.system import team_duty
 from npps4.system import team_duty_content
 from npps4.system import team_duty_rules
+from npps4.system.challenge_festival import config as challenge_config
+from npps4.system.challenge_festival import tables as challenge_tables
 from npps4.system.events import delivery
 from npps4.system.events import dispatch
 from npps4.system.events import resources
@@ -204,6 +206,14 @@ class ScheduleValidationTest(unittest.TestCase):
         legacy_sched = schedule.load(EVENTS / "schedule.legacy.json")
         with unittest.mock.patch.object(schedule, "current", return_value=legacy_sched):
             self.assertEqual(svinfo.test_instance(), "github-51376")
+
+    def test_cf_can_keep_server_identity_when_medley_stops(self) -> None:
+        marker = {"server_info_instance": "github-51376"}
+        cf = _make_event(schedule.EventType.CHALLENGE_FESTIVAL, 69, "cf", 1000, 2000, options=marker)
+        for enabled in (True, False):
+            mf = _make_event(schedule.EventType.MEDLEY_FESTIVAL, 39, "mf", 1000, 2000, options=marker, enabled=enabled)
+            with unittest.mock.patch.object(schedule, "current", return_value=schedule.EventScheduler([mf, cf])):
+                self.assertEqual(svinfo.test_instance(), "github-51376")
 
     def test_marathon_current_period_prefers_active_over_results(self) -> None:
         p1 = _make_event(
@@ -510,6 +520,21 @@ class MultiEventDispatchAndMarkerlessRefreshTest(unittest.IsolatedAsyncioTestCas
 
     async def test_concurrent_visibility_and_post_settlement_markerless_refresh_across_restart(self) -> None:
         token = "same-login-session-token"
+        async with self.engine.begin() as conn:
+            await conn.run_sync(challenge_tables.Base.metadata.create_all)
+        window = self.mf_event.window
+        rules = challenge_config.load(EVENTS / "challenge_first_0521.json").model_copy(
+            update=dict(
+                enabled=True,
+                start_at=window.start_at,
+                end_at=window.end_at,
+                settle_until=window.settle_until,
+                close_at=window.close_at,
+            )
+        )
+        cf = schedule.Event(schedule.EventType.CHALLENGE_FESTIVAL, rules.event_id, rules.instance_key, window, rules)
+        combined = schedule.EventScheduler([*self.scheduler.events, cf])
+        self.enterContext(unittest.mock.patch.object(schedule, "current", return_value=combined))
         # 1. Initial login/download acknowledgement with explicit client markers
         async with idol.BasicSchoolIdolContext() as ctx:
             ctx.token = types.SimpleNamespace(user_id=42)
@@ -518,6 +543,7 @@ class MultiEventDispatchAndMarkerlessRefreshTest(unittest.IsolatedAsyncioTestCas
             ctx.raw_request_data = {
                 "score_match_protocol": 1,
                 "mf_assets": self.mf_event.rules.event.native_test_revision,
+                "cf_assets": rules.revision,
                 "team_duty_protocol": 1,
                 "team_duty_assets": 10,
             }
@@ -526,7 +552,7 @@ class MultiEventDispatchAndMarkerlessRefreshTest(unittest.IsolatedAsyncioTestCas
             await resources.acknowledge(ctx)
             # Initial selector call remembers MF & TD capabilities in DB
             initial = await delivery.listings(ctx)
-            self.assertEqual([item.descriptor["event_id"] for item in initial], [11, 39, 102])
+            self.assertEqual([item.descriptor["event_id"] for item in initial], [11, 39, 69, 102])
             self.assertTrue(all(item.home_asset for item in initial))
 
         # 2. Simulate server restart (no in-memory state) + markerless refresh after settlement without re-login
@@ -535,11 +561,14 @@ class MultiEventDispatchAndMarkerlessRefreshTest(unittest.IsolatedAsyncioTestCas
             ctx.token_text = token
             ctx.raw_request_data = [{"module": "banner", "action": "bannerList"}]
             refreshed = await delivery.listings(ctx)
-            # Deterministic order (start_at, event_id): SM(11), MF(39), TD(102)
-            self.assertEqual([item.descriptor["event_id"] for item in refreshed], [11, 39, 102])
+            self.assertEqual([item.descriptor["event_id"] for item in refreshed], [11, 39, 69, 102])
             for item in refreshed:
                 home_banner = item.banner(home=True)
                 list_banner = item.banner(home=False)
+                for banner in (home_banner, list_banner):
+                    self.assertEqual(banner["target_id"], item.descriptor["event_id"])
+                    self.assertEqual(banner["start_date"], item.descriptor["open_date"])
+                    self.assertEqual(banner["end_date"], item.descriptor["close_date"])
                 self.assertTrue(home_banner["asset_path"])
                 self.assertTrue(list_banner["asset_path"])
 

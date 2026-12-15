@@ -4,6 +4,10 @@
 
 ---
 
+## 首期 Challenge Festival
+
+CF 使用 `challenge_festival` 类型和逐轮配置，只支持 v1。启用前先准备 SQLite 表和与活动日期匹配的客户端下载包。参见[首期配置、数据来源和验收步骤](challenge-festival.md)。默认共享排期不启用 CF。
+
 ## 51376 的 MF v2 示例
 
 将 `[gameplay].event_schedule` 设为 `"resources/events/schedule.51376.json"`。该调度表只将 MF 切换到 `medley_51376/jp-037.v2.json`，其他活动继续引用现有配置。调度表本身仍为版本 1。修改后重启服务。
