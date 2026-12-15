@@ -188,6 +188,15 @@ def apply_changes(doc: Document, rules: Rules, body: Mutation) -> None:
     set_record(doc, source)
 
 
+def storage_snapshot(repo: github_repo.GitHubRepository, head: str, path: str, document: dict) -> dict:
+    """Report the server-selected destination separately from the stored document."""
+    return {
+        "base_commit_sha": head,
+        "target": {"repo": repo.repo, "branch": repo.branch, "path": path},
+        "document": document,
+    }
+
+
 def create_router() -> fastapi.APIRouter:
     router = fastapi.APIRouter(route_class=songs.SongRoute)
 
@@ -196,7 +205,7 @@ def create_router() -> fastapi.APIRouter:
         repo = github_repo.GitHubRepository()
         head = await songs.checked_head(repo)
         doc, _ = await snapshot(repo, head)
-        return {"base_commit_sha": head, "document": doc.model_dump(exclude_none=True)}
+        return storage_snapshot(repo, head, PATH, doc.model_dump(exclude_none=True))
 
     @router.put("/members/{unit_id}/overrides", dependencies=[fastapi.Depends(songs.require_csrf)])
     async def put_override(unit_id: int, body: Mutation) -> dict:
@@ -217,6 +226,6 @@ def create_router() -> fastapi.APIRouter:
         data = (json.dumps(after, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
         message = f"feat(units): update overrides for member {unit_id}"
         commit = await repo.atomic_commit(head, message, {PATH: data}, [])
-        return {"base_commit_sha": commit, "document": after}
+        return storage_snapshot(repo, commit, PATH, after)
 
     return router

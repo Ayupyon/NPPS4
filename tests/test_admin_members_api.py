@@ -98,7 +98,8 @@ class AdminMembers(unittest.TestCase):
 
     def test_sync_and_restore(self):
         original = self.client.get(API + "/overrides").json()
-        self.assertEqual(original, {"base_commit_sha": "base", "document": self.initial})
+        target = {"repo": "example/assets", "branch": "main", "path": "units/overrides.json"}
+        self.assertEqual(original, {"base_commit_sha": "base", "target": target, "document": self.initial})
         result = self.put({"stat.0": 7, "skill.1.2": 4}, [50, 52], skillTemplate=TEMPLATE)
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(result.json(), self.client.get(API + "/overrides").json())
@@ -310,6 +311,10 @@ class AdminMembers(unittest.TestCase):
         result = self.client.post(path, headers=CSRF, json=body)
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(result.json()["id"], 1000001)
+        target = {"repo": "example/assets", "branch": "main", "path": "units/custom.json"}
+        self.assertEqual(result.json()["target"], target)
+        self.assertEqual(self.client.get(path).json()["target"], target)
+        self.assertNotIn("target", json.loads(self.remote.files[custom_members.PATH]))
         saved = self.client.get(path).json()["document"]["members"]["1000001"]
         self.assertEqual(saved["kind"], 1)
         self.assertEqual(len(saved["art"]["main"]), 64)
@@ -333,6 +338,9 @@ class AdminMembers(unittest.TestCase):
     def test_auth_conflicts_and_access(self):
         path = API + "/50/overrides"
         body = {"base_commit_sha": "base", "document": {"unitId": 50, "changes": {"stat.0": 7}}}
+        self.assertEqual(
+            self.client.put(path, headers=CSRF, json=body | {"target": {"repo": "other/repo"}}).status_code, 422
+        )
         self.assertEqual(self.client.put(path, json=body).status_code, 403)
         self.assertEqual(self.client.put(path, headers=CSRF, json=body | {"base_commit_sha": "stale"}).status_code, 409)
         self.assertEqual(self.client.put(path, headers=CSRF, json=body | {"path": "other.json"}).status_code, 422)

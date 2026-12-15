@@ -210,7 +210,7 @@ async def save(body: Mutation, identity: int | None = None) -> dict:
     after = doc.model_dump()
     upserts[PATH] = (json.dumps(after, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
     commit = await repo.atomic_commit(head, f"feat(units): save custom member {identity}", upserts, deletes)
-    return {"base_commit_sha": commit, "document": after, "id": identity}
+    return members.storage_snapshot(repo, commit, PATH, after) | {"id": identity}
 
 
 def create_router() -> fastapi.APIRouter:
@@ -222,7 +222,7 @@ def create_router() -> fastapi.APIRouter:
         repo = github_repo.GitHubRepository()
         head = await songs.checked_head(repo)
         doc, _, _ = await snapshot(repo, head)
-        return {"base_commit_sha": head, "document": doc.model_dump()}
+        return members.storage_snapshot(repo, head, PATH, doc.model_dump())
 
     @router.get("/{identity}/art/{slot}")
     async def image(
