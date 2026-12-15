@@ -25,8 +25,18 @@ RULES = VERSION | {
         "55": [7, "R", 1, 60, [2, 771, 771, 771], 0],
         "132": [58, "UR", 1, 500, [2, 1491, 1491, 1491], 1],
         "202": [0, "N", 1, 40, [1, 1, 1, 1], -1],
+        "390": [500, "UR", 4, 1, [1, 1, 1, 1], -1],
+        "1336": [763, "UR", 5, 500, [2, 1491, 1491, 1491], 1],
+        "2972": [0, "UR", 6, 1, [1, 1, 1, 1], -1],
+        "3095": [0, "UR", 7, 1, [1, 1, 1, 1], -1],
     },
-    "skills": {"1": [11, 1, 9, "012"], "7": [9, 1, 9, "012"], "58": [5, 3, 16, "013"], "763": [2000, 3, 16, "0123"]},
+    "skills": {
+        "1": [11, 1, 9, "012"],
+        "7": [9, 1, 9, "012"],
+        "58": [5, 3, 16, "013"],
+        "763": [2000, 3, 16, "0123"],
+        "500": [0, 0, 1, ""],
+    },
 }
 TEMPLATE = {"sid": 7, "effect": 9, "trigger": 1}
 GROWTH = {"mode": "manual", "curve": 1, "levels": [1, 40, 60], "edits": {"manual.22.2": "4000"}}
@@ -46,7 +56,20 @@ class AdminMembers(unittest.TestCase):
                 members.PATH: self.initial,
                 members.RULES: RULES,
                 custom_members.PATH: VERSION | {"members": {}},
-                custom_members.RULES: VERSION | {"bases": {"R.Pure": 50}, "tags": [4], "leaders": [112]},
+                custom_members.RULES: VERSION
+                | {
+                    "bases": {
+                        "R.Pure": 50,
+                        "2.R.Pure": 52,
+                        "3.R.Pure": 53,
+                        "4.UR.All": 390,
+                        "5.UR.Smile": 1336,
+                        "6.UR.Smile": 2972,
+                        "7.UR.Smile": 3095,
+                    },
+                    "tags": [4],
+                    "leaders": [112],
+                },
             }
         )
         settings = data.StaticAssetsGitHub(repo="example/assets", token_env="MEMBER_TEST_TOKEN")
@@ -124,6 +147,62 @@ class AdminMembers(unittest.TestCase):
         self.assertEqual(self.remote.head, "base")
         self.assertFalse(any(call[0] == "POST" for call in self.remote.calls))
 
+    def test_custom_card_kinds(self):
+        path = API + "/custom"
+        png = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAC0lEQVR4nGNgwAUAABoAAbw84EEAAAAASUVORK5CYII="
+
+        def post(record):
+            return self.client.post(path, headers=CSRF, json={"base_commit_sha": self.remote.head, "document": record})
+
+        practice = {
+            "kind": 4,
+            "name": "Test",
+            "title": "",
+            "rarity": "UR",
+            "color": "All",
+            "baseId": 390,
+            "awakenedOnly": False,
+            "art": {"main": png},
+            "sid": 500,
+            "skillName": "",
+            "lead": 0,
+            "bonusTag": 0,
+            "bonusColor": 1,
+            "changes": {},
+            "growth": {"mode": "original", "curve": 1, "levels": [1], "edits": {}},
+        }
+        box = practice | {
+            "kind": 5,
+            "color": "Smile",
+            "baseId": 1336,
+            "awakenedOnly": True,
+            "sid": 763,
+            "lead": 112,
+            "growth": GROWTH | {"levels": [1, 100, 500]},
+        }
+        costume = practice | {"kind": 6, "color": "Smile", "baseId": 2972, "awakenedOnly": True, "sid": 0}
+        rival = costume | {"kind": 7, "baseId": 3095, "awakenedOnly": False}
+        for bad in (
+            box | {"awakenedOnly": False},
+            box | {"sid": 500},
+            box | {"kind": 1},
+            box | {"kind": True},
+            practice | {"sid": 7},
+            practice | {"growth": GROWTH},
+            practice | {"lead": 112},
+            rival | {"art": {"main": png, "awakened": png}},
+            rival | {"awakenedOnly": True},
+            costume | {"sid": 500},
+            costume | {"awakenedOnly": False},
+        ):
+            self.assertEqual(post(bad).status_code, 422, bad)
+        self.assertEqual(self.remote.head, "base")
+        for row in (box, practice, costume, rival):
+            result = post(row)
+            self.assertEqual(result.status_code, 200, result.text)
+            stored = result.json()["document"]["members"][str(result.json()["id"])]
+            self.assertEqual((stored["kind"], stored["awakenedOnly"]), (row["kind"], row["awakenedOnly"]))
+
     def test_custom_member_art_and_isolated_skill(self):
         path = API + "/custom"
         png = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAC0lEQVR4nGNgwAUAABoAAbw84EEAAAAASUVORK5CYII="
@@ -164,6 +243,7 @@ class AdminMembers(unittest.TestCase):
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(result.json()["id"], 1000001)
         saved = self.client.get(path).json()["document"]["members"]["1000001"]
+        self.assertEqual(saved["kind"], 1)
         self.assertEqual(len(saved["art"]["main"]), 64)
         self.assertEqual(saved["changes"], record["changes"])
         self.assertEqual(

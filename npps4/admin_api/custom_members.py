@@ -30,8 +30,9 @@ class CustomRules(members.StrictModel):
 class Member(members.StrictModel):
     name: Text
     title: Text
+    kind: int = pydantic.Field(default=1, ge=1, le=7)
     rarity: Literal["N", "R", "SR", "SSR", "UR"]
-    color: Literal["Smile", "Pure", "Cool"]
+    color: Literal["Smile", "Pure", "Cool", "All"]
     awakenedOnly: bool
     baseId: members.Identity
     growth: members.Growth
@@ -61,13 +62,28 @@ def check(member: Member, rules: members.Rules, catalog: CustomRules) -> None:
         raise ValueError("Invalid member or skill name")
     if "main" not in member.art or member.awakenedOnly and "awakened" in member.art:
         raise ValueError("Expected a main image and optionally a separate awakened image")
-    if member.baseId != catalog.bases.get(f"{member.rarity}.{member.color}"):
+    kind = member.kind
+    if kind in (5, 6) and not member.awakenedOnly:
+        raise ValueError("BOX and costume cards start awakened")
+    if kind in (4, 7) and (member.awakenedOnly or "awakened" in member.art):
+        raise ValueError("Practice and arena cards have no awakening stage")
+    prefix = "" if kind == 1 else f"{kind}."
+    if member.baseId != catalog.bases.get(f"{prefix}{member.rarity}.{member.color}"):
         raise ValueError("Incorrect growth base")
-    _, _, _, cap, minimums, _ = rules.units[str(member.baseId)]
+    _, rarity, base_kind, cap, minimums, _ = rules.units[str(member.baseId)]
+    if (rarity, base_kind) != (member.rarity, kind):
+        raise ValueError("Base does not match card kind or rarity")
+    if kind in (4, 6, 7) and (cap != 1 or member.lead):
+        raise ValueError("Special cards have one level and no leader skill")
     members.check_growth(member.growth, cap)
     if member.sid:
         template = rules.skills.get(str(member.sid))
-        if not template or template[0] <= 0 or not template[1]:
+        if not template or kind in (6, 7):
+            raise ValueError("Invalid skill template")
+        if kind == 4:
+            if template[:2] != (0, 0):
+                raise ValueError("Practice cards can only provide skill experience")
+        elif template[0] <= 0 or not template[1]:
             raise ValueError("Invalid skill template")
     if member.lead and member.lead not in catalog.leaders:
         raise ValueError("Invalid leader type")
