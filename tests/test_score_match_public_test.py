@@ -12,14 +12,14 @@ import unittest
 from npps4.system import score_match_play as play
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CANDIDATE = ROOT / "resources/events/score_match_public_test"
+CANDIDATE = ROOT / "tests/fixtures/events/score_match_public_test"
 
 
 class PublicTestPoolTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.rules = json.loads((CANDIDATE / "score_match_rules.json").read_text("utf8"))
-        cls.options = json.loads((ROOT / "resources/events/score_match_play_options.json").read_text("utf8"))
+        cls.options = json.loads((ROOT / "tests/fixtures/events/score_match_play_options.json").read_text("utf8"))
         with contextlib.closing(
             sqlite3.connect((ROOT / "data/db/59.4/live.db_").as_uri() + "?mode=ro", uri=True)
         ) as db:

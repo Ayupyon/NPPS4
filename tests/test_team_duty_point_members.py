@@ -1,3 +1,5 @@
+from tests import event_fixtures
+
 """PT milestone members use real account capacity and transactional reward receipts."""
 
 import copy
@@ -33,8 +35,8 @@ class PointMemberTests(unittest.IsolatedAsyncioTestCase):
             await session.flush()
             self.uid = player.id
         self.policy = fixtures.policy()
-        self.config = copy.deepcopy(rewards.REWARDS)
-        self.enterContext(unittest.mock.patch.object(rewards, "REWARDS", self.config))
+        self.config = copy.deepcopy(event_fixtures.duty_rewards())
+        self.enterContext(unittest.mock.patch.object(rewards, "reward_config", return_value=self.config))
 
     async def gifts(self, c):
         return list(

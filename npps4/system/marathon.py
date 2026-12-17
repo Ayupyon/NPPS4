@@ -271,7 +271,12 @@ def validate_policy(policy: Data) -> None:
     with contextlib.closing(client_database("unit")) as db:
         valid_units = {record[0] for record in db.execute("SELECT unit_id FROM unit_m")}
     with contextlib.closing(client_database("item")) as db:
-        # This extension currently supports the historical single scouting ticket.
+        item_ids = {row[0] for row in db.execute("SELECT item_id FROM kg_item_m")}
+        recovery_ids = (
+            {row[0] for row in db.execute("SELECT recovery_item_id FROM recovery_item_m")}
+            if policy.get("static_release")
+            else set()
+        )
         # Verify the packed master's identity, not just that an arbitrary ID exists.
         ticket = db.execute("SELECT item_category_id,item_sub_category_id FROM kg_item_m WHERE item_id=1").fetchone()
         if ticket != (1, 1):
@@ -331,7 +336,8 @@ def validate_policy(policy: Data) -> None:
                     raise ValueError("Empty reward condition")
                 for item_definition in record["items"]:
                     if (
-                        item_definition["type"] not in ("UNIT", "ITEM", "GAME_COIN", "SOCIAL_POINT", "LOVECA")
+                        item_definition["type"]
+                        not in ("UNIT", "ITEM", "RECOVER_LP_ITEM", "GAME_COIN", "SOCIAL_POINT", "LOVECA")
                         or type(item_definition["amount"]) is not int
                         or not 1 <= item_definition["amount"] <= 1000000
                         or type(item_definition["id"]) is not int
@@ -339,10 +345,14 @@ def validate_policy(policy: Data) -> None:
                         raise ValueError("Unsupported reward")
                     if item_definition["type"] == "UNIT" and item_definition["id"] not in valid_units:
                         raise ValueError("Unknown internal unit ID")
-                    if item_definition["type"] == "ITEM" and item_definition["id"] != 1:
+                    if item_definition["type"] == "RECOVER_LP_ITEM" and item_definition["id"] not in recovery_ids:
+                        raise ValueError("Unknown recovery item")
+                    if item_definition["type"] == "ITEM" and item_definition["id"] not in (
+                        item_ids if policy.get("static_release") else {1}
+                    ):
                         raise ValueError("Unsupported historical item ID")
                     if (
-                        item_definition["type"] not in ("UNIT", "ITEM")
+                        item_definition["type"] not in ("UNIT", "ITEM", "RECOVER_LP_ITEM")
                         and item_definition["id"]
                         != {"GAME_COIN": 3, "SOCIAL_POINT": 2, "LOVECA": 0}[item_definition["type"]]
                     ):
@@ -389,7 +399,20 @@ async def register_period(context: idol.BasicSchoolIdolContext, rule: Data) -> R
         )
         row = (await context.db.main.execute(query)).mappings().one()
     if row["rule_hash"] != digest:
-        reject("published rules changed; create a new period key instead")
+        if row["frozen_at"] is not None or not schedule.compatible_update(
+            rule["key"],
+            json.loads(row["rule_json"]),
+            json.loads(text),
+            {"end", "close", "name", "banner_asset", "point_icon_asset", "point_name", "settlement_grace_seconds"},
+        ):
+            reject("published rules changed; create a new period key instead")
+        end = timestamp(rule["end"])
+        await context.db.main.execute(
+            schema.period.update()
+            .where(schema.period.c.period_key == rule["key"])
+            .values(rule_hash=digest, rule_json=text, end_at=end, freeze_at=end + rule["settlement_grace_seconds"])
+        )
+        row = (await context.db.main.execute(query)).mappings().one()
     return row
 
 
@@ -617,7 +640,8 @@ async def finalize_due(context: idol.BasicSchoolIdolContext, period_key: str | N
     if period_key is not None and not rules:
         raise ValueError("Unknown settlement period")
     for rule in rules:
-        await register_period(context, rule)
+        if timestamp(rule["open"]) <= now():
+            await register_period(context, rule)
     query = sqlalchemy.select(schema.period).where(
         schema.period.c.frozen_at.is_(None), schema.period.c.freeze_at <= now()
     )

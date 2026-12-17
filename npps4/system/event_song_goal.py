@@ -55,7 +55,9 @@ def load_catalog(path: pathlib.Path) -> dict[str, Data]:
 
 
 def definition(song: Data) -> Data:
-    data = load_catalog(pathlib.Path(config.ROOT_DIR, "resources/events/event_song_goals.json")).get(str(song["id"]))
+    if "goals" in song:
+        return dict(setting_id=song["setting_id"], clear_counts=dict(EVENT_CLEAR_COUNTS), goals=song["goals"])
+    data = load_catalog((config.event_directory() / "event_song_goals.json")).get(str(song["id"]))
     if data is None or data["setting_id"] != song["setting_id"]:
         raise ValueError("Event Song Goal definition missing or mismatched")
     return data

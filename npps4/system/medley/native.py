@@ -10,7 +10,9 @@ from . import tables
 
 
 async def preview_rewards(context, prizes) -> list[dict]:
-    types = dict(coin="GAME_COIN", social="SOCIAL_POINT", loveca="LOVECA", unit="UNIT", item="ITEM")
+    types = dict(
+        coin="GAME_COIN", social="SOCIAL_POINT", loveca="LOVECA", unit="UNIT", item="ITEM", recovery="RECOVER_LP_ITEM"
+    )
     return await marathon.preview_items(
         context, [dict(type=types[r.kind], id=r.item_id, amount=r.amount) for r in prizes]
     )

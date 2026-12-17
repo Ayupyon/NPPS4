@@ -45,7 +45,9 @@ class ScoreMatchDownloadTest(unittest.IsolatedAsyncioTestCase):
                             context.raw_request_data = {"score_match_protocol": 1}
                             context.request = types.SimpleNamespace(url_for=unittest.mock.Mock(return_value=url))
                             self.assertEqual(await resources.downloads(context, platform, []), [(url, 1234)])
-                            context.request.url_for.assert_called_once_with("static_file", path=binding["zip_path"])
+                            context.request.url_for.assert_called_once_with(
+                                "static_asset_file", asset_path="events/client/" + binding["zip_path"]
+                            )
                             self.assertFalse((await delivery.receipt(context, self.instance, binding))["ready"])
                             self.assertEqual(await resources.downloads(context, platform, [binding["package_id"]]), [])
                             self.assertTrue((await delivery.receipt(context, self.instance, binding))["ready"])

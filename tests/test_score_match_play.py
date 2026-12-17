@@ -75,7 +75,9 @@ class RandomChartTest(unittest.TestCase):
         self.assertGreater(len(doubles), 10)
 
     def test_merge_from_start_deduplicates_phases_and_does_not_mutate_registered_policy(self):
-        original = json.loads((pathlib.Path(sm.ROOT) / "resources/events/score_match_rules.json").read_text("utf8"))
+        original = json.loads(
+            (pathlib.Path(sm.ROOT) / "tests/fixtures/events/score_match_rules.json").read_text("utf8")
+        )
         unchanged = copy.deepcopy(original)
         policy = play.policy(original, sm.PLAY_OPTIONS, True)
         for d in range(1, 7):
@@ -127,7 +129,7 @@ class TechnicalRoomTest(unittest.IsolatedAsyncioTestCase):
         # not whichever event is selected by a deployment's config.toml.
         self.rule.clear()
         self.rule.update(
-            json.loads((pathlib.Path(sm.ROOT) / "resources/events/score_match_rules.json").read_text("utf8"))
+            json.loads((pathlib.Path(sm.ROOT) / "tests/fixtures/events/score_match_rules.json").read_text("utf8"))
         )
         self.rule["enabled"] = True
         self.enterContext(unittest.mock.patch.object(sm, "now", return_value=self.rule["start"] + 100))
@@ -321,3 +323,9 @@ class TechnicalCapabilityTest(unittest.TestCase):
             self.assertTrue(sm.technical_capable(c))
             c.raw_request_data = {}
             self.assertFalse(sm.technical_capable(c))
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import pathlib
 
 import sqlalchemy
 
@@ -17,7 +16,11 @@ from ..db import team_duty as db
 
 from typing import Any
 
-REWARDS = json.loads((pathlib.Path(config.ROOT_DIR) / "resources/events/team_duty_rewards_01.json").read_text("utf8"))
+
+def reward_config() -> dict:
+    from . import team_duty
+
+    return team_duty.configuration()["rewards"]
 
 
 def ledger_key(policy: Any) -> str:
@@ -72,7 +75,7 @@ async def grant(
 async def point_awards(c: Any, policy: Any, uid: int, points: int) -> list[dict]:
     state = await ledger(c, policy, uid)
     gained = []
-    for condition in REWARDS["point_rewards"]:
+    for condition in reward_config()["point_rewards"]:
         if condition["points"] <= points:
             # Milestone members are also delivered during live settlement. Only
             # real overflow belongs in the present box; keep each split row's PT.
@@ -110,7 +113,7 @@ async def preview(c: Any) -> dict:
         ("score_rank_rewards", "live_ranking"),
     ):
         values = []
-        for condition in REWARDS[group]:
+        for condition in reward_config()[group]:
             item_list = await marathon.preview_items(c, condition["items"])
             for item, definition in zip(item_list, condition["items"], strict=True):
                 # The native reward screen prepends every flagged unit to its
@@ -127,7 +130,7 @@ async def preview(c: Any) -> dict:
 
 
 async def next_reward(c: Any, points: int) -> dict:
-    condition = next((r for r in REWARDS["point_rewards"] if r["points"] > points), None)
+    condition = next((r for r in reward_config()["point_rewards"] if r["points"] > points), None)
     return (
         dict(event_point=condition["points"], rewards=await marathon.preview_items(c, condition["items"]))
         if condition
@@ -136,9 +139,10 @@ async def next_reward(c: Any, points: int) -> dict:
 
 
 async def common_state(c: Any, policy: Any) -> dict:
-    cumulative = REWARDS.get("common_goal_mode", "per_stage") == "cumulative"
+    cumulative = reward_config().get("common_goal_mode", "per_stage") == "cumulative"
     stages = [
-        dict(value=0, participants=set(), started_at=policy.start, ended_at=None) for _ in REWARDS["common_goals"]
+        dict(value=0, participants=set(), started_at=policy.start, ended_at=None)
+        for _ in reward_config()["common_goals"]
     ]
     rows = (
         (
@@ -168,7 +172,7 @@ async def common_state(c: Any, policy: Any) -> dict:
             # player into the next stage when the score lands exactly on its start.
             while index < len(stages):
                 current = stages[index]
-                target = REWARDS["common_goals"][index]["goals"][-1]["value"]
+                target = reward_config()["common_goals"][index]["goals"][-1]["value"]
                 current["participants"].update(p["user_id"] for p in participants)
                 current["value"] = min(total, target)
                 if total < target:
@@ -184,7 +188,7 @@ async def common_state(c: Any, policy: Any) -> dict:
         current = stages[index]
         current["participants"].update(p["user_id"] for p in participants)
         current["value"] += score
-        if current["value"] >= REWARDS["common_goals"][index]["goals"][-1]["value"]:
+        if current["value"] >= reward_config()["common_goals"][index]["goals"][-1]["value"]:
             current["ended_at"] = room["settled_at"]
             index += 1
             if index < len(stages):
@@ -201,7 +205,7 @@ async def common_mission(c: Any, policy: Any, uid: int, *, acknowledge: bool = F
             break
         played = uid in stage["participants"]
         goals = []
-        for condition in REWARDS["common_goals"][index]["goals"]:
+        for condition in reward_config()["common_goals"][index]["goals"]:
             achieved = stage["value"] >= condition["value"]
             if played and achieved:
                 await grant(c, policy, uid, state, condition, f"共同目标{index + 1}")
@@ -279,7 +283,7 @@ async def finalize(c: Any, policy: Any) -> None:
     rankings = {kind: await rank_rows(c, policy, kind) for kind in ("point", "score")}
     for kind, group in (("point", "point_rank_rewards"), ("score", "score_rank_rewards")):
         for row in rankings[kind]:
-            condition = next((v for v in REWARDS[group] if v["from"] <= row["rank"] <= v["to"]), None)
+            condition = next((v for v in reward_config()[group] if v["from"] <= row["rank"] <= v["to"]), None)
             if condition:
                 own = await ledger(c, policy, row["user_id"])
                 await grant(

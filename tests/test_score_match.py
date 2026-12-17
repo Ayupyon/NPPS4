@@ -549,3 +549,9 @@ class ScoreMatchTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(
                     call.kwargs, dict(u=7, k=score_match.RECOVERY_KEY, j=score_match.dump(dict(room_id=42)))
                 )
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

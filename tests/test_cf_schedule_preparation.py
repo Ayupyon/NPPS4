@@ -25,7 +25,7 @@ class PreparationTest(unittest.TestCase):
         self.base = events / "schedule.json"
         self.base.write_text('{"schema_version":1,"events":[{"path":"disabled.json"}]}', encoding="utf-8")
         definition = pathlib.Path("resources/events/challenge_first_0521.json")
-        (self.root / definition).write_bytes((ROOT / definition).read_bytes())
+        (self.root / definition).write_bytes((ROOT / "tests/fixtures/events" / definition.name).read_bytes())
         self.start = datetime.datetime.fromisoformat("2026-12-10T12:38:48-08:00")
 
     def test_calendar_and_first_edition_agree(self) -> None:

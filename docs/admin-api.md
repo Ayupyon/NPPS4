@@ -321,7 +321,14 @@ python -m unittest tests/test_admin_api.py
 写入要求 X-Requested-With 为 XMLHttpRequest。write_configured 仅表示服务端设置了写入凭据，实际权限由 GitHub 判定。未设置凭据时可读取公开仓库，写入返回 503。目标分支缺少必需的 JSON 文件或需要沿用的成品图时，接口返回 503 并指出仓库、分支和文件路径，避免用空配置覆盖原数据。
 
 - 新建时 expected_revision 传 null，修改时传活动当前的 revision。仓库提交或活动版本冲突返回 409，输入校验失败返回 422。
-- images 依次为 Banner 和首页背景。新建时两项均须为 1380 × 640 PNG 的 Base64 内容。修改时可将不变的项传为 null，服务端会校验并沿用原文件。图片路径固定为 events/assets/{id}/banner.png 和 background.png。
-- 时间使用 UTC+8，奖励行按类别、起始值、截止值、奖品、数量排列。event.policy 可记录应用的模板 ID、版本、场景、名称、应用及手改的奖励分组。活动保留独立奖励副本，每次保存递增 revision。接口不操作玩家数据库、游戏排期或结算。
+- images 依次为 Banner 和首页背景。新建时两项均须为 1380 × 640 PNG 的 Base64 内容。修改时可将不变的项传为 null，服务端会校验并沿用原文件。图片路径固定为 events/definitions/{id}/assets/banner.png 和 background.png。
+- 时间使用 UTC+8，奖励行按类别、起始值、截止值、奖品、数量排列。event.policy 可记录应用的模板 ID、版本、场景、名称、应用及手改的奖励分组。活动保留独立奖励副本，每次保存递增 revision。保存配置不会启动活动。
 
 可用 python -m unittest tests.test_admin_events_api 在隔离仓库中复测。
+
+### 发布与部署
+
+- GET `/api/v1/events/deployment` 返回仓库排期、当前安装版本、构建与部署状态。GET `/api/v1/events/presets/{kind}` 返回玩法默认预设。
+- POST `/api/v1/events/{id}/{action}` 传入 `base_commit_sha`，沿用写入请求头。支持 preview、publish、withdraw、terminate、archive 和 delete。预览执行编译校验并返回拟发布配置，不占用活动编号。发布在一次 Git 提交中写入不可变快照、ID 分配和排期。
+- 新建活动按北京时间输入，定义文件写入 UTC。preview_minutes 指定提前量，rules 保存玩法覆盖值，prize_bindings 将旧模板中的数字奖品绑定到实际社员或道具。缺少绑定时发布失败。
+- 终止操作仅修改已发布快照的时间，并通过共享 EVENT_STOP_FILE 立即将截止时间传给同一部署内的游戏进程。远端提交与本机文件写入属于两个操作，若本机写入失败，应核实远端日程和资源同步状态。

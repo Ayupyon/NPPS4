@@ -32,6 +32,7 @@ class AdminEvents(unittest.TestCase):
         self.enterContext(unittest.mock.patch.object(events, "active_items", return_value={"general:3"}))
         files = {
             events.PATH: {"schema_version": 1, "base_client_version": "59.4", "templates": {}, "events": {}},
+            "events/presets/marathon/default.json": {"event_type": "marathon", "rules": {}},
             members.RULES: {"units": {"50": [1, "SR"]}},
             "events/rewards/prizes.json": ["gold", "points", "gem", "ticket", "sticker"],
         }
@@ -105,7 +106,8 @@ class AdminEvents(unittest.TestCase):
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(self.client.get(API).json()["document"]["events"][IDENTITY]["policy"], self.event["policy"])
         tree = [data for _, path, data in self.remote.calls if path == "git/trees"][-1]
-        self.assertEqual([entry["path"] for entry in tree["tree"]], [events.PATH])
+        self.assertFalse(set(paths).intersection(entry["path"] for entry in tree["tree"]))
+        self.assertIn(f"events/definitions/{IDENTITY}/event.json", [entry["path"] for entry in tree["tree"]])
         metadata["base_commit_sha"] = self.remote.head
         self.assertEqual(self.client.put(API, json=metadata, headers=CSRF).status_code, 409)
         changed = item_png_fixtures.rgba_png(1380, 640, last_filter=1)
@@ -201,3 +203,37 @@ class AdminEvents(unittest.TestCase):
         doc = self.client.get(API).json()["document"]
         self.assertEqual(doc["events"], saved)
         self.assertEqual(doc["templates"]["jp-0-0"]["v"], 2)
+
+    def test_publication_is_pinned_and_withdrawal_retains_identity(self):
+        self.remote.files["events/schedule.json"] = json.dumps(
+            dict(schema_version=1, next_event_id=103, entries={})
+        ).encode()
+        self.enterContext(unittest.mock.patch.object(events, "time", unittest.mock.Mock(time=lambda: 1798761600)))
+        self.enterContext(
+            unittest.mock.patch.object(events.event_release, "compile_snapshot", return_value=({"name": "Winter"}, {}))
+        )
+
+        def action(name):
+            return self.client.post(
+                f"{API}/{IDENTITY}/{name}", headers=CSRF, json={"base_commit_sha": self.remote.head}
+            )
+
+        self.assertEqual(self.client.put(API, json=self.payload, headers=CSRF).status_code, 200)
+        head = self.remote.head
+        preview = action("preview")
+        self.assertEqual(preview.status_code, 200, preview.text)
+        self.assertEqual(head, self.remote.head)
+        published = action("publish")
+        self.assertEqual(published.status_code, 200, published.text)
+        path = f"events/published/{IDENTITY}/1/runtime.json"
+        self.assertEqual(json.loads(self.remote.files[path])["name"], "Winter")
+        self.event["name"] = "Unpublished"
+        update = self.payload | dict(base_commit_sha=self.remote.head, expected_revision=1)
+        self.assertEqual(self.client.put(API, json=update, headers=CSRF).status_code, 200)
+        self.assertEqual(json.loads(self.remote.files[path])["name"], "Winter")
+        self.assertEqual(action("withdraw").status_code, 200)
+        self.assertEqual(action("delete").status_code, 422)
+        self.assertEqual(action("publish").status_code, 200)
+        schedule = json.loads(self.remote.files["events/schedule.json"])
+        self.assertEqual(schedule["next_event_id"], 104)
+        self.assertEqual(schedule["entries"][IDENTITY]["revision"], 2)

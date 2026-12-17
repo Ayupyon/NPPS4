@@ -48,6 +48,27 @@ def get_static_assets_directory() -> pathlib.Path | None:
     return pathlib.Path(ROOT_DIR) / directory if directory else None
 
 
+def release_pending() -> bool:
+    import json
+
+    directory = get_static_assets_directory()
+    if not directory:
+        return False
+    status = directory.parent / "event-status.json"
+    if not status.is_file():
+        return False
+    return json.loads(status.read_bytes())["state"] in ("checking", "failed")
+
+
+def event_stops() -> pathlib.Path:
+    return pathlib.Path(os.environ.get("EVENT_STOP_FILE", str(pathlib.Path(get_data_directory()) / "event-stops.json")))
+
+
+def event_directory() -> pathlib.Path:
+    root = get_static_assets_directory()
+    return (root if root else pathlib.Path(ROOT_DIR) / ".uninstalled") / "events"
+
+
 def get_static_assets_public_base_url() -> str:
     return CONFIG_DATA.static_assets.public_asset_base_url
 

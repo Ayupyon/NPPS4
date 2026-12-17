@@ -15,7 +15,11 @@ from npps4.system.medley import engine
 from npps4.system.medley import tables
 
 
-class Account(tables.Base):
+class FixtureBase(sqlalchemy.orm.DeclarativeBase):
+    pass
+
+
+class Account(FixtureBase):
     __tablename__ = "test_account"
     id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True)
     lp: sqlalchemy.orm.Mapped[int]
@@ -24,7 +28,7 @@ class Account(tables.Base):
     bond: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(default=0)
 
 
-class Gift(tables.Base):
+class Gift(FixtureBase):
     __tablename__ = "test_gift"
     id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True, autoincrement=True)
     user_id: sqlalchemy.orm.Mapped[int]
@@ -130,6 +134,7 @@ class MFTests(unittest.IsolatedAsyncioTestCase):
         self.sessions = sqlalchemy.ext.asyncio.async_sessionmaker(self.dbengine, expire_on_commit=False)
         async with self.dbengine.begin() as conn:
             await conn.run_sync(tables.Base.metadata.create_all)
+            await conn.run_sync(FixtureBase.metadata.create_all)
         async with self.sessions.begin() as db:
             db.add_all([Account(id=1, lp=100000, coin=10000000), Account(id=2, lp=100000, coin=10000000)])
         self.package = load_package()

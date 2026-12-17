@@ -40,7 +40,11 @@ def selected(event_id: int | None = None) -> schedule.Event | None:
     scheduler = schedule.current()
     if event_id is not None:
         return scheduler.get(event_id, schedule.EventType.TEAM_DUTY)
-    return next(iter(scheduler.instances(schedule.EventType.TEAM_DUTY)), None)
+    instances = scheduler.instances(schedule.EventType.TEAM_DUTY)
+    return next(
+        (event for event in instances if event.phase(util.time()) != schedule.EventPhase.HIDDEN),
+        next(iter(instances), None),
+    )
 
 
 def current() -> schedule.Event | None:
@@ -816,7 +820,9 @@ async def dispatch(c: Any, action: str, raw: dict) -> Wire:
                             dict(difficulty=d, capital_type=1, capital_value=base_lp(d)) for d in difficulties
                         ],
                         all_user_mission_count=(
-                            len(rewards.REWARDS["common_goals"]) if configuration().get("rewards_enabled") else 1
+                            len(rewards.reward_config()["common_goals"])
+                            if configuration().get("rewards_enabled")
+                            else 1
                         ),
                     )
                 )

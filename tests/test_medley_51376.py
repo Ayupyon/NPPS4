@@ -15,7 +15,7 @@ class FirstMedleyPointTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = pathlib.Path(__file__).resolve().parents[1]
-        cls.package, _ = archive.import_package(root / "resources/events/medley_51376/jp-037.mfpack")
+        cls.package, _ = archive.import_package(root / "tests/fixtures/events/medley_51376/jp-037.mfpack")
 
     def points(self, difficulties, arrangements=0, guest=0, yell=100, lp_factor=1):
         songs = []

@@ -164,3 +164,9 @@ class RotationMatchingTest(unittest.IsolatedAsyncioTestCase):
             _, own_second = await self.enter(2, close=True)
             self.assertNotEqual(own_first["song"]["id"], own_second["song"]["id"])
             self.assertEqual(len(own_second["song_rotation"]["remaining"]), 1)
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

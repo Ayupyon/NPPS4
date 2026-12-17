@@ -262,3 +262,9 @@ class RecoveryTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await sm.sql(c, "SELECT count(*) FROM sif006_seat")).scalar(), 0)
             self.assertEqual((await sm.sql(c, "SELECT count(*) FROM sif006_request")).scalar(), 0)
             charge.assert_not_called()
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

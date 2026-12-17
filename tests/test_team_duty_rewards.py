@@ -34,7 +34,7 @@ class RewardsTest(unittest.IsolatedAsyncioTestCase):
         self.policy = fixtures.policy()
         self.now = self.policy.start + 20
         self.enterContext(unittest.mock.patch.object(util, "time", lambda: self.now))
-        self.config = copy.deepcopy(rewards.REWARDS)
+        self.config = copy.deepcopy(event_fixtures.duty_rewards())
         self.config["common_goal_mode"] = "per_stage"
         self.config["point_rewards"] = [
             dict(id="pt:20", points=20, items=[dict(type="LOVECA", id=4, amount=1)]),
@@ -56,7 +56,7 @@ class RewardsTest(unittest.IsolatedAsyncioTestCase):
             ),
             dict(id=2, goals=[dict(id="goal:2:1", value=30, items=[dict(type="LOVECA", id=4, amount=3)])]),
         ]
-        self.enterContext(unittest.mock.patch.object(rewards, "REWARDS", self.config))
+        self.enterContext(unittest.mock.patch.object(rewards, "reward_config", return_value=self.config))
         async with self.engine.begin() as c:
             await c.run_sync(db.metadata.create_all)
             await c.run_sync(main.User.__table__.create)

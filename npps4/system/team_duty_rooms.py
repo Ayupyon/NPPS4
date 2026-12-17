@@ -14,6 +14,7 @@ import secrets
 import sqlalchemy
 
 from . import team_duty_rules as rules
+from .events import schedule
 from ..db import team_duty as db
 
 from typing import Any
@@ -76,7 +77,18 @@ class Rooms:
                 )
             )
         elif event["rule_hash"] != digest:
-            raise DutyError("published instance rules are immutable; use a new instance")
+            if not schedule.compatible_update(
+                self.policy.instance,
+                json.loads(event["rules"]),
+                self.policy.model_dump(mode="json"),
+                {"end", "finish_grace"},
+            ):
+                raise DutyError("published instance rules are immutable; use a new instance")
+            await self.session.execute(
+                db.event.update()
+                .where(db.event.c.instance == self.policy.instance)
+                .values(rule_hash=digest, rules=self.policy.model_dump_json())
+            )
 
     async def _room(self, room_id: int) -> dict:
         row = await self._one(db.room, db.room.c.id == room_id, db.room.c.instance == self.policy.instance)

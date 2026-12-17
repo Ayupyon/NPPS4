@@ -29,6 +29,13 @@ async def downloads(
 ) -> list[tuple[str, int]]:
     links = {}
     for event in visible():
+        package = event.options.get("download")
+        if (
+            package
+            and event.event_type not in (schedule.EventType.MARATHON, schedule.EventType.SCORE_MATCH)
+            and package["package_id"] not in excluded
+        ):
+            links[event_presentation.asset_url(context.request, platform, package["zip_path"])] = package["zip_size"]
         packages = []
         match event.event_type:
             case schedule.EventType.MARATHON:
@@ -52,7 +59,10 @@ async def downloads(
                 if package and event.rules in await challenge_entry.visible(context):
                     packages.append(package)
         for path, size in packages:
-            links[str(context.request.url_for("static_file", path=path))] = size
+            if path.startswith("score-match/"):
+                links[event_presentation.asset_url(context.request, platform, path)] = size
+            else:
+                links[str(context.request.url_for("static_file", path=path))] = size
     return list(links.items())
 
 

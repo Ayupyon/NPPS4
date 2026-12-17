@@ -1,3 +1,5 @@
+from tests import event_fixtures
+
 """Featured event cards must not be displaced by support-unit rewards."""
 
 import copy
@@ -9,7 +11,9 @@ from npps4.system import team_duty_rewards as rewards
 
 class RewardPreviewTest(unittest.IsolatedAsyncioTestCase):
     async def test_first_round_features_only_original_sr_rows(self):
-        before = copy.deepcopy(rewards.REWARDS)
+        source = event_fixtures.duty_rewards()
+        self.enterContext(unittest.mock.patch.object(rewards, "reward_config", return_value=source))
+        before = copy.deepcopy(source)
 
         async def items(context, definitions):
             # Reproduce the shared helper's all-unit display default. The
@@ -26,7 +30,7 @@ class RewardPreviewTest(unittest.IsolatedAsyncioTestCase):
 
         with unittest.mock.patch.object(rewards.marathon, "preview_items", side_effect=items):
             result = await rewards.preview(None)
-        self.assertEqual(rewards.REWARDS, before)
+        self.assertEqual(source, before)
         self.assertEqual([len(result[key]) for key in result], [57, 7, 9])
         self.assertEqual(
             [

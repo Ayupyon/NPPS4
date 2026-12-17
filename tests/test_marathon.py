@@ -40,7 +40,7 @@ import npps4.util as util
 from typing import Any
 
 REVISION = importlib.import_module("npps4.alembic.versions.2026_11_12_0500-f65d1c7a52e0_marathon")
-RULE_FILE = pathlib.Path(config.ROOT_DIR) / "resources/events/marathon_rules.json"
+RULE_FILE = pathlib.Path(config.ROOT_DIR) / "tests/fixtures/events/marathon_rules.json"
 LEGACY_SCHEMA = """
 CREATE TABLE sif005_live(
  user_id INTEGER PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE, period_id INTEGER,
@@ -508,3 +508,9 @@ class MarathonTest(unittest.IsolatedAsyncioTestCase):
         for rule in policy["periods"]:
             for song in rule["songs"]:
                 self.assertEqual(definitions[str(song["id"])]["setting_id"], song["setting_id"])
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

@@ -52,7 +52,7 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
             await database.flush()
             player_id = player.id
 
-        self.policy = json.loads((ROOT / "resources/events/marathon_rules.json").read_bytes())
+        self.policy = json.loads((ROOT / "tests/fixtures/events/marathon_rules.json").read_bytes())
         # Exercise a published Marathon independently of the deployment's hidden history.
         self.policy["hidden_period_keys"] = []
         self.period = next(rule for rule in self.policy["periods"] if rule["key"] == self.policy["selected_period_key"])
@@ -90,6 +90,11 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
         self.enterContext(unittest.mock.patch.object(session.SchoolIdolAuthParams, "finalize", finalize))
         application = fastapi.FastAPI()
         application.mount("/static", fastapi.staticfiles.StaticFiles(directory=ROOT / "static"), "static_file")
+
+        @application.get("/game-assets/{asset_path:path}", name="static_asset_file")
+        def static_event(asset_path: str):
+            return fastapi.responses.FileResponse(ROOT / "static" / asset_path.removeprefix("events/client/"))
+
         application.include_router(app.main)
         self.client = await self.enterAsyncContext(
             httpx.AsyncClient(
@@ -137,7 +142,7 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
         await self.assert_ready(False)
         self.assertEqual(await self.event_zip(package_type=1), [])
         [offered] = await self.event_zip()
-        self.assertEqual(offered["url"], f"https://test/static/{self.package.zip_path}")
+        self.assertEqual(offered["url"], f"https://test/game-assets/events/client/{self.package.zip_path}")
         downloaded = await self.client.get(offered["url"])
         self.assertEqual(downloaded.status_code, 200)
         self.assertEqual(len(downloaded.content), int(offered["size"]))
@@ -230,13 +235,14 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([call.args[2] for call in delegated.await_args_list], [["game.png"], ["game.png"]])
         published_url, scout_url, upstream_url, missing = result["url_list"]
         self.assertEqual(
-            published_url, f"https://test/static/event-presentations/releases/{release['revision']}/files/{art}"
+            published_url,
+            f"https://test/game-assets/events/client/event-presentations/releases/{release['revision']}/files/{art}",
         )
         self.assertEqual(scout_url, f"https://test/static/{manifest[scout]['path']}")
         self.assertEqual((upstream_url, missing), (upstream.url, ""))
         self.assertEqual(ios["url_list"], [published_url, scout_url, upstream_url, ""])
         for url, expected in (
-            (published_url, ROOT / "static" / published_url.split("/static/", 1)[1]),
+            (published_url, ROOT / "static" / published_url.split("/events/client/", 1)[1]),
             (scout_url, ROOT / "static" / manifest[scout]["path"]),
         ):
             response = await self.client.get(url)
@@ -302,3 +308,9 @@ class DownloadUrlSchemeTest(unittest.IsolatedAsyncioTestCase):
                 ):
                     result = await method(None, platform, *args)
                     self.assertEqual([item.url for item in result], urls)
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

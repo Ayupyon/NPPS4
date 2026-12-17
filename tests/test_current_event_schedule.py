@@ -13,7 +13,7 @@ from npps4.system.medley import archive
 from npps4.system.medley import catalog
 
 ROOT = pathlib.Path(config.ROOT_DIR)
-EVENTS = ROOT / "resources/events"
+EVENTS = ROOT / "tests/fixtures/events"
 
 
 class CurrentEventScheduleTest(unittest.TestCase):
@@ -23,7 +23,7 @@ class CurrentEventScheduleTest(unittest.TestCase):
 
     def test_shared_sample_resolves_the_current_active_instances(self) -> None:
         sample = tomllib.loads((ROOT / "config.local-test.sample.toml").read_text("utf-8"))
-        self.assertEqual(sample["gameplay"]["event_schedule"], "resources/events/schedule.51376.json")
+        self.assertNotIn("event_schedule", sample["gameplay"])
         at_handoff = schedule.timestamp("2026-12-09T00:00:00-08:00")
         active = [event.event_id for event in self.scheduler.events if event.phase(at_handoff) == "active"]
         self.assertEqual(active, [39, 102])

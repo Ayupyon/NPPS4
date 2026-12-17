@@ -41,7 +41,7 @@ class LocalOperationsTest(unittest.IsolatedAsyncioTestCase):
             await database.flush()
             self.users = [person.id for person in people]
         policy = json.loads(
-            (pathlib.Path(config.ROOT_DIR) / "resources/events/marathon_rules.json").read_text(encoding="utf-8")
+            (pathlib.Path(config.ROOT_DIR) / "tests/fixtures/events/marathon_rules.json").read_text(encoding="utf-8")
         )
         rule = copy.deepcopy(settlement.rule_for(policy, policy["selected_period_key"]))
         # Keep the pre-settlement fixture independent of the deployed event schedule.

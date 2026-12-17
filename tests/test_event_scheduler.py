@@ -38,7 +38,7 @@ from npps4.system.medley import catalog as medley_catalog
 from npps4.system.medley import tables as medley_tables
 
 ROOT = pathlib.Path(config.ROOT_DIR)
-EVENTS = ROOT / "resources/events"
+EVENTS = ROOT / "tests/fixtures/events"
 
 
 def _make_event(
@@ -158,7 +158,7 @@ class ScheduleValidationTest(unittest.TestCase):
     def test_default_empty_schedule_and_none_config(self) -> None:
         empty = schedule.load(EVENTS / "schedule.json")
         self.assertEqual(empty.events, ())
-        with unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "event_schedule", None):
+        with unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "dir", ""):
             self.assertIs(schedule.current(), schedule.EMPTY)
 
     def test_window_time_order_validation(self) -> None:
@@ -539,7 +539,9 @@ class MultiEventDispatchAndMarkerlessRefreshTest(unittest.IsolatedAsyncioTestCas
         async with idol.BasicSchoolIdolContext() as ctx:
             ctx.token = types.SimpleNamespace(user_id=42)
             ctx.token_text = token
-            ctx.request = types.SimpleNamespace(url_for=lambda _name, path: f"https://test/static/{path}")
+            ctx.request = types.SimpleNamespace(
+                url_for=lambda _name, path=None, asset_path=None: f"https://test/static/{path or asset_path}"
+            )
             ctx.raw_request_data = {
                 "score_match_protocol": 1,
                 "mf_assets": self.mf_event.rules.event.native_test_revision,
@@ -638,7 +640,9 @@ class MultiEventDispatchAndMarkerlessRefreshTest(unittest.IsolatedAsyncioTestCas
             async with idol.BasicSchoolIdolContext() as ctx:
                 ctx.token = types.SimpleNamespace(user_id=77)
                 ctx.token_text = "multi-td-session"
-                ctx.request = types.SimpleNamespace(url_for=lambda _name, path: f"https://test/static/{path}")
+                ctx.request = types.SimpleNamespace(
+                    url_for=lambda _name, path=None, asset_path=None: f"https://test/static/{path or asset_path}"
+                )
                 ctx.raw_request_data = {"team_duty_protocol": 1, "team_duty_assets": 10}
                 await resources.downloads(ctx, "Android", [])
                 await resources.acknowledge(ctx)
@@ -670,3 +674,9 @@ class MultiEventDispatchAndMarkerlessRefreshTest(unittest.IsolatedAsyncioTestCas
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

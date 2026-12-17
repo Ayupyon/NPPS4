@@ -82,7 +82,7 @@ For the shared local Test configuration and server development handoff (2026-12-
 [`docs/agent-handoff-20261207.md`](docs/agent-handoff-20261207.md) first.
 Use [`config.local-test.sample.toml`](config.local-test.sample.toml) with your own secret and database.
 The current sample uses SQLite; existing deployments must preserve their own data and keys.
-Events (including Medley Festival) are configured through `gameplay.event_schedule` (no separate MF environment variable is required).
+Events load from `events/schedule.json` under the installed static asset directory. An installation without an event release starts with an empty schedule.
 Historical event periods are preserved; deploying this snapshot does not open a new event.
 Server source, event packages and migrations are included; player data and client installers are not.
 See the handoff for pending device acceptance, client backlog and isolated validation results.
@@ -216,8 +216,7 @@ daily_clear_bonus_loveca = { "20010015" = 1, "20010016" = 1, "20010017" = 1 }
 block_fragment_achievement_claims = true
 starter_unit_numbers = [937, 938, 939, 940, 941, 942, 943, 944, 945, 946, 947, 948, 949, 950, 951, 952, 953, 954]
 starter_post_tutorial_gold = 1000000
-reward_egg_policy = "resources/events/reward_egg_policy.json"
-event_schedule = "resources/events/schedule.legacy.json"
+reward_egg_policy = "resources/reward_egg_policy.json"
 event_client_resources = true
 ```
 
@@ -249,8 +248,7 @@ Update existing configuration entries that point to the bundled JSON files to us
 | Setting | Bundled file |
 | --- | --- |
 | `server_data` | `resources/server_data.json` |
-| `event_schedule` | `resources/events/schedule.legacy.json` |
-| `reward_egg_policy` | `resources/events/reward_egg_policy.json` |
+| `reward_egg_policy` | `resources/reward_egg_policy.json` |
 
 If you customized the bundled server data, carry those edits into its new location before restarting.
 Keep pointing to your deployment's own data files if you configured separate paths such as `data/server_data.json`.
