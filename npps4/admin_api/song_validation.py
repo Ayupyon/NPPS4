@@ -11,7 +11,7 @@ import fastapi
 import pydantic
 
 from . import github_repo
-from ..system import live_model
+from ..system import live_model, random_chart as chart_model
 
 from typing import Annotated, Any, Literal
 
@@ -70,7 +70,8 @@ class Entry(EditorModel):
 class Setting(EditorModel):
     live_setting_id: EditorID = None
     live_track_id: EditorID = None
-    difficulty: SQLInt
+    difficulty: Literal[1, 2, 3, 4, 6]
+    random_chart: chart_model.Configuration | None = None
     stage_level: SQLInt
     attribute_icon_id: SQLInt
     live_icon_asset: str
