@@ -306,3 +306,18 @@ Admin API 的单元测试位于 [tests/test_admin_api.py](../tests/test_admin_ap
 ```bash
 python -m unittest tests/test_admin_api.py
 ```
+
+## 活动配置
+
+以下接口均需管理员身份。仓库和分支由服务端的静态资源 GitHub 配置决定。操作前需要已有 events/config.json、events/rewards/ 和社员规则，以及可用的本地曲库和道具目录。
+
+| 方法与路径 | 行为 |
+| --- | --- |
+| GET /api/v1/events | 返回目标、base_commit_sha、共享配置、日服奖励表、奖品和已安装的可用曲目 |
+| GET /api/v1/events/{id}/images?base_commit_sha=... | 同一版本下按 Banner、首页背景的顺序读取两张 Base64 成品图 |
+| PUT /api/v1/events/templates | 传入 base_commit_sha 和 template。预设从 v1 起算，自定义模板从 v1 首次保存 |
+| PUT /api/v1/events | 传入 base_commit_sha、32 位小写十六进制 id、event 和 images。一次提交配置与两张 1380 × 640 PNG |
+
+写入要求 X-Requested-With 为 XMLHttpRequest。版本冲突返回 409，校验失败返回 422。时间使用 UTC+8，奖励行按类别、起始值、截止值、奖品、数量排列。活动保存独立的奖励副本，每次保存递增 revision。服务端按活动 ID 生成图片路径，不接收浏览器指定的仓库路径。接口不操作玩家数据库、游戏排期或结算。
+
+可用 python -m unittest tests.test_admin_events_api 在隔离仓库中复测。

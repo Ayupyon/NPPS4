@@ -156,6 +156,48 @@ def _track_rows(database: sqlite3.Connection, track_id: int | None = None) -> li
     return rows(database, sql + " ORDER BY track.live_track_id", params)
 
 
+def event_tracks() -> list[Json]:
+    """Read enabled event charts in one pass, retaining daily rotation membership."""
+    metadata = song_catalog.get_metadata()
+    with read_database(live_path()) as db:
+        tracks = _track_rows(db)
+        settings = _settings(db)
+        _populate_entries(db, (s for group in settings.values() for s in group), metadata)
+        daily = {row[0] for row in db.execute("SELECT DISTINCT live_difficulty_id FROM special_live_rotation_m")}
+    result = []
+    for track in tracks:
+        identity = track["live_track_id"]
+        if not _track_flags(identity, metadata)["enabled"]:
+            continue
+        charts = []
+        in_rotation = False
+        for setting in settings.get(identity, []):
+            ids = {e["live_difficulty_id"] for e in setting["entries"] if e["enabled"]}
+            if ids:
+                in_rotation |= bool(ids & daily)
+                charts.append(
+                    {
+                        key: setting[key]
+                        for key in (
+                            "live_setting_id",
+                            "difficulty",
+                            "stage_level",
+                            "attribute_icon_id",
+                            "s_rank_combo",
+                            "swing_flag",
+                            "ac_flag",
+                            "live_icon_asset",
+                        )
+                    }
+                )
+        if charts:
+            result.append(
+                {key: track[key] for key in ("live_track_id", "name", "name_en", "member_category", "live_time")}
+                | {"charts": charts, "daily": in_rotation}
+            )
+    return result
+
+
 def list_tracks() -> list[Json]:
     """Read only local SQLite and catalog sidecars for the list view."""
     metadata = song_catalog.get_metadata()
