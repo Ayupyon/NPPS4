@@ -2,8 +2,11 @@
 
 import base64
 import json
+import os
 import unittest
 import unittest.mock
+
+import httpx
 
 from npps4.admin_api import events, members
 
@@ -58,6 +61,20 @@ class AdminEvents(unittest.TestCase):
         self.assertEqual(self.client.put(API, json=self.payload, headers=CSRF).status_code, 401)
         self.assertFalse(self.remote.mutations)
 
+    def test_public_repository_without_write_token(self) -> None:
+        self.assertTrue(self.client.get(API).json()["write_configured"])
+
+        def public_read(request: httpx.Request) -> httpx.Response:
+            self.assertEqual(request.method, "GET")
+            self.assertNotIn("Authorization", request.headers)
+            return self.remote.get(request.url.path.removeprefix("/repos/example/assets/"), request.url.params)
+
+        self.remote.transport = httpx.MockTransport(public_read)
+        with unittest.mock.patch.dict(os.environ, {"SONG_TEST_TOKEN": ""}):
+            self.assertFalse(self.client.get(API).json()["write_configured"])
+            self.assertEqual(self.client.put(API, json=self.payload, headers=CSRF).status_code, 503)
+        self.assertFalse(self.remote.mutations)
+
     def test_atomic_save_read_and_conflict(self) -> None:
         first = self.client.get(API).json()
         self.assertEqual([t["live_track_id"] for t in first["tracks"]], [1])
@@ -72,8 +89,68 @@ class AdminEvents(unittest.TestCase):
         self.assertEqual(self.client.put(API, json=self.payload, headers=CSRF).status_code, 409)
         self.assertEqual(head, self.remote.head)
         self.assertEqual(saved.json()["document"]["events"][IDENTITY]["revision"], 1)
-        edited = self.client.put(API, json=self.payload | {"base_commit_sha": head}, headers=CSRF)
+        edited = self.client.put(
+            API, json=self.payload | {"base_commit_sha": head, "expected_revision": 1}, headers=CSRF
+        )
         self.assertEqual(edited.json()["document"]["events"][IDENTITY]["revision"], 2)
+
+    def test_binding_and_selective_artwork_updates(self) -> None:
+        self.event["policy"] = {"id": "jp-0-0", "name": "SR", "v": 1, "variant": 0, "groups": [0, 1], "edited": [1]}
+        self.assertEqual(self.client.put(API, json=self.payload, headers=CSRF).status_code, 200)
+        paths = events.assets(IDENTITY)
+        before = [self.remote.files[path] for path in paths]
+        metadata = self.payload | {"base_commit_sha": self.remote.head, "images": [None, None], "expected_revision": 1}
+        self.event["name"] = "Renamed"
+        result = self.client.put(API, json=metadata, headers=CSRF)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(self.client.get(API).json()["document"]["events"][IDENTITY]["policy"], self.event["policy"])
+        tree = [data for _, path, data in self.remote.calls if path == "git/trees"][-1]
+        self.assertEqual([entry["path"] for entry in tree["tree"]], [events.PATH])
+        metadata["base_commit_sha"] = self.remote.head
+        self.assertEqual(self.client.put(API, json=metadata, headers=CSRF).status_code, 409)
+        changed = item_png_fixtures.rgba_png(1380, 640, last_filter=1)
+        update = metadata | {"expected_revision": 2, "images": [base64.b64encode(changed).decode(), None]}
+        result = self.client.put(API, json=update, headers=CSRF)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertNotEqual(changed, before[0])
+        self.assertEqual([self.remote.files[p] for p in paths], [changed, before[1]])
+        update["base_commit_sha"] = self.remote.head
+        update["expected_revision"] = 3
+        del self.event["policy"]
+        result = self.client.put(API, json=update, headers=CSRF)
+        self.assertNotIn("policy", result.json()["document"]["events"][IDENTITY])
+
+    def test_unknown_template_and_missing_artwork(self) -> None:
+        for key in ("custom-unknown", "jp-1-0"):
+            policy = {"id": key, "name": "SR", "v": 1, "variant": 0, "groups": [0]}
+            body = self.payload | {"event": self.event | {"policy": policy}}
+            self.assertEqual(self.client.put(API, json=body, headers=CSRF).status_code, 422)
+        for value in (None, "../other.png"):
+            body = self.payload | {"images": [value, PNG]}
+            self.assertEqual(self.client.put(API, json=body, headers=CSRF).status_code, 422)
+        self.assertFalse(self.remote.mutations)
+
+    def test_missing_saved_image_blocks_reuse(self) -> None:
+        self.assertEqual(self.client.put(API, json=self.payload, headers=CSRF).status_code, 200)
+        head = self.remote.head
+        path = events.assets(IDENTITY)[1]
+        del self.remote.files[path]
+        change = self.payload | {"base_commit_sha": head, "expected_revision": 1, "images": [PNG, None]}
+        for result in (
+            self.client.get(f"{API}/{IDENTITY}/images", params={"base_commit_sha": head}),
+            self.client.put(API, json=change, headers=CSRF),
+        ):
+            self.assertEqual(result.status_code, 503)
+            self.assertIn(path, result.json()["detail"])
+        self.assertEqual(self.remote.head, head)
+
+    def test_missing_store_is_not_initialized_on_write(self) -> None:
+        del self.remote.files[events.PATH]
+        for result in (self.client.get(API), self.client.put(API, json=self.payload, headers=CSRF)):
+            self.assertEqual(result.status_code, 503)
+            self.assertIn(events.PATH, result.json()["detail"])
+            self.assertIn("main", result.json()["detail"])
+        self.assertFalse(self.remote.mutations)
 
     def test_race_does_not_publish_partial_artwork(self) -> None:
         self.remote.reject_patch = True

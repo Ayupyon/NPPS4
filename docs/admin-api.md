@@ -313,11 +313,15 @@ python -m unittest tests/test_admin_api.py
 
 | 方法与路径 | 行为 |
 | --- | --- |
-| GET /api/v1/events | 返回目标、base_commit_sha、共享配置、日服奖励表、奖品和已安装的可用曲目 |
+| GET /api/v1/events | 返回目标、base_commit_sha、write_configured、共享配置、日服奖励表、奖品和已安装的可用曲目 |
 | GET /api/v1/events/{id}/images?base_commit_sha=... | 同一版本下按 Banner、首页背景的顺序读取两张 Base64 成品图 |
 | PUT /api/v1/events/templates | 传入 base_commit_sha 和 template。预设从 v1 起算，自定义模板从 v1 首次保存 |
-| PUT /api/v1/events | 传入 base_commit_sha、32 位小写十六进制 id、event 和 images。一次提交配置与两张 1380 × 640 PNG |
+| PUT /api/v1/events | 传入 base_commit_sha、32 位小写十六进制 id、expected_revision、event 和 images。一次提交配置及有改动的图片 |
 
-写入要求 X-Requested-With 为 XMLHttpRequest。版本冲突返回 409，校验失败返回 422。时间使用 UTC+8，奖励行按类别、起始值、截止值、奖品、数量排列。活动保存独立的奖励副本，每次保存递增 revision。服务端按活动 ID 生成图片路径，不接收浏览器指定的仓库路径。接口不操作玩家数据库、游戏排期或结算。
+写入要求 X-Requested-With 为 XMLHttpRequest。write_configured 仅表示服务端设置了写入凭据，实际权限由 GitHub 判定。未设置凭据时可读取公开仓库，写入返回 503。目标分支缺少必需的 JSON 文件或需要沿用的成品图时，接口返回 503 并指出仓库、分支和文件路径，避免用空配置覆盖原数据。
+
+- 新建时 expected_revision 传 null，修改时传活动当前的 revision。仓库提交或活动版本冲突返回 409，输入校验失败返回 422。
+- images 依次为 Banner 和首页背景。新建时两项均须为 1380 × 640 PNG 的 Base64 内容。修改时可将不变的项传为 null，服务端会校验并沿用原文件。图片路径固定为 events/assets/{id}/banner.png 和 background.png。
+- 时间使用 UTC+8，奖励行按类别、起始值、截止值、奖品、数量排列。event.policy 可记录应用的模板 ID、版本、场景、名称、应用及手改的奖励分组。活动保留独立奖励副本，每次保存递增 revision。接口不操作玩家数据库、游戏排期或结算。
 
 可用 python -m unittest tests.test_admin_events_api 在隔离仓库中复测。

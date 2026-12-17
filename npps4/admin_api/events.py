@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import contextlib
 import datetime
 import re
 import struct
@@ -39,7 +40,19 @@ class Template(Schedule):
     people: str = pydantic.Field(default="", pattern=r"^[0-9]{0,4}$")
 
 
+class AppliedTemplate(Model):
+    """Source metadata only. The resolved reward rows belong to the event."""
+
+    id: TemplateID
+    v: int = pydantic.Field(gt=0)
+    variant: int = pydantic.Field(ge=0, le=9)
+    name: str = pydantic.Field(min_length=1, max_length=128)
+    groups: list[int] = pydantic.Field(min_length=1, max_length=4)
+    edited: list[int] = pydantic.Field(default_factory=list, max_length=4)
+
+
 class Event(Schedule):
+    policy: AppliedTemplate | None = None
     team: int
     focus: list[int]
     multi: bool
@@ -75,7 +88,8 @@ class SaveTemplate(Mutation):
 class SaveEvent(Mutation):
     id: EventID
     event: Event
-    images: list[str] = pydantic.Field(min_length=2, max_length=2)
+    expected_revision: int | None = pydantic.Field(default=None, gt=0)
+    images: list[str | None] = pydantic.Field(min_length=2, max_length=2)
 
 
 def check(valid: object, message: str) -> None:
@@ -87,9 +101,26 @@ def assets(identity: str) -> list[str]:
     return [f"events/assets/{identity}/{name}.png" for name in ("banner", "background")]
 
 
+@contextlib.contextmanager
+def required_resource(repo: github_repo.GitHubRepository, path: str):
+    try:
+        yield
+    except fastapi.HTTPException as error:
+        if error.status_code != 404:
+            raise
+        raise fastapi.HTTPException(
+            503, f"Cannot read {repo.repo} ({repo.branch}) / {path}. Check the static branch and access."
+        ) from error
+
+
+async def read_config(repo: github_repo.GitHubRepository, path: str, head: str):
+    with required_resource(repo, path):
+        return await repo.get_file_json(path, head)
+
+
 async def load(repo: github_repo.GitHubRepository, head: str) -> Document:
     try:
-        doc = Document.model_validate(await repo.get_file_json(PATH, head))
+        doc = Document.model_validate(await read_config(repo, PATH, head))
     except pydantic.ValidationError as error:
         raise fastapi.HTTPException(502, "Invalid event configuration") from error
     check(all(key == t.id for key, t in doc.templates.items()), "Invalid template key")
@@ -99,7 +130,7 @@ async def load(repo: github_repo.GitHubRepository, head: str) -> Document:
 
 async def references(repo: github_repo.GitHubRepository, head: str) -> dict:
     prizes, *sources = await asyncio.gather(
-        *(repo.get_file_json(f"events/rewards/{kind}.json", head) for kind in ("prizes", *KINDS))
+        *(read_config(repo, f"events/rewards/{kind}.json", head) for kind in ("prizes", *KINDS))
     )
     schedules = {}
     for k, source in enumerate(sources):
@@ -214,6 +245,37 @@ def validate_event(event: Event, units: dict, refs: dict) -> set[str]:
     return {f"u{i}" for i in cards}
 
 
+def check_policy(event: Event, doc: Document, refs: dict) -> None:
+    policy = event.policy
+    if not policy:
+        return
+    allowed = {g for g in GROUPS[event.k] if g <= 3}
+    check(len(set(policy.groups)) == len(policy.groups) and set(policy.groups) <= allowed, "Invalid template groups")
+    check(set(policy.edited) <= set(policy.groups), "Invalid edited groups")
+    if policy.id.startswith("jp-"):
+        key = f"{event.k}-{policy.variant}"
+        check(policy.id == f"jp-{key}" and key in refs["jpRewards"], "Unknown reward preset")
+    latest = doc.templates.get(policy.id)
+    if latest:
+        check(latest.k == event.k and policy.v <= latest.v, "Invalid template version")
+        if policy.v == latest.v:
+            check(policy.variant == latest.variant and policy.name == latest.name, "Template reference mismatch")
+    else:
+        check(policy.id.startswith("jp-") and policy.v == 1, "Unknown applied template")
+
+
+async def read_art(repo: github_repo.GitHubRepository, path: str, head: str) -> bytes:
+    with required_resource(repo, path):
+        content = await repo.get_file_bytes(path, head)
+    if content[16:24] != struct.pack(">II", 1380, 640):
+        raise fastapi.HTTPException(502, "Invalid stored event image dimensions")
+    try:
+        await asyncio.to_thread(item_validation.validate_png, content)
+    except (ValueError, struct.error) as error:
+        raise fastapi.HTTPException(502, "Invalid stored event image") from error
+    return content
+
+
 def template_slots(t: Template, doc: Document, refs: dict) -> set[str]:
     preset = t.id.startswith("jp-")
     if preset:
@@ -243,10 +305,13 @@ def create_router() -> fastapi.APIRouter:
     async def list_events() -> dict:
         repo = github_repo.GitHubRepository()
         head = await songs.checked_head(repo)
-        doc, refs, tracks = await asyncio.gather(
-            load(repo, head), references(repo, head), asyncio.to_thread(song_store.event_tracks)
+        doc = await load(repo, head)
+        refs, tracks = await asyncio.gather(references(repo, head), asyncio.to_thread(song_store.event_tracks))
+        return (
+            members.storage_snapshot(repo, head, PATH, doc.model_dump(exclude_none=True))
+            | refs
+            | {"tracks": tracks, "write_configured": bool(repo.token)}
         )
-        return members.storage_snapshot(repo, head, PATH, doc.model_dump(exclude_none=True)) | refs | {"tracks": tracks}
 
     @router.get("/{identity}/images")
     async def images(identity: EventID, base_commit_sha: str) -> dict:
@@ -255,7 +320,7 @@ def create_router() -> fastapi.APIRouter:
         doc = await load(repo, head)
         if identity not in doc.events:
             raise fastapi.HTTPException(404, "Unknown event")
-        files = await asyncio.gather(*(repo.get_file_bytes(path, head) for path in assets(identity)))
+        files = await asyncio.gather(*(read_art(repo, path, head) for path in assets(identity)))
         return {"images": [base64.b64encode(content).decode("ascii") for content in files]}
 
     @router.put("/templates", dependencies=mutate)
@@ -270,9 +335,8 @@ def create_router() -> fastapi.APIRouter:
         repo = github_repo.GitHubRepository()
         repo.require_write_access()
         head = await songs.checked_head(repo, body.base_commit_sha)
-        doc, refs, items = await asyncio.gather(
-            load(repo, head), references(repo, head), asyncio.to_thread(active_items)
-        )
+        doc = await load(repo, head)
+        refs, items = await asyncio.gather(references(repo, head), asyncio.to_thread(active_items))
         files: dict[str, bytes] = {}
         if isinstance(body, SaveTemplate):
             template = body.template
@@ -281,17 +345,25 @@ def create_router() -> fastapi.APIRouter:
             message = f"feat(events): save reward template {template.id}"
         else:
             event = body.event
+            previous = doc.events.get(body.id)
+            if body.expected_revision != (previous.revision if previous else None):
+                raise fastapi.HTTPException(409, "Event revision changed. Reopen the saved event.")
+            check_policy(event, doc, refs)
             rules, tracks = await asyncio.gather(
-                repo.get_file_json(members.RULES, head), asyncio.to_thread(song_store.event_tracks)
+                read_config(repo, members.RULES, head), asyncio.to_thread(song_store.event_tracks)
             )
             validate_songs(event, tracks)
             validate_rows(event, items, refs["prizes"], validate_event(event, rules["units"], refs))
             paths = assets(body.id)
             for path, encoded in zip(paths, body.images, strict=True):
+                if encoded is None:
+                    check(previous is not None, "New events require both images")
+                    # Only reuse the server-selected file at the verified revision.
+                    await read_art(repo, path, head)
+                    continue
                 png = await asyncio.to_thread(item_validation.decode_png, encoded)
                 check(struct.unpack_from(">II", png, 16) == (1380, 640), "Event PNG must be 1380 x 640")
                 files[path] = png
-            previous = doc.events.get(body.id)
             doc.events[body.id] = StoredEvent(
                 **event.model_dump(), art=paths, revision=previous.revision + 1 if previous else 1
             )
