@@ -26,7 +26,7 @@ from . import github_repo, preview_audio, song_store, song_validation
 from .. import idoltype, util
 from ..config import config
 from ..download import n4dlapi
-from ..system import song_catalog
+from ..system import random_chart, song_catalog
 
 from typing import Annotated, Any, Literal
 
@@ -256,6 +256,8 @@ def prepare_track(track: song_validation.Track, allocator: IdAllocator, template
             "live_track_id": track_id,
             "live_setting_id": setting_id,
         }
+        if setting.random_chart is None:
+            setting_doc.pop("random_chart")
         entries = []
         for entry in setting.entries:
             entry.live_difficulty_id = allocator.allocate("live_difficulty_id", entry.live_difficulty_id, 50001, 90000)
@@ -274,11 +276,11 @@ def _chart_paths(settings: list[Json], paths: set[str], custom: bool) -> set[str
     referenced = set()
     for setting in settings:
         names = {song_validation.chart_name(setting["notes_setting_asset"])}
-        if setting["notes_setting_asset_en"] is not None:
-            names.add(song_validation.chart_name(setting["notes_setting_asset_en"]))
-        declared = {song_validation.chart_name(name) for name in setting["missing_beatmaps"]}
+        if setting.get("notes_setting_asset_en") is not None:
+            names.add(song_validation.chart_name(setting.get("notes_setting_asset_en")))
+        declared = {song_validation.chart_name(name) for name in setting.get("missing_beatmaps", [])}
         missing = names - paths
-        if missing != declared or len(declared) != len(setting["missing_beatmaps"]) or (custom and missing):
+        if missing != declared or len(declared) != len(setting.get("missing_beatmaps", [])) or (custom and missing):
             raise fastapi.HTTPException(
                 422, f"Missing charts or invalid missing_beatmaps declaration: {sorted(missing | declared)}"
             )
@@ -335,6 +337,32 @@ def git_blob_sha(content: bytes) -> str:
     return hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
 
 
+def technical_only_charts(track: Json) -> set[str]:
+    """Keep shared assets editable through the ordinary settings that own them."""
+    protected: set[str] = set()
+    visible: set[str] = set()
+    for row in track["settings"]:
+        target = protected if row["difficulty"] == 5 else visible
+        for field in ("notes_setting_asset", "notes_setting_asset_en"):
+            if name := row.get(field):
+                target.add(name)
+    return protected - visible
+
+
+def validate_random_chart(setting: Json, parsed: dict[str, list[song_validation.CheckedNote]]) -> None:
+    variant = setting.get("random_chart")
+    if not variant or not variant["enabled"]:
+        return
+    if setting["lane_count"] != 9 or setting["swing_flag"]:
+        raise fastapi.HTTPException(422, "Random v2 requires a nine-lane non-swing chart")
+    for name in {setting["notes_setting_asset"], setting.get("notes_setting_asset_en")} - {None}:
+        error = random_chart.compatibility_error(
+            [note.model_dump() for note in parsed.get(name, [])], random_chart.Algorithm(variant["algorithm"])
+        )
+        if error:
+            raise fastapi.HTTPException(422, f"{name}: {error}")
+
+
 async def prepare_files(
     repo: github_repo.GitHubRepository, head: str, tree: dict[str, Json], track: Json, edit: song_validation.SongEdit
 ) -> tuple[dict[str, bytes], list[str], list[str]]:
@@ -345,6 +373,11 @@ async def prepare_files(
     assets = await asyncio.to_thread(song_validation.decode_assets, edit.asset_uploads)
     uploads = {f"charts/{name}" for name in charts} | set(assets)
     deletes = {f"charts/{song_validation.chart_name(name)}" for name in edit.chart_deletes}
+    for setting in track["settings"]:
+        if setting["difficulty"] == 5:
+            for key in ("notes_setting_asset", "notes_setting_asset_en"):
+                if name := setting.get(key):
+                    deletes.discard(f"charts/{name}")
     deletes.update(song_validation.asset_path(name) for name in edit.asset_deletes)
     if uploads & deletes or deletes - existing:
         raise fastapi.HTTPException(422, "A deleted file must exist and cannot also be uploaded")
@@ -378,7 +411,8 @@ async def prepare_files(
             upserts[f"{folder}/charts/{name}"] = content
 
     for setting in track["settings"]:
-        names = {setting["notes_setting_asset"], setting["notes_setting_asset_en"]} - {None}
+        validate_random_chart(setting, parsed)
+        names = {setting["notes_setting_asset"], setting.get("notes_setting_asset_en")} - {None}
         for name in sorted(names):
             if name not in parsed:
                 warnings.append(f"Official reference beatmap missing: {name}")
@@ -685,6 +719,7 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
         attribute: int | None = None,
         origin: song_validation.Origin | None = None,
         status: Status = "all",
+        random_enabled: bool | None = None,
         page: PAGE = 1,
         page_size: PAGE_SIZE = 25,
     ) -> Json:
@@ -692,6 +727,10 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
         query = q.strip().casefold() if q else ""
         filtered = []
         for item in items:
+            if random_enabled is not None and random_enabled != any(
+                row.get("random_chart", {}).get("enabled") for row in item["difficulties"]
+            ):
+                continue
             state = "archived" if item["archived"] else "enabled" if item["enabled"] else "disabled"
             if status not in ("all", state) or (origin is not None and item["origin"] != origin):
                 continue
@@ -730,6 +769,7 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
             }
         return {
             "valid": True,
+            "random_error": random_chart.compatibility_error([note.model_dump() for note in notes]),
             "errors": [],
             "warnings": song_validation.marathon_warnings(notes, body.capital_value, body.ac_flag),
             "stats": song_validation.beatmap_stats(notes),
@@ -836,6 +876,7 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
             track = await asyncio.to_thread(song_store.local_track, track_id)
             rotations = await asyncio.to_thread(song_store.rotations)
         refs = await asyncio.to_thread(song_store.references, track, rotations, main_path)
+        track = track | {"settings": [row for row in track["settings"] if row["difficulty"] != 5]}
         return {"base_commit_sha": sha, "track": track, "references": refs}
 
     @router.get("/songs/{track_id}/charts/{filename}")
@@ -843,12 +884,16 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
         name = song_validation.chart_name(filename, 400)
         repo = github_repo.GitHubRepository()
         if repo.configured:
-            return await repo.get_file_json(f"{track_folder(track_id)}/charts/{name}")
+            head = await checked_head(repo)
+            track = await read_track(repo, track_id, head)
+            if name in technical_only_charts(track):
+                raise fastapi.HTTPException(404, "Chart not found")
+            return await repo.get_file_json(f"{track_folder(track_id)}/charts/{name}", head)
 
         def local_chart() -> Any:
             track = song_store.local_track(track_id)
             if any(
-                name in (setting["notes_setting_asset"], setting["notes_setting_asset_en"])
+                name in (setting["notes_setting_asset"], setting.get("notes_setting_asset_en"))
                 for setting in track["settings"]
             ):
                 root = (song_store.RESOURCES / "beatmaps").resolve()
@@ -873,9 +918,22 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
             body.track.origin = "custom"
         tree = await repository_tree(repo, head)
         used = await index.used_ids(repo, head, tree, track_id)
+        protected = [row for row in previous["settings"] if row["difficulty"] == 5] if previous else []
+        if protected:
+            if body.chart_uploads.keys() & technical_only_charts(previous):
+                raise fastapi.HTTPException(409, "Cannot replace a protected TECH beatmap")
+            reserved = song_store.track_identities({"live_track_id": track_id, "settings": protected})
+            for field, values in reserved.items():
+                if field != "live_track_id":
+                    used[field].update(values)
         allocator = IdAllocator(used, body.track, body.track.origin == "custom")
         template_rows = await repo.get_file_json(TEMPLATES, head)
         track = prepare_track(body.track, allocator, template_rows)
+        for index_in_track, row in enumerate(previous["settings"] if previous else []):
+            if row["difficulty"] == 5:
+                track["settings"].insert(index_in_track, row)
+        if protected and body.chart_uploads.keys() & technical_only_charts(track):
+            raise fastapi.HTTPException(409, "Cannot replace a protected TECH beatmap")
         if track_id is None and not body.track.live_track_id:
             body = body.model_copy(update={"chart_uploads": _normalize_placeholder_charts(track, body.chart_uploads)})
         if previous is not None:
@@ -927,6 +985,8 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
         repo.require_write_access()
         head = await checked_head(repo)
         track = await read_track(repo, track_id, head)
+        if any(row["difficulty"] == 5 for row in track["settings"]):
+            raise fastapi.HTTPException(409, "Track contains protected TECH settings")
         if track["origin"] != "custom":
             raise fastapi.HTTPException(409, "Official track cannot be hard-deleted")
         rotations = await repo.get_file_json(ROTATIONS, head)

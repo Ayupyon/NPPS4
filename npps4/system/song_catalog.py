@@ -11,6 +11,7 @@ import urllib.parse
 import fastapi
 import pydantic
 
+from . import random_chart
 from ..config import config
 
 from typing import Annotated, Literal
@@ -24,6 +25,7 @@ class CatalogMetadata(pydantic.BaseModel):
     track_count: pydantic.NonNegativeInt = 0
     setting_count: pydantic.NonNegativeInt = 0
     difficulty_count: pydantic.NonNegativeInt = 0
+    random_charts: dict[str, random_chart.Configuration] = pydantic.Field(default_factory=dict)
     track_origins: dict[str, str] = pydantic.Field(default_factory=dict)
     archived_track_ids: frozenset[int] = frozenset()
     disabled_track_ids: frozenset[int] = frozenset()

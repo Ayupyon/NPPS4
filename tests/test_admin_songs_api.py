@@ -396,6 +396,88 @@ class AdminSongTests(unittest.TestCase):
     def edit(self, document: dict, **extra: Any) -> dict:
         return {"track": document, "commit_message": "edit track", **extra}
 
+    def test_technical_rows_are_hidden_reserved_and_preserved(self) -> None:
+        path = "songs/tracks/00001/track.json"
+        technical = self.official["settings"][0] | {"difficulty": 5, "live_setting_id": 285, "entries": []}
+        self.official["settings"].append(technical)
+        self.github.files[path] = json.dumps(self.official).encode()
+        document = self.client.get(f"{SONGS}/1").json()["track"]
+        self.assertEqual(len(document["settings"]), 1)
+        self.assertNotIn("random_chart", document["settings"][0])
+        for difficulty, setting_id, code in [(5, 1, 422), (4, 285, 409), (4, 1, 200)]:
+            document["settings"][0].update(difficulty=difficulty, live_setting_id=setting_id)
+            edit = self.edit(document, base_commit_sha=self.github.head)
+            response = self.client.put(f"{SONGS}/1", json=edit, headers=CSRF)
+            self.assertEqual(response.status_code, code, response.text)
+        self.assertEqual(json.loads(self.github.files[path])["settings"][1], technical)
+
+    def test_hidden_technical_beatmap_cannot_be_replaced(self) -> None:
+        path = "songs/tracks/00001/track.json"
+        hidden = self.official["settings"][0] | {
+            "difficulty": 5,
+            "live_setting_id": 285,
+            "entries": [],
+            "notes_setting_asset": "Hidden.json",
+        }
+        self.official["settings"].append(hidden)
+        self.github.files[path] = json.dumps(self.official).encode()
+        self.github.files["songs/tracks/00001/charts/Hidden.json"] = json.dumps([NOTE]).encode()
+        self.assertEqual(self.client.get(f"{SONGS}/1/charts/Hidden.json").status_code, 404)
+        document = self.client.get(f"{SONGS}/1").json()["track"]
+        edit = self.edit(document, base_commit_sha="head", chart_uploads={"Hidden.json": [NOTE]})
+        response = self.client.put(f"{SONGS}/1", json=edit, headers=CSRF)
+        self.assertEqual(response.status_code, 409, response.text)
+        self.assertFalse(self.github.mutations)
+
+    def test_random_chart_configuration_and_compatibility(self) -> None:
+        variant = dict(enabled=True, stage_level=11, algorithm="sm-new-random-v2")
+        document = self.official
+        setting = document["settings"][0]
+        setting["random_chart"] = variant
+        for invalid in [dict(stage_level=13), dict(stage_level=0), dict(algorithm="sm-new-random-v1")]:
+            setting["random_chart"] = variant | invalid
+            response = self.client.put(f"{SONGS}/1", json=self.edit(document, base_commit_sha="head"), headers=CSRF)
+            self.assertEqual(response.status_code, 422)
+        setting["random_chart"] = variant
+        for enabled, swing, expected in [(True, 0, 200), (True, 1, 422), (False, 1, 200)]:
+            setting["swing_flag"] = swing
+            variant["enabled"] = enabled
+            edit = self.edit(document, base_commit_sha=self.github.head)
+            response = self.client.put(f"{SONGS}/1", json=edit, headers=CSRF)
+            self.assertEqual(response.status_code, expected, response.text)
+            if expected == 200:
+                stored = self.client.get(f"{SONGS}/1").json()["track"]["settings"][0]
+                self.assertEqual(stored["random_chart"], variant)
+        for notes in [[NOTE] * 3, [NOTE | {"effect": 11}], []]:
+            result = self.client.post(f"{SONGS}/validate-beatmap", json={"notes": notes}, headers=CSRF)
+            self.assertTrue(result.json()["random_error"])
+
+    def test_random_chart_published_filter_and_inheritance(self) -> None:
+        metadata = song_catalog.CatalogMetadata.model_validate(
+            {"random_charts": {"1": {"enabled": True, "algorithm": "sm-new-random-v2", "stage_level": 11}}}
+        )
+        with unittest.mock.patch.object(song_catalog, "get_metadata", return_value=metadata):
+            entries = self.client.get(SONGS, params={"random_enabled": 1}).json()["items"]
+            self.assertEqual([row["live_track_id"] for row in entries], [1])
+            self.assertEqual(entries[0]["difficulties"][0]["random_chart"]["stage_level"], 11)
+            self.assertEqual(self.client.get(SONGS, params={"random_enabled": 0}).json()["total"], 2)
+        variant = metadata.random_charts["1"]
+        source = self.official["settings"][0]
+        self.assertIsNone(variant.resolve(source, source_available=False))
+        for level, background in [(1, 1), (10, 10), (11, 32), (12, 125)]:
+            variant.stage_level = level
+            resolved = variant.resolve(source, source_available=True)
+            self.assertEqual(
+                resolved,
+                source
+                | dict(
+                    stage_level=level,
+                    asset_background_id=background,
+                    random_flag=1,
+                    random_algorithm="sm-new-random-v2",
+                ),
+            )
+
     def test_auth_and_csrf(self) -> None:
         self.assertEqual(self.client.post(f"{API}/assets/sync-now").status_code, 403)
         token = self.client.cookies[auth.COOKIE_NAME]

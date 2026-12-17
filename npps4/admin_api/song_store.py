@@ -86,7 +86,7 @@ def special_entries() -> list[Json]:
             "setting.difficulty, setting.stage_level, setting.ac_flag "
             "FROM special_live_m AS entry "
             "JOIN live_setting_m AS setting USING (live_setting_id) "
-            "LEFT JOIN live_track_m AS track ON track.live_track_id = setting.live_track_id "
+            "LEFT JOIN live_track_m AS track ON track.live_track_id = setting.live_track_id WHERE setting.difficulty != 5 "
             "ORDER BY setting.live_track_id, setting.difficulty, entry.live_difficulty_id",
         )
     for entry in found:
@@ -103,11 +103,15 @@ def _track_flags(track_id: int, metadata: song_catalog.CatalogMetadata) -> Json:
     }
 
 
-def _settings(database: sqlite3.Connection, track_id: int | None = None) -> dict[int, list[Json]]:
+def _settings(
+    database: sqlite3.Connection, track_id: int | None = None, *, include_technical: bool = False
+) -> dict[int, list[Json]]:
     condition = " WHERE live_track_id = ?" if track_id is not None else ""
     parameters = (track_id,) if track_id is not None else ()
     grouped = collections.defaultdict(list)
     for setting in rows(database, "SELECT * FROM live_setting_m" + condition + " ORDER BY live_setting_id", parameters):
+        if not include_technical and setting["difficulty"] == 5:
+            continue
         setting["entries"] = []
         grouped[setting["live_track_id"]].append(setting)
     return grouped
@@ -117,6 +121,9 @@ def _populate_entries(
     database: sqlite3.Connection, settings: collections.abc.Iterable[Json], metadata: song_catalog.CatalogMetadata
 ) -> None:
     by_id = {setting["live_setting_id"]: setting for setting in settings}
+    for setting_id, setting in by_id.items():
+        if variant := metadata.random_charts.get(str(setting_id)):
+            setting["random_chart"] = variant.model_dump(mode="json")
     if not by_id:
         return
     for mode, table in ENTRY_TABLES.items():
@@ -189,7 +196,11 @@ def list_tracks() -> list[Json]:
                 "cover_asset": group[0]["live_icon_asset"] if group else None,
                 "attributes": sorted({setting["attribute_icon_id"] for setting in group}),
                 "difficulties": [
-                    {key: setting[key] for key in ("difficulty", "stage_level", "attribute_icon_id")}
+                    {
+                        key: setting[key]
+                        for key in ("difficulty", "stage_level", "attribute_icon_id", "random_chart")
+                        if key in setting
+                    }
                     | {"modes": sorted({entry["mode"] for entry in setting["entries"]})}
                     for setting in group
                 ],
@@ -271,7 +282,7 @@ def local_identities(exclude_track: int | None = None) -> dict[str, set[int]]:
         result["live_track_id"].update(
             row[0] for row in database.execute("SELECT live_track_id FROM live_track_m" + condition, params)
         )
-        settings = _settings(database)
+        settings = _settings(database, include_technical=True)
         if exclude_track is not None:
             settings.pop(exclude_track, None)
         group = [setting for values in settings.values() for setting in values]
