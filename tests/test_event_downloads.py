@@ -93,7 +93,7 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
 
         @application.get("/game-assets/{asset_path:path}", name="static_asset_file")
         def static_event(asset_path: str):
-            return fastapi.responses.FileResponse(ROOT / "static" / asset_path.removeprefix("events/client/"))
+            return fastapi.responses.FileResponse(config.event_directory() / asset_path.removeprefix("events/"))
 
         application.include_router(app.main)
         self.client = await self.enterAsyncContext(
@@ -242,7 +242,7 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((upstream_url, missing), (upstream.url, ""))
         self.assertEqual(ios["url_list"], [published_url, scout_url, upstream_url, ""])
         for url, expected in (
-            (published_url, ROOT / "static" / published_url.split("/events/client/", 1)[1]),
+            (published_url, config.event_directory() / published_url.split("/events/", 1)[1]),
             (scout_url, ROOT / "static" / manifest[scout]["path"]),
         ):
             response = await self.client.get(url)

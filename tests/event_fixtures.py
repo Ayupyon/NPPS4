@@ -54,7 +54,6 @@ def install_resources():
     for path in EVENTS.iterdir():
         if path.name != "schedule.json":
             (root / path.name).symlink_to(path)
-    (root / "client").symlink_to(pathlib.Path(config.ROOT_DIR) / "static")
     for target, field, value in (
         (config, "event_directory", lambda: root),
         (score_match, "SCORING", schedule.read(EVENTS / "score_match_scoring.json")),
