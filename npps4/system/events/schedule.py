@@ -6,6 +6,7 @@ import enum
 import functools
 import json
 import pathlib
+import re
 
 from ...config import config
 
@@ -131,7 +132,9 @@ def legacy(kind: EventType, path: pathlib.Path, options: dict) -> list[Event]:
         from ..challenge_festival import config as challenge_config
 
         event = challenge_config.load(path)
-        window = Window(event.start_at, event.start_at, event.end_at, event.settle_until, event.close_at)
+        window = Window(
+            options.get("open_at", event.start_at), event.start_at, event.end_at, event.settle_until, event.close_at
+        )
         return [Event(kind, event.event_id, event.instance_key, window, event, options, event.enabled)]
     if kind == EventType.MEDLEY_FESTIVAL:
         from ..medley import catalog
@@ -176,7 +179,7 @@ def legacy(kind: EventType, path: pathlib.Path, options: dict) -> list[Event]:
 
 
 @functools.lru_cache(maxsize=8)
-def load(path: pathlib.Path) -> EventScheduler:
+def load(path: pathlib.Path, stops: tuple[tuple[str, int], ...] = ()) -> EventScheduler:
     document = read(path)
     if document.get("schema_version") != 1:
         raise ValueError("Unsupported event schedule schema_version")
@@ -194,6 +197,30 @@ def load(path: pathlib.Path) -> EventScheduler:
             loaded = read(source)
             if not isinstance(loaded, dict):
                 raise ValueError("Invalid event definition document")
+            if loaded.get("instance_key") in dict(stops):
+                timing = loaded.get("schedule", loaded)
+                end = dict(stops)[loaded["instance_key"]]
+                if timing["start_at"] < end < timing["end_at"]:
+                    timing["settle_until"] -= timing["end_at"] - end
+                    timing["end_at"] = end
+                    if entry.get("event_type") == "challenge_festival":
+                        from ..challenge_festival import config as challenge_config
+
+                        challenge = challenge_config.Event.model_validate(loaded)
+                        window = Window(
+                            entry["open_at"], challenge.start_at, end, challenge.settle_until, challenge.close_at
+                        )
+                        events.append(
+                            Event(
+                                EventType.CHALLENGE_FESTIVAL,
+                                challenge.event_id,
+                                challenge.instance_key,
+                                window,
+                                challenge,
+                                entry,
+                            )
+                        )
+                        continue
             file_version = loaded.get("schema_version")
             if file_version == 2:
                 data = loaded
@@ -212,6 +239,8 @@ def load(path: pathlib.Path) -> EventScheduler:
                 compiled = dataclasses.replace(
                     compiled, options=compiled.options | {"server_info_instance": entry["server_info_instance"]}
                 )
+            if "download" in entry:
+                compiled.options["download"] = entry["download"]
             events.append(compiled)
         elif version == 1 and source is not None and "event_type" in entry:
             events.extend(legacy(EventType(entry["event_type"]), source, entry))
@@ -224,5 +253,18 @@ EMPTY = EventScheduler([])
 
 
 def current() -> EventScheduler:
-    path = config.CONFIG_DATA.gameplay.event_schedule
-    return load(pathlib.Path(config.ROOT_DIR, path)) if path is not None else EMPTY
+    path = config.event_directory() / "schedule.json"
+    if not path.is_file():
+        return EMPTY
+    control = config.event_stops()
+    stops = tuple(sorted(read(control).items())) if control.is_file() else ()
+    return load(path.resolve(strict=True), stops)
+
+
+def compatible_update(identity: str, previous: dict, updated: dict, fields: set[str]) -> bool:
+    """Only static UUID releases allow operational edits to registered rules."""
+    if not re.fullmatch("[a-f0-9]{32}", identity):
+        return False
+    return {k: v for k, v in previous.items() if k not in fields} == {
+        k: v for k, v in updated.items() if k not in fields
+    }

@@ -7,6 +7,7 @@ import json
 import pydantic
 import sqlalchemy
 
+from .events import schedule
 from . import marathon
 from . import reward
 from . import score_match
@@ -43,7 +44,22 @@ async def register_event(c: Any, p: Any):
         (await score_match.sql(c, "SELECT * FROM sif006_event WHERE instance=:k", k=p["instance"])).mappings().one()
     )
     if row["rule_hash"] != digest:
-        score_match.reject("published Score Match rules changed; use a new instance")
+        if row["frozen_at"] is not None or not schedule.compatible_update(
+            p["instance"],
+            json.loads(row["rules"]),
+            json.loads(raw),
+            {"name", "end", "close", "finish_grace_seconds", "phase2"},
+        ):
+            score_match.reject("published Score Match rules changed; use a new instance")
+        row.update(rule_hash=digest, rules=raw, freeze_at=p["end"] + p["finish_grace_seconds"])
+        await score_match.sql(
+            c,
+            "UPDATE sif006_event SET rule_hash=:h,rules=:r,freeze_at=:f WHERE instance=:k",
+            h=digest,
+            r=raw,
+            f=row["freeze_at"],
+            k=p["instance"],
+        )
     return row
 
 

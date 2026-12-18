@@ -17,7 +17,7 @@ def revisions(periods: list[Data]) -> tuple[dict[str, Data], dict[tuple[str, int
     available: dict[str, Data] = {}
     reserved: dict[tuple[str, int], Data] = {}
     base_ids = {song["id"] for period in periods for song in period["songs"]}
-    root = pathlib.Path(config.ROOT_DIR) / "resources/events/event-extra-charts/revisions"
+    root = config.event_directory() / "event-extra-charts/revisions"
     for path in sorted(root.glob("*.json")):
         if not re.fullmatch("[0-9a-f]{32}", path.stem):
             continue
@@ -74,7 +74,7 @@ def effective_period(context: idol.BasicSchoolIdolContext, period: Data, periods
     if not config.CONFIG_DATA.gameplay.event_client_resources:
         return effective
     try:
-        bindings = json.loads(pathlib.Path(config.ROOT_DIR, "resources/events/event_extra_charts.json").read_bytes())
+        bindings = json.loads((config.event_directory() / "event_extra_charts.json").read_bytes())
         if bindings["schema_version"] != 1:
             return effective
         key = bindings["active"].get(period["key"])

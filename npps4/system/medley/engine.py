@@ -17,6 +17,7 @@ from . import config
 from . import missions
 from . import song_guest
 from . import tables
+from ..events import schedule
 
 from typing import Any, Protocol
 
@@ -269,7 +270,14 @@ class Engine:
             raise MFError("unknown activity instance")
         state = await self.db.get(tables.EventState, event_id, populate_existing=True)
         if package and package.sha256 != state.package_sha256:
-            if not package.can_replace_guest_template(config.Package.restore(state.snapshot)):
+            prior = config.Package.restore(state.snapshot)
+            operational = package.rules == prior.rules and schedule.compatible_update(
+                package.event.historical_period,
+                prior.event.model_dump(mode="json"),
+                package.event.model_dump(mode="json"),
+                {"name", "end_at", "settle_until", "claim_until", "close_at", "assets"},
+            )
+            if not operational and not package.can_replace_guest_template(prior):
                 raise MFError("activity instance is immutable; use a new instance ID")
             state.package_sha256 = package.sha256
             state.snapshot = package.snapshot()

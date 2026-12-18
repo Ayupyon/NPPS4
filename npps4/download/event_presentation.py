@@ -98,8 +98,8 @@ def validate_manifest(manifest: Manifest) -> None:
 
 class Store:
     def __init__(self, root: pathlib.Path):
-        self.catalog = root / "resources/events/event_presentation.json"
-        self.static = root / "static"
+        self.catalog = config.event_directory() / "event_presentation.json"
+        self.static = config.event_directory() / "client"
         self.last_catalog: Manifest | None = None
         self.file_cache: set[tuple[pathlib.Path, int, int, int, str, str]] = set()
 
@@ -201,4 +201,6 @@ def protocol_version() -> int | None:
 def asset_url(request: fastapi.Request, platform: idoltype.PlatformType, path: str) -> str:
     # Keep the working API connection's scheme for native asset downloads too.
     # HTTPS-capable Android clients must not be redirected through plaintext.
-    return str(request.url_for("static_file", path=path))
+    from ..system import song_catalog
+
+    return song_catalog.public_file_url(request, "events/client/" + path)

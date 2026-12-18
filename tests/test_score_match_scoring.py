@@ -324,3 +324,9 @@ class ScoringRoomTest(unittest.IsolatedAsyncioTestCase):
                 ],
                 [30, 10, -10, -30],
             )
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

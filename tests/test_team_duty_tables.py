@@ -129,3 +129,9 @@ class FrozenFormulaTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(receipt["point_breakdown"]["score"], 120)
         self.assertEqual(receipt["point_breakdown"]["combo"], 108)
         self.assertEqual(result, await self.invoke("submit", rid, 1, fixtures.submission(400), 1231))
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

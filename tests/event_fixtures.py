@@ -4,7 +4,7 @@ import pathlib
 
 from npps4.system.events import schedule
 
-EVENTS = pathlib.Path(__file__).resolve().parents[1] / "resources/events"
+EVENTS = pathlib.Path(__file__).resolve().parents[1] / "tests/fixtures/events"
 KINDS = schedule.EventType
 
 
@@ -34,3 +34,35 @@ def duty_event(policy, configuration: dict) -> schedule.Event:
         policy.start - 1, policy.start, policy.end, policy.end + policy.finish_grace, policy.end + 86400
     )
     return schedule.Event(KINDS.TEAM_DUTY, policy.event_id, policy.instance, window, policy, configuration)
+
+
+def duty_rewards():
+    return schedule.read(EVENTS / "team_duty_rewards_01.json")
+
+
+def install_resources():
+    """Expose historical samples only inside a regression test module."""
+    import tempfile
+    import unittest
+    import unittest.mock
+
+    from npps4.config import config
+    from npps4.download import event_presentation
+    from npps4.system import score_match, score_match_delivery, team_duty_drops
+
+    root = pathlib.Path(unittest.enterModuleContext(tempfile.TemporaryDirectory()))
+    for path in EVENTS.iterdir():
+        if path.name != "schedule.json":
+            (root / path.name).symlink_to(path)
+    (root / "client").symlink_to(pathlib.Path(config.ROOT_DIR) / "static")
+    for target, field, value in (
+        (config, "event_directory", lambda: root),
+        (score_match, "SCORING", schedule.read(EVENTS / "score_match_scoring.json")),
+        (score_match, "PLAY_OPTIONS", schedule.read(EVENTS / "score_match_play_options.json")),
+        (team_duty_drops, "TABLE", schedule.read(EVENTS / "team_duty_mission_drops.json")),
+        (score_match_delivery.store, "static", root / "client"),
+        (score_match_delivery.store, "catalog", root / "score_match_presentation.json"),
+    ):
+        unittest.enterModuleContext(unittest.mock.patch.object(target, field, value))
+    event_presentation.get_store.cache_clear()
+    unittest.addModuleCleanup(event_presentation.get_store.cache_clear)

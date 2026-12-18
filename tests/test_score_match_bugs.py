@@ -241,3 +241,9 @@ class ComboRegressionTest(unittest.TestCase):
         self.assertTrue(
             next(p for p in scoring.result_players(snapshot, [seat]) if p["position"] == 2)["result"]["is_full_combo"]
         )
+
+
+def setUpModule():
+    from tests import event_fixtures
+
+    event_fixtures.install_resources()

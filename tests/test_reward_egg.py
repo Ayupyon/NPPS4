@@ -46,7 +46,7 @@ import npps4.util as util
 from typing import Any
 
 REVISION = importlib.import_module("npps4.alembic.versions.2026_11_12_0300-c84df2e71a5b_reward_eggs")
-POLICY_FILE = pathlib.Path(config.ROOT_DIR) / "resources/events/reward_egg_policy.json"
+POLICY_FILE = pathlib.Path(config.ROOT_DIR) / "resources/reward_egg_policy.json"
 LEGACY_SCHEMA = """
 CREATE TABLE destiny_reward_egg (
   user_id INTEGER PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
@@ -117,7 +117,7 @@ class RewardEggTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "master_challenge_daily_limit", None))
-        self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.gameplay, "event_schedule", None))
+        self.enterContext(unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "dir", ""))
 
         async def calendar(context: session.BasicSchoolIdolContext, year: int, month: int):
             return [

@@ -15,6 +15,7 @@ import sqlalchemy.ext.asyncio
 
 from . import config
 from . import tables
+from ..events import schedule
 from ..medley import engine as validation
 
 from typing import Protocol
@@ -111,7 +112,15 @@ class Engine:
         )
         state = await self.db.get(tables.Instance, event_id, populate_existing=True)
         if state.digest != event.sha256:
-            raise CFError("CF instance rules changed; use a new instance ID")
+            if not schedule.compatible_update(
+                event.instance_key,
+                state.snapshot,
+                event.model_dump(mode="json"),
+                {"name", "banner_asset", "background_asset", "end_at", "settle_until", "close_at", "revision"},
+            ):
+                raise CFError("CF instance rules changed; use a new instance ID")
+            state.digest = event.sha256
+            state.snapshot = event.model_dump()
         await self.db.execute(
             insert(tables.Actor).values(user_id=self.user_id, revision=0, active_session=None).on_conflict_do_nothing()
         )

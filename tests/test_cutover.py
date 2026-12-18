@@ -60,8 +60,7 @@ class CutoverTest(unittest.TestCase):
                 "block_fragment_achievement_claims": True,
                 "starter_unit_numbers": list(range(937, 955)),
                 "starter_post_tutorial_gold": 1000000,
-                "reward_egg_policy": "resources/events/reward_egg_policy.json",
-                "event_schedule": "resources/events/schedule.legacy.json",
+                "reward_egg_policy": "resources/reward_egg_policy.json",
                 "event_client_resources": True,
             },
         )
@@ -141,5 +140,5 @@ class CutoverTest(unittest.TestCase):
         ):
             entrypoint.main()
         serving.assert_called_once()
-        marathon_policy.assert_called_once_with(ROOT / "resources/events/marathon_rules.json")
-        egg_policy.assert_called_once_with(ROOT / "resources/events/reward_egg_policy.json")
+        marathon_policy.assert_not_called()
+        egg_policy.assert_called_once_with(ROOT / "resources/reward_egg_policy.json")

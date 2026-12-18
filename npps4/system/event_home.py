@@ -45,7 +45,7 @@ def binding(period_key: str | None) -> HomePackage | None:
         return None
     root = pathlib.Path(config.ROOT_DIR)
     try:
-        catalog = event_presentation.json_file(root / "resources/events/event_home.json")
+        catalog = event_presentation.json_file(config.event_directory() / "event_home.json")
         if catalog.get("schema_version") != 1 or catalog.get("enabled") is not True:
             return None
         data = catalog["bindings"].get(period_key)
@@ -58,7 +58,7 @@ def binding(period_key: str | None) -> HomePackage | None:
             or package.zip_path != f"event-home/releases/{package.revision}/package.zip"
         ):
             return None
-        path = event_presentation.inside(root / "static", package.zip_path)
+        path = event_presentation.inside(config.event_directory() / "client", package.zip_path)
         stat = path.stat()
         cache_key = (path, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, package.zip_sha256)
         if stat.st_size != package.zip_size:

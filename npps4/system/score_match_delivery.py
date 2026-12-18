@@ -16,7 +16,7 @@ from typing import Any
 
 ROOT = pathlib.Path(config.ROOT_DIR)
 store = event_presentation.Store(ROOT)
-store.catalog = ROOT / "resources/events/score_match_presentation.json"
+store.catalog = config.event_directory() / "score_match_presentation.json"
 
 
 def marker(context: idol.SchoolIdolParams) -> bool | None:
@@ -51,7 +51,7 @@ def descriptor(p: Any, m: Any):
 
 def _event_resource_path(filename: str) -> pathlib.Path:
     path = pathlib.Path(filename)
-    return path if path.is_absolute() else ROOT / "resources/events" / filename
+    return path if path.is_absolute() else config.event_directory() / filename
 
 
 def home_binding(p: Any, filename: str = "score_match_home.json"):
@@ -63,7 +63,7 @@ def home_binding(p: Any, filename: str = "score_match_home.json"):
         raise ValueError("bad revision")
     if b["zip_path"] != f"score-match/releases/{rev}/package.zip":
         raise ValueError("bad package path")
-    raw = (ROOT / "static" / b["zip_path"]).read_bytes()
+    raw = (config.event_directory() / "client" / b["zip_path"]).read_bytes()
     if len(raw) != b["zip_size"] or hashlib.sha256(raw).hexdigest() != b["zip_sha256"]:
         raise ValueError("SM package checksum mismatch")
     return b

@@ -1,3 +1,5 @@
+from tests import event_fixtures
+
 """Cumulative shared goals, native wire values, eligibility and durable receipts."""
 
 import copy
@@ -7,7 +9,7 @@ from npps4 import idol
 from npps4.system import team_duty_rewards as rewards
 from tests import test_team_duty_rewards as fixture
 
-CONFIG = copy.deepcopy(rewards.REWARDS)
+CONFIG = copy.deepcopy(event_fixtures.duty_rewards())
 NATIVE_CASES = []
 
 

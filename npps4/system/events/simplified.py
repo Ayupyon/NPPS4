@@ -10,7 +10,7 @@ import sqlite3
 
 from . import schedule
 from ...config import config
-from .. import marathon
+from .. import marathon, song_catalog
 from .. import team_duty_rules
 from ..medley import config as medley_config
 
@@ -63,6 +63,9 @@ def setting_metadata(database: sqlite3.Connection, setting_id: int) -> tuple[dic
 
 
 def chart_bytes(setting: dict) -> bytes:
+    installed = song_catalog.get_beatmap_path(setting["notes_setting_asset"])
+    if installed:
+        return installed.read_bytes()
     root = (pathlib.Path(config.ROOT_DIR) / "resources/beatmaps").resolve()
     path = (root / setting["notes_setting_asset"]).resolve()
     if not path.is_relative_to(root):
@@ -203,6 +206,33 @@ def compile_event(data: dict, base: pathlib.Path) -> schedule.Event:
     options: dict[str, Any] = {}
     match kind:
         case schedule.EventType.MARATHON:
+            if data.get("static_release"):
+                with contextlib.closing(marathon.client_database("live")) as database:
+                    database.row_factory = sqlite3.Row
+                    occupied = {
+                        row[0]
+                        for table in ("normal_live_m", "special_live_m", "free_live_m")
+                        if database.execute(
+                            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+                        ).fetchone()
+                        for row in database.execute(
+                            f"SELECT live_difficulty_id FROM {table} WHERE live_difficulty_id BETWEEN 90000 AND 99999"
+                        )
+                    }
+                    for index, song in enumerate(songs):
+                        goals = [
+                            dict(row)
+                            for row in database.execute(
+                                "SELECT * FROM live_goal_reward_m WHERE live_difficulty_id=?", (song["id"],)
+                            )
+                        ]
+                        if len(goals) != 12:
+                            raise ValueError(f"Missing song goals for {song['id']}")
+                        # Reserve aliases in the native extra-chart range. Ordinary charts retain LP play.
+                        alias = 90000 + index
+                        if alias in occupied or alias > 99999:
+                            raise ValueError(f"Marathon chart alias collision: {alias}")
+                        song.update(id=alias, goals=goals)
             dates = {
                 field: timestamp_text(value)
                 for field, value in zip(
@@ -225,7 +255,9 @@ def compile_event(data: dict, base: pathlib.Path) -> schedule.Event:
                 point_name=presentation["point_name"],
             )
             options = {k: content[k] for k in ("normal_live_rewards", "event_live_rewards") if k in content}
-            marathon.validate_policy(dict(schema_version=1, periods=[rules], **options))
+            marathon.validate_policy(
+                dict(schema_version=1, periods=[rules], static_release=data.get("static_release", False), **options)
+            )
             options["descriptor"] = {"member_category": category}
         case schedule.EventType.SCORE_MATCH:
             rules |= dict(

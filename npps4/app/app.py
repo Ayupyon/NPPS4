@@ -35,9 +35,33 @@ def todo_main_page():
     return fastapi.responses.RedirectResponse("/main.php/api")
 
 
+_event_root = config.event_directory().resolve()
+_event_revision = _event_root.parent.name if _event_root.parent.is_dir() else "empty"
+
+
+@core.get("/event-health", include_in_schema=False)
+def event_health():
+    return {"revision": _event_revision}
+
+
+@core.middleware("http")
+async def release_gate(request: fastapi.Request, call_next):
+    if request.url.path != "/event-health" and config.release_pending():
+        return fastapi.responses.Response(status_code=503, headers={"Retry-After": "3"})
+    return await call_next(request)
+
+
 @core.get("/game-assets/{asset_path:path}", name="static_asset_file")
 def static_asset_file(asset_path: str) -> fastapi.responses.FileResponse:
     path = song_catalog.resolve_public_file(asset_path) or item_catalog.resolve_public_file(asset_path)
+    if asset_path.startswith("events/client/"):
+        candidate = (_event_root.parent / asset_path).resolve()
+        if (
+            candidate.is_relative_to(_event_root / "client")
+            and candidate.is_file()
+            and candidate.suffix in (".zip", ".texb", ".imag")
+        ):
+            path = candidate
     if path is None:
         raise fastapi.HTTPException(status_code=404)
     return fastapi.responses.FileResponse(path)

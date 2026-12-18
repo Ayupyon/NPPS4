@@ -1,12 +1,12 @@
 """One mission reward per successful live; published, rounded category probabilities."""
 
 import json
-import pathlib
 import secrets
 
 from ..config import config
 
-TABLE = json.loads((pathlib.Path(config.ROOT_DIR) / "resources/events/team_duty_mission_drops.json").read_text("utf8"))
+_table_path = config.event_directory() / "team_duty_mission_drops.json"
+TABLE = json.loads(_table_path.read_bytes()) if _table_path.is_file() else {}
 GRADES = ("SSS", "SS", "S", "A", "B", "C")
 
 

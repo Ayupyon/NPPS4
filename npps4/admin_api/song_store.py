@@ -190,6 +190,7 @@ def event_tracks() -> list[Json]:
                         )
                     }
                 )
+                charts[-1]["live_difficulty_id"] = min(ids)
         if charts:
             result.append(
                 {key: track[key] for key in ("live_track_id", "name", "name_en", "member_category", "live_time")}

@@ -18,7 +18,7 @@ class Model(pydantic.BaseModel):
 class Reward(Model):
     key: str = pydantic.Field(min_length=1, max_length=80, pattern=r"^[a-zA-Z0-9_.-]+$")
     threshold: int = pydantic.Field(ge=1)
-    kind: Literal["coin", "loveca", "social", "unit", "item"]
+    kind: Literal["coin", "loveca", "social", "unit", "item", "recovery"]
     item_id: int = pydantic.Field(ge=0)
     amount: int = pydantic.Field(ge=1, le=100000000)
 

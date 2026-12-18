@@ -12,6 +12,7 @@ from . import team_duty
 from . import team_duty_worker
 from .events import schedule
 from .medley import engine as medley_engine
+from ..config import config
 from .. import idol
 from .. import util
 
@@ -30,9 +31,17 @@ async def advance() -> None:
                     match kind:
                         case schedule.EventType.SCORE_MATCH:
                             await score_match.lock(context)
+                            for active in scheduler.instances(kind):
+                                if (
+                                    "download" in active.options
+                                    and active.window.open_at <= util.time() < active.window.close_at
+                                ):
+                                    await score_match_ranking.register_event(context, active.rules)
                             await score_match.sweep(context)
                             await score_match_ranking.settle_due(context)
                         case schedule.EventType.TEAM_DUTY:
+                            if event.window.open_at > util.time():
+                                continue
                             with team_duty.using(event):
                                 await team_duty_worker.advance(context)
                         case schedule.EventType.MARATHON:
@@ -48,7 +57,8 @@ async def advance() -> None:
 async def ticker() -> None:
     while True:
         await asyncio.sleep(2)
-        await advance()
+        if not config.release_pending():
+            await advance()
 
 
 def install(application: fastapi.FastAPI) -> None:

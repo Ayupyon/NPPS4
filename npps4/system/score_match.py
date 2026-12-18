@@ -45,10 +45,17 @@ ROOT = pathlib.Path(config.ROOT_DIR)
 ROOM_ROSTER_LEAD_SECONDS = 5
 # Reserved ledger key persists paid-entry recovery across server restarts.
 RECOVERY_KEY = "score-match-recovery-v1"
+
+
 # Separate versioned scoring revisions preserve the published event/reward ledger.
 # New rooms freeze this document; an existing room keeps its original formula.
-SCORING = json.loads((ROOT / "resources/events/score_match_scoring.json").read_text("utf8"))
-PLAY_OPTIONS = json.loads((ROOT / "resources/events/score_match_play_options.json").read_text("utf8"))
+def shared_rules(name: str) -> dict:
+    path = config.event_directory() / (name + ".json")
+    return json.loads(path.read_bytes()) if path.is_file() else {}
+
+
+SCORING = shared_rules("score_match_scoring")
+PLAY_OPTIONS = shared_rules("score_match_play_options")
 TECHNICAL_SESSION_TTL = 21600
 technical_sessions: dict[bytes, float] = {}
 
@@ -170,7 +177,11 @@ class EndRequest(RoomRequest):
 
 def event(eid: Any):
     instance = schedule.current().get(eid, schedule.EventType.SCORE_MATCH)
-    if instance is None or not instance.rules.get("enabled", True):
+    if (
+        instance is None
+        or not instance.rules.get("enabled", True)
+        or ("download" in instance.options and instance.window.open_at > now())
+    ):
         reject("Score Match is not enabled for this event")
     return instance.rules
 
@@ -315,7 +326,11 @@ def match_wire(r: Any):
 
 
 async def play_policy(c: idol.BasicSchoolIdolContext, rules: dict[str, Any]) -> dict[str, Any]:
-    effective = play.policy(rules, PLAY_OPTIONS, technical_capable(c))
+    effective = play.policy(
+        rules,
+        PLAY_OPTIONS | ({"song_pool_mode": rules["song_pool_mode"]} if "song_pool_mode" in rules else {}),
+        technical_capable(c),
+    )
     technical = [song for song in effective["songs"] if song["difficulty"] == 5 and song.get("random_algorithm")]
     if technical:
         # Different charts of one track can carry different ratings. Only use
@@ -380,7 +395,11 @@ async def matching(c: idol.SchoolIdolUserParams, request: MatchRequest) -> Wire:
     if not user.has_energy(u, cost):
         # Native Battle.showDifficultyDialog handles 3402 with recoverFacade.
         raise idol.error.by_code(idol.error.ERROR_CODE_LIVE_NOT_ENOUGH_CURRENT_ENERGY)
-    scoring_rules = copy.deepcopy(SCORING) if SCORING["event_instance"] == p["instance"] else None
+    scoring_rules = (
+        copy.deepcopy(SCORING) | {"event_instance": p["instance"]}
+        if SCORING and SCORING.get("event_instance", p["instance"]) == p["instance"]
+        else None
+    )
     if scoring_rules and "5" in p["lp"]:
         scoring_rules["pt_base"]["5"] = scoring_rules["pt_base"]["4"]
     digest = hashlib.sha256(dump([p, scoring_rules] if scoring_rules else p).encode()).hexdigest()
