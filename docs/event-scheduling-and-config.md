@@ -1,6 +1,8 @@
-# 统一活动调度与配置参考
+# 活动资源部署与旧版配置参考
 
-本文档基于当前仓库重构后的实际代码，说明 NPPS4 的**统一活动加载与调度架构**、**`schedule.json` 调度表格式**、**v2 简化配置格式**、**v1 存量兼容与 `.mfpack` 单 JSON 化**，以及**日常运维操作规范**。
+通过 Web 发布活动后，服务端读取 `static_assets.dir/events/schedule.json` 和同目录下的 `client/`。旧版首页包、展示资源和 Score Match 发布包仅用于回归测试，存放于 `tests/fixtures/events/client/`。Medley 和 Team Duty 仍使用服务端直接提供的静态文件。
+
+以下内容记录旧版配置格式和部署流程。旧的 `gameplay.event_schedule` 配置项和 `resources/events/` 路径已停用。
 
 ---
 
