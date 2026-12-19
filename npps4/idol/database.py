@@ -89,8 +89,7 @@ class Database:
     @property
     def unit(self):
         if self._unitsession is None:
-            sessionmaker = unit.get_sessionmaker()
-            self._unitsession = sessionmaker()
+            self._unitsession = unit.get_session()
         return self._unitsession
 
     @property

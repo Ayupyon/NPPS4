@@ -287,6 +287,31 @@ beatmaps, `catalog_meta.json`, `assets_manifest.json`, `official_audio_index.jso
 that directory; otherwise it falls back to the configured download backend, `resources/master-overlays/live-59.4.json`,
 and `resources/beatmaps/`.
 
+For `items/` and `units/`, `npps4/system/item_catalog.py` and `npps4/system/unit_catalog.py` load the installed
+master databases, client update packages, and asset overrides from `[static_assets].dir`:
+
+- **Unit runtime loading & absent-only fallback (`unit_catalog.py`)**: `download.get_db_path("unit")` resolves
+  `units/unit.db_` only after validating `unit.db_` (67-table schema SHA-256), `unit_catalog.sqlite`,
+  `catalog_meta.json`, `assets_manifest.json`, `client/update/unit_db_<sha8>.zip`, conditional
+  `custom_card_art.json`, optional `client/update/unit_assets_<sha8>.zip`, and all `unit_id -> unit_level_limit_id`
+  mappings against `unit_level_limit_m` and `unit_level_limit_pattern_m` (401 rows covering levels `100..500`). The
+  server falls back to `CURRENT_BACKEND.get_db_path("unit")` **only** when both `units/` and a `"units"` entry in
+  `manifest.json` are absent; missing or corrupt artifacts in a present/declared `units` module raise
+  `UnitCatalogError` instead of silently reverting to `59.4/unit.db_`.
+- **Client delivery & `/game-assets/units/...`**: `download/update` appends `unit_db_<sha8>.zip` (containing
+  `db/unit/unit.db_` and, when custom units exist, additive `db/unit/custom_card_art.json` while leaving `card.db_`
+  untouched) and optional `unit_assets_<sha8>.zip`; `download.get_raw_files` checks `unit_catalog.get_asset_override()`
+  before `item_catalog` and legacy backends; `/game-assets/units/(assets|client)/...` serves public unit artifacts.
+- **Per-unit level-limit curves**: `npps4/db/unit.py` (`get_session()`) pins the active `unit_catalog_bundle` per
+  request context, and `npps4/system/unit.py` (`resolve_unit_level_limit_id`) resolves each card's effective
+  `level_limit_id` dynamically across newly created cards, existing owned cards, level `101..500` stat/HP/`max_exp`
+  calculations, and client `level_limit_id` payloads without mutating stored `main.Unit.level_limit_id` rows. Release
+  rollback and override reset revert curves immediately, and legacy `units`-absent fallback sanitizes persisted
+  `>= 3` IDs to `int(rarity == 4)`.
+- **Unit catalog verification**: Run `NPPS4_CONFIG=config.local-test.sample.toml .venv/bin/python -B -m unittest tests/test_unit_catalog.py -v`
+  (optionally set `SIF_TEST_UNIT_RELEASE`, `SIF_TEST_UNIT_EDITED_RELEASE`, and `SIF_TEST_UNIT_CUSTOM_RELEASE` to
+  compiled `units` release directories to execute `CompiledUnitRuntimeTests`).
+
 Preview audio caching options under `[static_assets]`:
 
 - `preview_audio_cache_dir`: Directory for the bounded LRU cache of decrypted official audio previews (default `"data/preview-audio-cache"`, relative to the server root).

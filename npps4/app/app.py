@@ -13,7 +13,7 @@ from .. import errhand
 from .. import util
 from .. import version
 from ..config import config
-from ..system import item_catalog, song_catalog
+from ..system import item_catalog, song_catalog, unit_catalog
 
 core = fastapi.FastAPI(title="NPPS4", version="%d.%d.%d" % version.NPPS4_VERSION, docs_url="/main.php/api")
 main = fastapi.APIRouter(prefix="/main.php")
@@ -53,7 +53,11 @@ async def release_gate(request: fastapi.Request, call_next):
 
 @core.get("/game-assets/{asset_path:path}", name="static_asset_file")
 def static_asset_file(asset_path: str) -> fastapi.responses.FileResponse:
-    path = song_catalog.resolve_public_file(asset_path) or item_catalog.resolve_public_file(asset_path)
+    path = (
+        song_catalog.resolve_public_file(asset_path)
+        or item_catalog.resolve_public_file(asset_path)
+        or unit_catalog.resolve_public_file(asset_path)
+    )
     if asset_path.startswith("events/client/"):
         candidate = (_event_root.parent / asset_path).resolve()
         if (

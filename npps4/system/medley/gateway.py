@@ -50,7 +50,13 @@ class NPPSGateway:
                     "skill_exp": row.skill_exp,
                     "love": row.love,
                     "max_level": row.max_level,
-                    "level_limit_id": row.level_limit_id,
+                    "level_limit_id": (
+                        unit.resolve_unit_level_limit_id(
+                            row.unit_id, row.level_limit_id, info.rarity, context=self.context
+                        )
+                        if info is not None
+                        else 0
+                    ),
                 }
             )
         return values

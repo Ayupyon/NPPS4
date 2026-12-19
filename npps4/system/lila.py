@@ -214,6 +214,9 @@ async def export_user(
     unit_data_list: list[UnitData] = []
     unit_owning_user_id_lookup: dict[int, int] = {}  # [unit_owning_user_id, index+1]
     for unit_data in await unit.get_all_units(context, target, None):
+        unit_info = await unit.get_unit_info(context, unit_data.unit_id)
+        if unit_info is None:
+            raise ValueError("unit_info is none")
         unit_data_serialized = UnitData(
             unit_id=unit_data.unit_id,
             # bits: 0 = active, 1 = fav. flag, 2 = signed, 3-4 = rank, 5-6 = display rank
@@ -226,7 +229,9 @@ async def export_user(
             skill_exp=unit_data.skill_exp,
             max_level=unit_data.max_level,
             love=unit_data.love,
-            level_limit_id=unit_data.level_limit_id,
+            level_limit_id=unit.resolve_unit_level_limit_id(
+                unit_data.unit_id, unit_data.level_limit_id, unit_info.rarity, context=context
+            ),
             removable_skill_capacity=unit_data.unit_removable_skill_capacity,
             removable_skills=[],
         )
