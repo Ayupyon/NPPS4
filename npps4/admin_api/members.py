@@ -9,7 +9,7 @@ import pydantic
 
 from . import github_repo, songs
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 PATH = "units/overrides.json"
 RULES = "units/editor-rules.json"
@@ -39,6 +39,8 @@ class Override(StrictModel):
     changes: dict[str, int | float] = pydantic.Field(max_length=128)
     skillTemplate: SkillTemplate | None = None
     growth: Growth | None = None
+    metadata: dict[str, Any] | None = None
+    asset_overrides: dict[str, str] | None = None
 
 
 class Document(StrictModel):
@@ -82,6 +84,8 @@ def check_record(record: Override, rules: Rules) -> None:
     unit = rules.units.get(str(record.unitId))
     if not unit:
         raise ValueError("Unknown member ID")
+    if record.unitId == 3989 and (record.changes or record.growth or record.skillTemplate):
+        raise ValueError("The native placeholder member cannot be edited")
     original, _, kind, cap, minimums, extras = unit
     if record.growth:
         check_growth(record.growth, cap)
@@ -125,8 +129,46 @@ def check_fields(
             raise ValueError("Invalid member value")
 
 
-async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Document, Rules]:
-    raw, index = await asyncio.gather(repo.get_file_json(PATH, head), repo.get_file_json(RULES, head))
+async def repository_records(
+    repo: github_repo.GitHubRepository, head: str, group: str, filename: str, legacy: str, key: str
+):
+    """Merge a legacy aggregate with per-ID documents at one immutable revision."""
+    tree = await songs.repository_tree(repo, head)
+    raw = (
+        await repo.get_file_json(legacy, head)
+        if legacy in tree
+        else {"schema_version": 1, "base_client_version": "59.4", key: {}}
+    )
+    if not isinstance(raw, dict) or not isinstance(raw.get(key), dict):
+        raise fastapi.HTTPException(502, "Invalid legacy member configuration")
+    paths = {}
+    pattern = re.compile(rf"units/{group}/([1-9][0-9]*)/{re.escape(filename)}")
+    for path in tree:
+        match = pattern.fullmatch(path)
+        if match:
+            paths[match[1]] = path
+    values = await asyncio.gather(*(repo.get_file_json(path, head) for path in paths.values()))
+    if group == "overrides":
+        values = [
+            {"unitId": int(identity), "changes": {}} | value if isinstance(value, dict) else value
+            for identity, value in zip(paths, values, strict=True)
+        ]
+    elif group == "custom":
+        values = [
+            (
+                {key: value for key, value in record.items() if key != "unitId"}
+                if isinstance(record, dict) and record.get("unitId", int(identity)) == int(identity)
+                else record
+            )
+            for identity, record in zip(paths, values, strict=True)
+        ]
+    combined = dict(raw[key])
+    combined.update(zip(paths, values, strict=True))
+    return raw | {key: combined}, raw, tree
+
+
+def validate_configuration(raw: dict, index: dict) -> tuple[Document, Rules]:
+    """Validate merged records before exposing or changing repository data."""
     try:
         doc = Document.model_validate(raw)
         # JSON arrays are tuples in the typed read-only catalog.
@@ -140,16 +182,33 @@ async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Docum
         raise fastapi.HTTPException(502, "Invalid 59.4 member configuration in static-resources") from exc
 
 
+async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Document, Rules]:
+    result, index = await asyncio.gather(
+        repository_records(repo, head, "overrides", "override.json", PATH, "overrides"),
+        repo.get_file_json(RULES, head),
+    )
+    return validate_configuration(result[0], index)
+
+
 def set_record(doc: Document, record: Override) -> None:
     key = str(record.unitId)
-    if record.changes or record.skillTemplate or record.growth:
+    if record.changes or record.skillTemplate or record.growth or record.metadata is not None or record.asset_overrides:
         doc.overrides[key] = record
     else:
         doc.overrides.pop(key, None)
 
 
 def apply_changes(doc: Document, rules: Rules, body: Mutation) -> None:
-    source = body.document
+    source = body.document.model_copy(deep=True)
+    if source.unitId == 3989:
+        raise ValueError("The native placeholder member cannot be edited")
+    current = doc.overrides.get(str(source.unitId))
+    for name in ("metadata", "asset_overrides"):
+        existing = getattr(current, name) if current else None
+        submitted = getattr(source, name)
+        if name in source.model_fields_set and submitted != existing:
+            raise ValueError(f"{name} cannot be changed by the member editor")
+        setattr(source, name, existing)
     check_record(source, rules)
     if body.sync_unit_ids:
         key = str(source.unitId)
@@ -203,9 +262,62 @@ def create_router() -> fastapi.APIRouter:
     @router.get("/members/overrides")
     async def get_overrides() -> dict:
         repo = github_repo.GitHubRepository()
+        if not repo.configured:
+            from . import catalog_store
+
+            return {
+                "base_commit_sha": None,
+                "target": None,
+                "document": {
+                    "schema_version": 1,
+                    "base_client_version": "59.4",
+                    "overrides": catalog_store.local_member_records(False),
+                },
+            }
         head = await songs.checked_head(repo)
         doc, _ = await snapshot(repo, head)
         return storage_snapshot(repo, head, PATH, doc.model_dump(exclude_none=True))
+
+    @router.get("/members/{unit_id}/overrides")
+    async def get_override(unit_id: int) -> dict:
+        from . import catalog_store
+
+        repo = github_repo.GitHubRepository()
+        if repo.configured:
+            head = await songs.checked_head(repo)
+            doc, rules = await snapshot(repo, head)
+            if str(unit_id) not in rules.units:
+                raise fastapi.HTTPException(404, "Unknown member ID")
+            record = doc.overrides.get(str(unit_id))
+            try:
+                original = await repo.get_file_json(f"units/official/{unit_id}/unit.json", head)
+            except fastapi.HTTPException as error:
+                if error.status_code != 404:
+                    raise
+                original = None
+            if original is not None:
+                if (
+                    not isinstance(original, dict)
+                    or not isinstance(original.get("unit"), dict)
+                    or original["unit"].get("unit_id") != unit_id
+                ):
+                    raise fastapi.HTTPException(502, "Invalid original member configuration")
+                original = original | {"native": original["unit"], "card": None}
+                try:
+                    local_original = catalog_store.unit_detail(unit_id)["original"]
+                    if local_original:
+                        original["card"] = local_original["card"]
+                except fastapi.HTTPException as error:
+                    if error.status_code not in (404, 503):
+                        raise
+            return storage_snapshot(
+                repo,
+                head,
+                f"units/overrides/{unit_id}/override.json",
+                record.model_dump(exclude_none=True) if record else {},
+            ) | {"original": original}
+        detail = catalog_store.unit_detail(unit_id)
+        return {"base_commit_sha": None, "target": None, "document": detail["override"], "original": detail["original"]}
 
     @router.put("/members/{unit_id}/overrides", dependencies=[fastapi.Depends(songs.require_csrf)])
     async def put_override(unit_id: int, body: Mutation) -> dict:
@@ -214,18 +326,44 @@ def create_router() -> fastapi.APIRouter:
         repo = github_repo.GitHubRepository()
         repo.require_write_access()
         head = await songs.checked_head(repo, body.base_commit_sha)
-        doc, rules = await snapshot(repo, head)
+        result, index = await asyncio.gather(
+            repository_records(repo, head, "overrides", "override.json", PATH, "overrides"),
+            repo.get_file_json(RULES, head),
+        )
+        raw, legacy, tree = result
+        doc, rules = validate_configuration(raw, index)
         before = doc.model_dump(exclude_none=True)
         try:
             apply_changes(doc, rules, body)
         except ValueError as exc:
             raise fastapi.HTTPException(422, str(exc)) from exc
         after = doc.model_dump(exclude_none=True)
-        if after == before:
+        legacy_ids = set(legacy["overrides"])
+        if after == before and str(unit_id) not in legacy_ids:
             raise fastapi.HTTPException(422, "No member configuration changes")
-        data = (json.dumps(after, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+        upserts = {}
+        deletes = []
+        changed = {
+            key
+            for key in before["overrides"].keys() | after["overrides"].keys()
+            if before["overrides"].get(key) != after["overrides"].get(key)
+        }
+        changed.add(str(unit_id))
+        for key in changed:
+            path = f"units/overrides/{key}/override.json"
+            if key in after["overrides"]:
+                upserts[path] = songs.song_validation.encode(after["overrides"][key])
+            elif path in tree:
+                deletes.append(path)
+            legacy["overrides"].pop(key, None)
+        if PATH in tree and legacy_ids.intersection(changed):
+            # The aggregate contains only unmigrated records, never the merged view.
+            original = await repo.get_file_json(PATH, head)
+            for key in changed:
+                original["overrides"].pop(key, None)
+            upserts[PATH] = songs.song_validation.encode(original)
         message = f"feat(units): update overrides for member {unit_id}"
-        commit = await repo.atomic_commit(head, message, {PATH: data}, [])
-        return storage_snapshot(repo, commit, PATH, after)
+        commit = await repo.atomic_commit(head, message, upserts, deletes)
+        return storage_snapshot(repo, commit, f"units/overrides/{unit_id}/override.json", after)
 
     return router

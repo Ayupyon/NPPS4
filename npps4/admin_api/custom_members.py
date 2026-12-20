@@ -112,10 +112,13 @@ def check(member: Member, rules: members.Rules, catalog: CustomRules) -> None:
     members.check_fields(member.changes, rules, member.sid, minimums, extras)
 
 
-async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Document, members.Rules, CustomRules]:
-    raw, index, options = await asyncio.gather(
-        repo.get_file_json(PATH, head), repo.get_file_json(members.RULES, head), repo.get_file_json(RULES, head)
+async def configuration(repo: github_repo.GitHubRepository, head: str):
+    result, index, options = await asyncio.gather(
+        members.repository_records(repo, head, "custom", "unit.json", PATH, "members"),
+        repo.get_file_json(members.RULES, head),
+        repo.get_file_json(RULES, head),
     )
+    raw, legacy, tree = result
     try:
         doc = Document.model_validate(raw)
         rules = members.Rules.model_validate_json(json.dumps(index))
@@ -127,14 +130,20 @@ async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Docum
             crops = [frame.rendered for frame in record.frames.values() if isinstance(frame, CropFrame)]
             if any(not re.fullmatch("[0-9a-f]{64}", digest) for digest in [*record.art.values(), *crops]):
                 raise ValueError("Invalid artwork digest")
-        return doc, rules, catalog
+        return doc, rules, catalog, legacy, tree
     except (ValueError, TypeError, KeyError) as exc:
         raise fastapi.HTTPException(502, "Invalid custom member configuration in static-resources") from exc
 
 
-def image_path(identity: int, slot: Slot, cropped: bool = False) -> str:
+async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Document, members.Rules, CustomRules]:
+    doc, rules, catalog, _, _ = await configuration(repo, head)
+    return doc, rules, catalog
+
+
+def image_path(identity: int, slot: Slot, cropped: bool = False, legacy: bool = False) -> str:
     suffix = "-crop" if cropped else ""
-    return f"units/custom/{identity}/{slot}{suffix}.png"
+    directory = "" if legacy else "assets/"
+    return f"units/custom/{identity}/{directory}{slot}{suffix}.png"
 
 
 def check_card_size(content: bytes) -> None:
@@ -142,15 +151,48 @@ def check_card_size(content: bytes) -> None:
         raise fastapi.HTTPException(422, "Fixed artwork and rendered crops must be 512 x 720")
 
 
+async def check_existing_art(
+    repo: github_repo.GitHubRepository,
+    head: str,
+    tree: dict,
+    identity: int,
+    slot: Slot,
+    digest: str,
+    *,
+    cropped: bool = False,
+    crop_source: bool = False,
+) -> None:
+    path = image_path(identity, slot, cropped)
+    if path not in tree:
+        path = image_path(identity, slot, cropped, legacy=True)
+    if path not in tree:
+        raise fastapi.HTTPException(502, "Existing custom artwork is missing")
+    content = await repo.get_file_bytes(path, head)
+    if not crop_source:
+        check_card_size(content)
+    try:
+        item_validation.validate_png(content, crop_source=crop_source)
+    except ValueError as error:
+        raise fastapi.HTTPException(502, "Existing custom artwork is invalid") from error
+    if hashlib.sha256(content).hexdigest() != digest:
+        raise fastapi.HTTPException(502, "Existing custom artwork does not match its digest")
+
+
 async def prepare_art(
-    repo: github_repo.GitHubRepository, head: str, identity: int, member: Member, current: Member | None
+    repo: github_repo.GitHubRepository, head: str, identity: int, member: Member, current: Member | None, tree: dict
 ) -> tuple[dict[str, bytes], list[str]]:
     previous = current.art if current else {}
     frames = current.frames if current else {}
     upserts: dict[str, bytes] = {}
-    deletes = [image_path(identity, slot) for slot in previous if slot not in member.art]
+    deletes = [
+        image_path(identity, slot) for slot in previous if slot not in member.art and image_path(identity, slot) in tree
+    ]
     for slot, old in frames.items():
-        if isinstance(old, CropFrame) and not isinstance(member.frames.get(slot), CropFrame):
+        if (
+            isinstance(old, CropFrame)
+            and not isinstance(member.frames.get(slot), CropFrame)
+            and image_path(identity, slot, True) in tree
+        ):
             deletes.append(image_path(identity, slot, True))
 
     for slot, value in member.art.items():
@@ -161,15 +203,14 @@ async def prepare_art(
             content = await asyncio.to_thread(
                 item_validation.decode_png, value, crop_source=isinstance(frame, CropFrame)
             )
-            if isinstance(frame, FixedFrame):
+            if frame is None or isinstance(frame, FixedFrame):
                 check_card_size(content)
             member.art[slot] = hashlib.sha256(content).hexdigest()
-            if member.art[slot] != previous.get(slot):
-                upserts[path] = content
-        elif isinstance(frame, FixedFrame) and not isinstance(old, FixedFrame):
-            check_card_size(await repo.get_file_bytes(path, head))
-        elif frame is None and isinstance(old, CropFrame):
-            raise fastapi.HTTPException(422, "Select a frame when reusing a crop source")
+            upserts[path] = content
+        else:
+            if frame is None and isinstance(old, CropFrame):
+                raise fastapi.HTTPException(422, "Select a frame when reusing a crop source")
+            await check_existing_art(repo, head, tree, identity, slot, value, crop_source=isinstance(frame, CropFrame))
 
         if not isinstance(frame, CropFrame):
             continue
@@ -177,12 +218,28 @@ async def prepare_art(
         if isinstance(old, CropFrame) and frame.rendered == old.rendered:
             if frame != old or path in upserts:
                 raise fastapi.HTTPException(422, "Changed crop requires a new rendered PNG")
+            await check_existing_art(repo, head, tree, identity, slot, frame.rendered, cropped=True)
             continue
         rendered = await asyncio.to_thread(item_validation.decode_png, frame.rendered)
         check_card_size(rendered)
         frame.rendered = hashlib.sha256(rendered).hexdigest()
         if not isinstance(old, CropFrame) or frame.rendered != old.rendered:
             upserts[image_path(identity, slot, True)] = rendered
+    # Move unchanged legacy images together with metadata in the same commit.
+    for slot in previous:
+        for cropped in (False, True):
+            old_path = image_path(identity, slot, cropped, legacy=True)
+            if old_path not in tree:
+                continue
+            new_path = image_path(identity, slot, cropped)
+            keep = slot in member.art and (not cropped or isinstance(member.frames.get(slot), CropFrame))
+            if keep and new_path not in upserts and new_path not in tree:
+                content = await repo.get_file_bytes(old_path, head)
+                digest = member.frames[slot].rendered if cropped else member.art[slot]
+                if hashlib.sha256(content).hexdigest() != digest:
+                    raise fastapi.HTTPException(502, "Legacy artwork does not match its digest")
+                upserts[new_path] = content
+            deletes.append(old_path)
     return upserts, deletes
 
 
@@ -190,7 +247,7 @@ async def save(body: Mutation, identity: int | None = None) -> dict:
     repo = github_repo.GitHubRepository()
     repo.require_write_access()
     head = await songs.checked_head(repo, body.base_commit_sha)
-    doc, rules, catalog = await snapshot(repo, head)
+    doc, rules, catalog, legacy, tree = await configuration(repo, head)
     if identity is None:
         identity = max(map(int, doc.members), default=FIRST_ID - 1) + 1
         if identity > members.MAX_VALUE:
@@ -203,14 +260,17 @@ async def save(body: Mutation, identity: int | None = None) -> dict:
         check(member, rules, catalog)
     except ValueError as exc:
         raise fastapi.HTTPException(422, str(exc)) from exc
-    upserts, deletes = await prepare_art(repo, head, identity, member, current)
-    if current == member:
+    upserts, deletes = await prepare_art(repo, head, identity, member, current, tree)
+    if current == member and str(identity) not in legacy["members"] and not upserts and not deletes:
         raise fastapi.HTTPException(422, "No custom member changes")
     doc.members[str(identity)] = member
     after = doc.model_dump()
-    upserts[PATH] = (json.dumps(after, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+    upserts[f"units/custom/{identity}/unit.json"] = songs.song_validation.encode(after["members"][str(identity)])
+    if str(identity) in legacy["members"]:
+        del legacy["members"][str(identity)]
+        upserts[PATH] = songs.song_validation.encode(legacy)
     commit = await repo.atomic_commit(head, f"feat(units): save custom member {identity}", upserts, deletes)
-    return members.storage_snapshot(repo, commit, PATH, after) | {"id": identity}
+    return members.storage_snapshot(repo, commit, f"units/custom/{identity}/unit.json", after) | {"id": identity}
 
 
 def create_router() -> fastapi.APIRouter:
@@ -220,15 +280,49 @@ def create_router() -> fastapi.APIRouter:
     @router.get("")
     async def get_members() -> dict:
         repo = github_repo.GitHubRepository()
+        if not repo.configured:
+            from . import catalog_store
+
+            return {
+                "base_commit_sha": None,
+                "target": None,
+                "document": {
+                    "schema_version": 1,
+                    "base_client_version": "59.4",
+                    "members": catalog_store.local_member_records(True),
+                },
+            }
         head = await songs.checked_head(repo)
         doc, _, _ = await snapshot(repo, head)
         return members.storage_snapshot(repo, head, PATH, doc.model_dump())
+
+    @router.get("/{identity}")
+    async def get_member(identity: int) -> dict:
+        from . import catalog_store
+
+        repo = github_repo.GitHubRepository()
+        if repo.configured:
+            head = await songs.checked_head(repo)
+            doc, _, _ = await snapshot(repo, head)
+            record = doc.members.get(str(identity))
+            if record is None:
+                raise fastapi.HTTPException(404, "Unknown custom member")
+            return members.storage_snapshot(repo, head, f"units/custom/{identity}/unit.json", record.model_dump())
+        if identity < FIRST_ID:
+            raise fastapi.HTTPException(404, "Unknown custom member")
+        return {"base_commit_sha": None, "target": None, "document": catalog_store.unit_detail(identity)["override"]}
 
     @router.get("/{identity}/art/{slot}")
     async def image(
         identity: int, slot: Slot, ref: str = fastapi.Query(pattern="^[a-zA-Z0-9_-]{1,64}$"), cropped: bool = False
     ) -> fastapi.Response:
-        content = await github_repo.GitHubRepository().get_file_bytes(image_path(identity, slot, cropped), ref)
+        repo = github_repo.GitHubRepository()
+        try:
+            content = await repo.get_file_bytes(image_path(identity, slot, cropped), ref)
+        except fastapi.HTTPException as error:
+            if error.status_code != 404:
+                raise
+            content = await repo.get_file_bytes(image_path(identity, slot, cropped, legacy=True), ref)
         if not content.startswith(b"\x89PNG\r\n\x1a\n"):
             raise fastapi.HTTPException(502, "Invalid artwork")
         return fastapi.Response(content, media_type="image/png", headers={"Cache-Control": "private, no-cache"})

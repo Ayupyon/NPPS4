@@ -693,7 +693,12 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
                 error = upstream.detail
         else:
             error = "Static assets GitHub repository is not configured"
+        from . import catalog_store
+
+        domains = catalog_store.deployment_status(sha)
         return {
+            "modules": domains,
+            "pending_deployment": any(domain["pending_deployment"] for domain in domains.values()),
             "catalog_configured": config.get_static_assets_directory() is not None,
             "github_configured": repo.configured,
             "github_repo": repo.repo or None,
@@ -703,7 +708,7 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
             "active_track_count": metadata.track_count,
             "github_head_sha": sha,
             "github_head_message": message,
-            "in_sync": bool(sha and sha == metadata.revision),
+            "in_sync": bool(sha and all(domain["in_sync"] for domain in domains.values())),
             "latest_workflow": workflow,
             "error": error,
         }

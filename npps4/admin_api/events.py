@@ -17,7 +17,18 @@ import fastapi
 import pydantic
 
 from ..config import config
-from . import event_release, github_repo, item_store, item_validation, members, song_store, song_validation, songs
+from . import (
+    catalog_store,
+    custom_members,
+    event_release,
+    github_repo,
+    item_store,
+    item_validation,
+    members,
+    song_store,
+    song_validation,
+    songs,
+)
 
 from typing import Annotated, Literal
 
@@ -133,6 +144,33 @@ async def read_config(repo: github_repo.GitHubRepository, path: str, head: str):
 def index_file(doc):
     doc.definitions = sorted(doc.events)
     return song_validation.encode(doc.model_dump(exclude_none=True) | {"events": {}})
+
+
+def definition_files(identity: str, event: StoredEvent) -> dict[str, bytes]:
+    """Serialize a saved event without changing its revision or artwork."""
+    summary = event.model_dump(exclude_none=True, exclude={"songs", "rows", "rules", "preset", "times"})
+    summary["schedule"] = {
+        field: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).isoformat()
+        for field, timestamp in event_release.timeline(event).items()
+    }
+    parts = {
+        "event": summary,
+        "songs": event.songs,
+        "rewards": event.rows,
+        "rules": {"preset": event.preset, "rules": event.rules},
+    }
+    return {
+        f"events/definitions/{identity}/{part}.json": song_validation.encode(value) for part, value in parts.items()
+    }
+
+
+def migrate_inline_events(document: Document, files: dict[str, bytes]) -> None:
+    """Include every unindexed inline event in the same index update."""
+    for identity in sorted(set(document.events) - set(document.definitions)):
+        try:
+            files.update(definition_files(identity, document.events[identity]))
+        except (ValueError, OverflowError, OSError) as error:
+            raise fastapi.HTTPException(422, f"Cannot migrate event {identity}: invalid timeline") from error
 
 
 async def read_definition(repo, head, key):
@@ -264,7 +302,10 @@ def validate_event(event: Event, units: dict, refs: dict) -> set[str]:
     else:
         check(len(event.focus) >= 2 if event.multi else len(event.focus) == 1, "Invalid focus count")
     cards = [*event.focus, *event.additional.values()]
-    check(len(set(cards)) == len(cards) and all(str(i) in units for i in cards), "Unknown or duplicate member")
+    check(
+        len(set(cards)) == len(cards) and all(i != 3989 and str(i) in units for i in cards),
+        "Unknown or duplicate member",
+    )
     for slot, i in event.additional.items():
         if slot.startswith("a"):
             check(units[str(i)][1] == ("SR" if slot in ("a2", "a3") else "SSR"), "Invalid bonus rarity")
@@ -275,6 +316,25 @@ def validate_event(event: Event, units: dict, refs: dict) -> set[str]:
     check(datetime.datetime(1970, 1, 1, 8) <= times[0] < times[1] <= times[2] <= times[3], "Invalid event timeline")
     check(event.k != 3 or times[3] - times[1] == datetime.timedelta(days=1), "Invalid close time")
     return {f"u{i}" for i in cards}
+
+
+async def selected_units(repo: github_repo.GitHubRepository, head: str, event: Event) -> dict:
+    """Resolve selected official and custom members at the checked revision."""
+    rules = await read_config(repo, members.RULES, head)
+    units = dict(rules["units"])
+    identities = set(event.focus) | set(event.additional.values())
+    if any(identity >= custom_members.FIRST_ID for identity in identities):
+        custom, _, _ = await custom_members.snapshot(repo, head)
+        units.update({key: [record.sid, record.rarity] for key, record in custom.members.items()})
+    return units
+
+
+def validate_prize_bindings(event: Event, items: set[str], prizes: list) -> None:
+    """Card mappings must refer to the cards selected for this event."""
+    selected = {f"u{identity}" for identity in (*event.focus, *event.additional.values())}
+    for prize, binding in event.prize_bindings.items():
+        check(prize.isdecimal() and int(prize) < len(prizes), "Invalid prize mapping")
+        check(binding in items or binding in selected, "Reward mapping must use a selected card or active item")
 
 
 def check_policy(event: Event, doc: Document, refs: dict) -> None:
@@ -352,8 +412,8 @@ def create_router() -> fastapi.APIRouter:
     @router.get("/deployment")
     async def deployment():
         repo = github_repo.GitHubRepository()
-        head = await songs.checked_head(repo)
-        schedule = await read_config(repo, event_release.SCHEDULE, head)
+        head = await songs.checked_head(repo) if repo.configured else None
+        schedule = await read_config(repo, event_release.SCHEDULE, head) if head else {"entries": {}}
         root = config.get_static_assets_directory()
         installed = {}
         status = {}
@@ -367,21 +427,31 @@ def create_router() -> fastapi.APIRouter:
                 if status["state"] in ("checking", "failed"):
                     installed = {}
         workflow = {}
-        try:
-            run = await repo.get_latest_workflow_run()
-            if run and run["head_sha"] == head:
-                workflow = {key: run.get(key) for key in ("status", "conclusion", "html_url", "head_sha")}
-        except fastapi.HTTPException:
-            workflow = {"status": "unavailable"}
+        if head:
+            try:
+                run = await repo.get_latest_workflow_run()
+                if run and run["head_sha"] == head:
+                    workflow = {key: run.get(key) for key in ("status", "conclusion", "html_url", "head_sha")}
+            except fastapi.HTTPException:
+                workflow = {"status": "unavailable"}
+        domains = catalog_store.deployment_status(head)
         return dict(
-            base_commit_sha=head, entries=schedule["entries"], installed=installed, status=status, workflow=workflow
+            base_commit_sha=head,
+            entries=schedule["entries"],
+            installed=installed,
+            status=status,
+            workflow=workflow,
+            modules=domains,
+            **domains["events"],
         )
 
     @router.get("/presets/{kind}")
     async def preset(kind: str):
         check(kind in event_release.KINDS, "Unsupported preset")
-        repo = github_repo.GitHubRepository()
-        return await read_config(repo, f"events/presets/{kind}/default.json", await songs.checked_head(repo))
+        presets = catalog_store.event_summaries()["presets"]
+        if kind not in presets:
+            raise fastapi.HTTPException(404, "Preset not found")
+        return presets[kind]
 
     @router.post("/{identity}/{action}", dependencies=mutate)
     async def lifecycle(
@@ -407,26 +477,25 @@ def create_router() -> fastapi.APIRouter:
             if action == "delete":
                 check(previous is None, "Published events must be archived")
                 del doc.events[identity]
+                migrate_inline_events(doc, files)
                 files[PATH] = index_file(doc)
-                deletes = assets(identity) + [
-                    f"events/definitions/{identity}/{part}.json" for part in ("event", "songs", "rewards", "rules")
-                ]
+                candidate_paths = set(
+                    assets(identity)
+                    + [f"events/definitions/{identity}/{part}.json" for part in ("event", "songs", "rewards", "rules")]
+                )
+                tree = await repo.get_tree(await repo.get_commit_tree_sha(head))
+                deletes = [item["path"] for item in tree if item["type"] == "blob" and item["path"] in candidate_paths]
             elif action in ("publish", "preview"):
                 entry = event_release.reserve(schedule, identity, event, now)
                 refs, items, tracks, units = await asyncio.gather(
                     references(repo, head),
                     asyncio.to_thread(active_items),
                     asyncio.to_thread(song_store.event_tracks),
-                    read_config(repo, members.RULES, head),
+                    selected_units(repo, head, event),
                 )
-                for prize, binding in event.prize_bindings.items():
-                    check(prize.isdecimal() and int(prize) < len(refs["prizes"]), "Invalid prize mapping")
-                    check(
-                        binding in items or (binding.startswith("u") and binding[1:] in units["units"]),
-                        "Unknown reward binding",
-                    )
+                validate_prize_bindings(event, items, refs["prizes"])
                 validate_songs(event, tracks)
-                validate_rows(event, items, refs["prizes"], validate_event(event, units["units"], refs))
+                validate_rows(event, items, refs["prizes"], validate_event(event, units, refs))
                 source = event.preset or await read_config(repo, f"events/presets/{entry['kind']}/default.json", head)
                 snapshot = {
                     "assets/" + path.split("/")[-1]: await read_art(repo, path, head) for path in assets(identity)
@@ -458,6 +527,9 @@ def create_router() -> fastapi.APIRouter:
                     {f"events/published/{identity}/{entry['revision']}/{name}": data for name, data in snapshot.items()}
                 )
             if action != "delete":
+                if set(doc.events) - set(doc.definitions):
+                    migrate_inline_events(doc, files)
+                    files[PATH] = index_file(doc)
                 entry["updated_at"] = now
                 files[event_release.SCHEDULE] = song_validation.encode(schedule)
         except (ValueError, KeyError, TypeError, IndexError) as error:
@@ -469,22 +541,83 @@ def create_router() -> fastapi.APIRouter:
 
     @router.get("")
     async def list_events() -> dict:
+        local = await asyncio.to_thread(catalog_store.event_summaries)
         repo = github_repo.GitHubRepository()
-        head = await songs.checked_head(repo)
-        doc = await load(repo, head)
-        refs, tracks = await asyncio.gather(references(repo, head), asyncio.to_thread(song_store.event_tracks))
-        return (
-            members.storage_snapshot(repo, head, PATH, doc.model_dump(exclude_none=True))
-            | refs
-            | {"tracks": tracks, "write_configured": bool(repo.token)}
-        )
+        refs = local["reward_references"]
+        schedules = {}
+        for kind, source in refs.items():
+            if kind in KINDS and isinstance(source, dict):
+                for row in source.get("schedules", []):
+                    schedules[f"{KINDS.index(kind)}-{VARIANTS[row['scenario']]}"] = row
+        return {
+            "base_commit_sha": None,
+            "target": {"repo": repo.repo, "branch": repo.branch, "path": PATH},
+            "document": {
+                "schema_version": 1,
+                "base_client_version": "59.4",
+                "templates": local["templates"],
+                "events": {item["id"]: item for item in local["events"]},
+            },
+            "events": local["events"],
+            "templates": local["templates"],
+            "presets": local["presets"],
+            "reward_references": refs,
+            "jpRewards": schedules,
+            "prizes": refs.get("prizes", []),
+            "modules": catalog_store.deployment_status(None),
+            "write_configured": bool(repo.configured and repo.token),
+        }
+
+    @router.get("/templates/{identity}")
+    async def template_detail(identity: TemplateID) -> dict:
+        repo = github_repo.GitHubRepository()
+        head = await songs.checked_head(repo) if repo.configured else None
+        template = None
+        if head:
+            index = await read_config(repo, PATH, head)
+            template = index.get("templates", {}).get(identity)
+        if template is None and (not head or identity.startswith("jp-")):
+            template = await asyncio.to_thread(catalog_store.event_template_detail, identity, bool(head))
+        if template is None:
+            raise fastapi.HTTPException(404, "Unknown reward template")
+        try:
+            document = Template.model_validate(template).model_dump()
+        except pydantic.ValidationError as error:
+            raise fastapi.HTTPException(502, "Invalid reward template") from error
+        if head:
+            return members.storage_snapshot(repo, head, f"events/templates/{identity}.json", document)
+        return {"base_commit_sha": None, "target": None, "document": document}
+
+    @router.get("/{identity}")
+    async def detail(identity: EventID) -> dict:
+        repo = github_repo.GitHubRepository()
+        if repo.configured:
+            head = await songs.checked_head(repo)
+            index = await read_config(repo, PATH, head)
+            definitions = index.get("definitions", [])
+            inline_events = index.get("events", {})
+            if identity not in definitions and identity not in inline_events:
+                raise fastapi.HTTPException(404, "Unknown event")
+            try:
+                if identity in definitions:
+                    event = await read_definition(repo, head, identity)
+                    path = f"events/definitions/{identity}"
+                else:
+                    event = StoredEvent.model_validate(inline_events[identity])
+                    path = PATH
+            except pydantic.ValidationError as error:
+                raise fastapi.HTTPException(502, "Invalid event configuration") from error
+            check(event.art == assets(identity), "Invalid event artwork path")
+            return members.storage_snapshot(repo, head, path, event.model_dump(exclude_none=True))
+        event = await asyncio.to_thread(catalog_store.event_detail, identity)
+        return {"base_commit_sha": None, "target": None, "document": event}
 
     @router.get("/{identity}/images")
     async def images(identity: EventID, base_commit_sha: str) -> dict:
         repo = github_repo.GitHubRepository()
         head = await songs.checked_head(repo, base_commit_sha)
-        doc = await load(repo, head)
-        if identity not in doc.events:
+        index = await read_config(repo, PATH, head)
+        if identity not in index.get("definitions", []) and identity not in index.get("events", {}):
             raise fastapi.HTTPException(404, "Unknown event")
         files = await asyncio.gather(*(read_art(repo, path, head) for path in assets(identity)))
         return {"images": [base64.b64encode(content).decode("ascii") for content in files]}
@@ -516,11 +649,12 @@ def create_router() -> fastapi.APIRouter:
             if body.expected_revision != (previous.revision if previous else None):
                 raise fastapi.HTTPException(409, "Event revision changed. Reopen the saved event.")
             check_policy(event, doc, refs)
-            rules, tracks = await asyncio.gather(
-                read_config(repo, members.RULES, head), asyncio.to_thread(song_store.event_tracks)
+            units, tracks = await asyncio.gather(
+                selected_units(repo, head, event), asyncio.to_thread(song_store.event_tracks)
             )
             validate_songs(event, tracks)
-            validate_rows(event, items, refs["prizes"], validate_event(event, rules["units"], refs))
+            validate_prize_bindings(event, items, refs["prizes"])
+            validate_rows(event, items, refs["prizes"], validate_event(event, units, refs))
             paths = assets(body.id)
             for path, encoded in zip(paths, body.images, strict=True):
                 if encoded is None:
@@ -537,21 +671,9 @@ def create_router() -> fastapi.APIRouter:
             doc.events[body.id] = StoredEvent(
                 preset=preset, **event.model_dump(), art=paths, revision=previous.revision + 1 if previous else 1
             )
-            saved = doc.events[body.id]
-            directory = f"events/definitions/{body.id}"
-            summary = saved.model_dump(exclude_none=True, exclude={"songs", "rows", "rules", "preset", "times"})
-            summary["schedule"] = {
-                k: datetime.datetime.fromtimestamp(v, datetime.UTC).isoformat()
-                for k, v in event_release.timeline(saved).items()
-            }
-            for part, value in {
-                "event": summary,
-                "songs": saved.songs,
-                "rewards": saved.rows,
-                "rules": {"preset": preset, "rules": saved.rules},
-            }.items():
-                files[f"{directory}/{part}.json"] = song_validation.encode(value)
+            files.update(definition_files(body.id, doc.events[body.id]))
             message = f"feat(events): save event {body.id}"
+        migrate_inline_events(doc, files)
         files[PATH] = index_file(doc)
         document = doc.model_dump(exclude_none=True)
         commit = await repo.atomic_commit(head, message, files, [])
