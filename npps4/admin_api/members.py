@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal
 PATH = "units/overrides.json"
 RULES = "units/editor-rules.json"
 MAX_VALUE = 2**31 - 1
+MAX_SYNC_PEERS = 128
 Identity = Annotated[int, pydantic.Field(gt=0, le=MAX_VALUE)]
 
 
@@ -52,7 +53,7 @@ class Document(StrictModel):
 class Mutation(StrictModel):
     base_commit_sha: str = pydantic.Field(min_length=1, max_length=64)
     document: Override
-    sync_unit_ids: list[Identity] = pydantic.Field(default_factory=list, max_length=128)
+    sync_unit_ids: list[Identity] = pydantic.Field(default_factory=list, max_length=MAX_SYNC_PEERS)
 
 
 class Rules(StrictModel):
@@ -198,6 +199,30 @@ def set_record(doc: Document, record: Override) -> None:
         doc.overrides.pop(key, None)
 
 
+def original_peer_ids(rules: Rules, unit_id: int) -> list[int]:
+    """Return the complete original group eligible for shared skill edits."""
+    unit = rules.units.get(str(unit_id))
+    if unit is None or unit_id == 3989:
+        return []
+    sid, rarity, kind, *_ = unit
+    if not sid:
+        return []
+    skill = rules.skills.get(str(sid))
+    if skill is None:
+        raise fastapi.HTTPException(502, "Invalid original skill in member editor rules")
+    if not skill[1]:
+        return []
+    try:
+        peers = sorted(
+            int(identity)
+            for identity, candidate in rules.units.items()
+            if candidate[0] == sid and candidate[1] == rarity and (candidate[2] == 3) == (kind == 3)
+        )
+    except ValueError as error:
+        raise fastapi.HTTPException(502, "Invalid member ID in member editor rules") from error
+    return peers if 2 <= len(peers) <= MAX_SYNC_PEERS else []
+
+
 def apply_changes(doc: Document, rules: Rules, body: Mutation) -> None:
     source = body.document.model_copy(deep=True)
     if source.unitId == 3989:
@@ -212,13 +237,8 @@ def apply_changes(doc: Document, rules: Rules, body: Mutation) -> None:
     check_record(source, rules)
     if body.sync_unit_ids:
         key = str(source.unitId)
-        sid, rarity, kind, *_ = rules.units[key]
-        peers = {
-            int(identity)
-            for identity, unit in rules.units.items()
-            if unit[0] == sid and unit[1] == rarity and (unit[2] == 3) == (kind == 3)
-        }
-        if not sid or not rules.skills[str(sid)][1] or len(peers) < 2 or sorted(peers) != sorted(body.sync_unit_ids):
+        peers = set(original_peer_ids(rules, source.unitId))
+        if not peers or sorted(peers) != sorted(body.sync_unit_ids):
             raise ValueError("Review the original skill ID, rarity and promo group")
         previous = doc.overrides.get(key, Override(unitId=source.unitId, changes={}))
         changed_type = source.skillTemplate != previous.skillTemplate
@@ -315,9 +335,19 @@ def create_router() -> fastapi.APIRouter:
                 head,
                 f"units/overrides/{unit_id}/override.json",
                 record.model_dump(exclude_none=True) if record else {},
-            ) | {"original": original}
-        detail = catalog_store.unit_detail(unit_id)
-        return {"base_commit_sha": None, "target": None, "document": detail["override"], "original": detail["original"]}
+            ) | {"original": original, "original_peer_ids": original_peer_ids(rules, unit_id)}
+        detail, raw_rules = catalog_store.member_editor_snapshot(unit_id)
+        try:
+            rules = Rules.model_validate_json(json.dumps(raw_rules))
+        except (ValueError, TypeError) as error:
+            raise fastapi.HTTPException(503, "Invalid installed member editor rules") from error
+        return {
+            "base_commit_sha": None,
+            "target": None,
+            "document": detail["override"],
+            "original": detail["original"],
+            "original_peer_ids": original_peer_ids(rules, unit_id),
+        }
 
     @router.put("/members/{unit_id}/overrides", dependencies=[fastapi.Depends(songs.require_csrf)])
     async def put_override(unit_id: int, body: Mutation) -> dict:

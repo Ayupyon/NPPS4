@@ -299,42 +299,77 @@ def local_member_records(custom: bool) -> dict:
     return records
 
 
+def _unit_detail(connection: sqlite3.Connection, identity: int) -> dict:
+    row = connection.execute("SELECT * FROM units WHERE unit_id = ?", (identity,)).fetchone()
+    if row is None:
+        raise fastapi.HTTPException(404, "Unit not found")
+    documents = unit_documents(connection)
+    card = json.loads(row["card_json"])
+    views = pair_index(documents).get(identity, [])
+    native = json.loads(row["native_json"])
+    override = json.loads(row["override_json"])
+    if override and not row["is_custom"]:
+        override = {"unitId": identity, "changes": {}} | override
+    unchanged = not row["is_custom"] and not any(override.get(key) for key in ("changes", "growth", "skillTemplate"))
+    original = {"card": card, "native": native} if unchanged else None
+    if not row["is_custom"] and not unchanged:
+        source = connection.execute(
+            "SELECT document_json FROM catalog_documents WHERE name = ?", (f"original_unit:{identity}",)
+        ).fetchone()
+        if source is not None:
+            original = json.loads(source["document_json"])
+    return {
+        "card": card,
+        "native": native,
+        "original": original,
+        "override": override,
+        "growth": documents.get("growth", {}).get(str(card.get("pattern"))),
+        "unit_level_limit_id": row["unit_level_limit_id"],
+        "limit_growth": documents.get("limitGrowth", {}),
+        "skill_levels": documents.get("skillLevels", {}).get(str(card.get("sid"))),
+        "centers": documents.get("centers", {}),
+        "pairs": views,
+        "previews": preview_descriptors(card, views, override),
+        "translations": {name: documents.get(name, {}) for name in ("zh", "en")},
+    }
+
+
 def unit_detail(identity: int) -> dict:
     with database("units", "unit_catalog.sqlite") as connection:
-        row = connection.execute("SELECT * FROM units WHERE unit_id = ?", (identity,)).fetchone()
-        if row is None:
-            raise fastapi.HTTPException(404, "Unit not found")
-        documents = unit_documents(connection)
-        card = json.loads(row["card_json"])
-        views = pair_index(documents).get(identity, [])
-        native = json.loads(row["native_json"])
+        return _unit_detail(connection, identity)
+
+
+def _original_member_rules(connection: sqlite3.Connection) -> dict:
+    """Recover official peer identities overwritten by catalog compilation."""
+    source = connection.execute("SELECT document_json FROM catalog_documents WHERE name = 'editor-rules'").fetchone()
+    if source is None:
+        raise fastapi.HTTPException(503, "Installed member editor rules are unavailable")
+    rules = json.loads(source["document_json"])
+    rows = connection.execute(
+        "SELECT units.unit_id, units.is_custom, units.override_json, originals.document_json AS original_json "
+        "FROM units LEFT JOIN catalog_documents AS originals "
+        "ON originals.name = 'original_unit:' || units.unit_id"
+    )
+    for row in rows:
+        identity = str(row["unit_id"])
+        if row["is_custom"]:
+            rules["units"].pop(identity, None)
+            continue
         override = json.loads(row["override_json"])
-        if override and not row["is_custom"]:
-            override = {"unitId": identity, "changes": {}} | override
-        unchanged = not row["is_custom"] and not any(
-            override.get(key) for key in ("changes", "growth", "skillTemplate")
-        )
-        original = {"card": card, "native": native} if unchanged else None
-        if not row["is_custom"] and not unchanged:
-            source = connection.execute(
-                "SELECT document_json FROM catalog_documents WHERE name = ?", (f"original_unit:{identity}",)
-            ).fetchone()
-            if source is not None:
-                original = json.loads(source["document_json"])
-        return {
-            "card": card,
-            "native": native,
-            "original": original,
-            "override": override,
-            "growth": documents.get("growth", {}).get(str(card.get("pattern"))),
-            "unit_level_limit_id": row["unit_level_limit_id"],
-            "limit_growth": documents.get("limitGrowth", {}),
-            "skill_levels": documents.get("skillLevels", {}).get(str(card.get("sid"))),
-            "centers": documents.get("centers", {}),
-            "pairs": views,
-            "previews": preview_descriptors(card, views, override),
-            "translations": {name: documents.get(name, {}) for name in ("zh", "en")},
-        }
+        if any(override.get(key) for key in ("changes", "growth", "skillTemplate")):
+            if row["original_json"] is None:
+                raise fastapi.HTTPException(503, "Original member rules are unavailable in the installed catalog")
+            card = json.loads(row["original_json"])["card"]
+            if card["id"] != row["unit_id"]:
+                raise ValueError("Original member ID does not match the installed catalog")
+            rules["units"][identity][:3] = [card["sid"] or 0, card["rarity"], card["kind"]]
+    return rules
+
+
+def member_editor_snapshot(identity: int) -> tuple[dict, dict]:
+    """Read the editor detail and original peer rules from one installed catalog."""
+    with database("units", "unit_catalog.sqlite") as connection:
+        return _unit_detail(connection, identity), _original_member_rules(connection)
 
 
 def event_summaries() -> dict:

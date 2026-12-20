@@ -15,7 +15,7 @@ import unittest.mock
 
 import fastapi.testclient
 
-from npps4.admin_api import app, auth, custom_members, github_repo, item_validation, members
+from npps4.admin_api import app, auth, catalog_store, custom_members, github_repo, item_validation, members
 from npps4.config import config, data
 
 from tests import item_png_fixtures, test_admin_songs_api
@@ -105,6 +105,51 @@ class AdminMembers(unittest.TestCase):
             },
         )
 
+    def installed_peer_catalog(self) -> pathlib.Path:
+        """Create a catalog where member 52 still has a deployed skill override."""
+        root = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        directory = root / "units"
+        directory.mkdir()
+        rules = json.loads(json.dumps(RULES))
+        rules["units"]["52"][0] = 7
+        rules["units"]["1000001"] = rules["units"]["50"][:]
+        original = {"id": 52, "sid": 1, "rarity": "R", "kind": 2}
+        cards = (
+            ({"id": 50, "sid": 1, "rarity": "R", "kind": 1}, {}, False),
+            (original | {"sid": 7}, {"skillTemplate": TEMPLATE}, False),
+            ({"id": 1000001, "sid": 1, "rarity": "R", "kind": 1}, {"art": {}}, True),
+        )
+        with contextlib.closing(sqlite3.connect(directory / "unit_catalog.sqlite")) as database, database:
+            database.executescript("""
+                CREATE TABLE units (
+                    unit_id INTEGER PRIMARY KEY, is_custom INTEGER, unit_level_limit_id INTEGER,
+                    card_json TEXT, native_json TEXT, override_json TEXT
+                );
+                CREATE TABLE catalog_documents (name TEXT PRIMARY KEY, document_json TEXT);
+            """)
+            for card, override, custom in cards:
+                database.execute(
+                    "INSERT INTO units VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        card["id"],
+                        custom,
+                        None,
+                        json.dumps(card),
+                        json.dumps({"unit_id": card["id"]}),
+                        json.dumps(override),
+                    ),
+                )
+            documents = {
+                "editor-rules": rules,
+                "relationships": {},
+                "original_unit:52": {"card": original, "native": {"unit_id": 52}},
+            }
+            database.executemany(
+                "INSERT INTO catalog_documents VALUES (?, ?)",
+                [(name, json.dumps(document)) for name, document in documents.items()],
+            )
+        return root
+
     def test_sync_and_restore(self):
         original = self.client.get(API + "/overrides").json()
         target = {"repo": "example/assets", "branch": "main", "path": "units/overrides.json"}
@@ -115,6 +160,8 @@ class AdminMembers(unittest.TestCase):
         self.assertEqual(result.json()["target"]["path"], "units/overrides/50/override.json")
         self.assertEqual(result.json()["base_commit_sha"], self.remote.head)
         self.assertEqual(json.loads(self.remote.files[members.PATH])["overrides"], {})
+        for identity in (50, 52):
+            self.assertEqual(self.client.get(f"{API}/{identity}/overrides").json()["original_peer_ids"], [50, 52])
         records = {key: json.loads(self.remote.files[f"units/overrides/{key}/override.json"]) for key in ("50", "52")}
         self.assertEqual(
             records["52"],
@@ -355,6 +402,125 @@ class AdminMembers(unittest.TestCase):
         self.assertEqual(response.json()["base_commit_sha"], self.remote.head)
         self.assertEqual(self.client.get(API + "/999/overrides").status_code, 404)
 
+    def test_editor_original_peers_follow_save_rules(self):
+        rules = json.loads(json.dumps(RULES))
+        rules["units"]["56"] = rules["units"]["53"][:]
+        rules["units"]["391"] = rules["units"]["390"][:]
+        self.remote.files[members.RULES] = json.dumps(rules).encode()
+        for identity, expected in (
+            (50, [50, 52]),
+            (52, [50, 52]),
+            (53, [53, 56]),
+            (54, []),
+            (55, []),
+            (132, []),
+            (202, []),
+            (390, []),
+            (3989, []),
+        ):
+            with self.subTest(identity=identity):
+                response = self.client.get(f"{API}/{identity}/overrides")
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["original_peer_ids"], expected)
+                self.assertEqual(response.json()["base_commit_sha"], "base")
+        response = self.put({"skill.1.0": 10}, [56, 53], identity=53)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["document"]["overrides"]["56"]["changes"], {"skill.1.0": 10})
+
+    def test_original_peers_survive_reset_before_deployment(self):
+        root = self.installed_peer_catalog()
+        self.remote.files[members.PATH] = json.dumps(VERSION | {"overrides": {}}).encode()
+        with unittest.mock.patch.object(config, "get_static_assets_directory", return_value=root):
+            deployed = self.client.get(API + "/catalog/52")
+            self.assertEqual(deployed.status_code, 200, deployed.text)
+            self.assertEqual(deployed.json()["card"]["sid"], 7)
+            self.assertEqual(deployed.json()["original"]["card"]["sid"], 1)
+            response = self.client.get(API + "/52/overrides")
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["document"], {})
+            self.assertEqual(response.json()["original_peer_ids"], [50, 52])
+            result = self.put({"skill.1.0": 14}, response.json()["original_peer_ids"])
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()["document"]["overrides"]["52"]["changes"], {"skill.1.0": 14})
+            self.assertEqual(self.client.get(API + "/catalog/52").json()["card"]["sid"], 7)
+
+    def test_original_peers_and_document_are_pinned_when_head_moves(self):
+        rules = json.loads(json.dumps(RULES))
+        rules["units"]["52"][0] = 7
+        next_files = dict(self.remote.files)
+        next_files[members.RULES] = json.dumps(rules).encode()
+        self.remote.snapshots["next"] = next_files
+        self.remote.trees["tree-next"] = next_files
+        self.remote.commits["next"] = ("tree-next", "updated rules")
+        original_get = self.remote.get
+        refs = []
+
+        def move_head(path, params):
+            if path == "contents/" + members.RULES:
+                self.remote.head = "next"
+                self.remote.files = next_files
+            if path.startswith("contents/"):
+                refs.append(params.get("ref"))
+            return original_get(path, params)
+
+        with unittest.mock.patch.object(self.remote, "get", side_effect=move_head):
+            response = self.client.get(API + "/50/overrides")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["base_commit_sha"], "base")
+        self.assertEqual(response.json()["original_peer_ids"], [50, 52])
+        self.assertTrue(refs)
+        self.assertEqual(set(refs), {"base"})
+        self.assertEqual(self.client.get(API + "/50/overrides").json()["original_peer_ids"], [])
+        stale = self.client.put(
+            API + "/50/overrides",
+            headers=CSRF,
+            json={
+                "base_commit_sha": response.json()["base_commit_sha"],
+                "document": {"unitId": 50, "changes": {"skill.1.0": 10}},
+                "sync_unit_ids": response.json()["original_peer_ids"],
+            },
+        )
+        self.assertEqual(stale.status_code, 409, stale.text)
+
+    def test_original_peers_fail_closed_for_missing_skill_rules(self):
+        rules = json.loads(json.dumps(RULES))
+        del rules["skills"]["1"]
+        self.remote.files[members.RULES] = json.dumps(rules).encode()
+        self.remote.files[members.PATH] = json.dumps(VERSION | {"overrides": {}}).encode()
+        response = self.client.get(API + "/50/overrides")
+        self.assertEqual(response.status_code, 502, response.text)
+
+    def test_original_peer_group_respects_save_limit(self):
+        rules = json.loads(json.dumps(RULES))
+        for identity in range(1000, 1126):
+            rules["units"][str(identity)] = rules["units"]["50"][:]
+        self.remote.files[members.RULES] = json.dumps(rules).encode()
+        expected = [50, 52, *range(1000, 1126)]
+        self.assertEqual(self.client.get(API + "/50/overrides").json()["original_peer_ids"], expected)
+        rules["units"]["1126"] = rules["units"]["50"][:]
+        self.remote.files[members.RULES] = json.dumps(rules).encode()
+        self.assertEqual(self.client.get(API + "/50/overrides").json()["original_peer_ids"], [])
+        self.assertEqual(self.put({"skill.1.0": 10}, expected + [1126]).status_code, 422)
+        self.assertFalse(self.remote.mutations)
+
+    def test_read_only_original_peers_use_installed_baselines(self):
+        root = self.installed_peer_catalog()
+        repository = unittest.mock.Mock(configured=False)
+        with (
+            unittest.mock.patch.object(config, "get_static_assets_directory", return_value=root),
+            unittest.mock.patch.object(github_repo, "GitHubRepository", return_value=repository),
+        ):
+            for identity, expected in ((50, [50, 52]), (52, [50, 52]), (1000001, [])):
+                with self.subTest(identity=identity):
+                    response = self.client.get(f"{API}/{identity}/overrides")
+                    self.assertEqual(response.status_code, 200, response.text)
+                    self.assertIsNone(response.json()["base_commit_sha"])
+                    self.assertEqual(response.json()["original_peer_ids"], expected)
+            self.assertEqual(self.client.get(API + "/999/overrides").status_code, 404)
+            with contextlib.closing(sqlite3.connect(root / "units/unit_catalog.sqlite")) as database, database:
+                database.execute("DELETE FROM catalog_documents WHERE name = 'original_unit:52'")
+            self.assertEqual(self.client.get(API + "/50/overrides").status_code, 503)
+
     def test_zero_placeholder_is_never_overridden(self):
         result = self.put({"stat.0": 5}, identity=3989)
         self.assertEqual(result.status_code, 422)
@@ -438,7 +604,7 @@ class AdminMembers(unittest.TestCase):
             {"metadata": {"note": "keep"}, "asset_overrides": {asset: "icon.png"}}
         ).encode()
         self.remote.files[icon_path] = item_png_fixtures.rgba_png(16, 16)
-        result = self.put({"stat.2": 5350}, identity=132)
+        result = self.put({"stat.2": 5350}, identity=132, skillTemplate={"sid": 763, "effect": 2000, "trigger": 3})
         self.assertEqual(result.status_code, 200, result.text)
 
         base = options["bases"]["R.Pure"]
@@ -497,6 +663,16 @@ class AdminMembers(unittest.TestCase):
             self.assertIsNotNone(
                 database.execute("SELECT 1 FROM catalog_documents WHERE name='original_unit:132'").fetchone()
             )
+            compiled_rules = json.loads(
+                database.execute("SELECT document_json FROM catalog_documents WHERE name='editor-rules'").fetchone()[0]
+            )
+            self.assertNotEqual(compiled_rules["units"]["132"][0], rules["units"]["132"][0])
+        with unittest.mock.patch.object(config, "get_static_assets_directory", return_value=output):
+            _, original_rules = catalog_store.member_editor_snapshot(132)
+        self.assertEqual(
+            {identity: unit[:3] for identity, unit in original_rules["units"].items()},
+            {identity: unit[:3] for identity, unit in rules["units"].items()},
+        )
 
     def test_custom_legacy_record_and_art_migrate_together(self):
         png = CARD_PNG
@@ -552,4 +728,5 @@ class AdminMembers(unittest.TestCase):
             self.assertEqual(self.put({"stat.0": 7}).status_code, 503)
         self.client.cookies.clear()
         self.assertEqual(self.client.get(API + "/overrides").status_code, 401)
+        self.assertEqual(self.client.get(path).status_code, 401)
         self.assertEqual(self.client.put(path, json=body, headers=CSRF).status_code, 401)
