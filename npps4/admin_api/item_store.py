@@ -11,6 +11,7 @@ import fastapi
 from . import item_validation, song_store
 from ..config import config
 from ..data import schema
+from ..static_assets import overlay_store
 from ..system import item_catalog
 
 from typing import Any
@@ -69,7 +70,8 @@ def _baseline_documents(path: pathlib.Path, modified_ns: int, size: int) -> dict
 
 def baseline(kind: item_validation.Kind, identity: int) -> Json:
     try:
-        path = BASELINE.resolve(strict=True)
+        root = config.get_base_assets_directory()
+        path = (root / "items/item.db_" if root is not None else BASELINE).resolve(strict=True)
         stat = path.stat()
     except OSError as error:
         raise fastapi.HTTPException(503, "Could not read the 59.4 item baseline") from error
@@ -80,18 +82,17 @@ def baseline(kind: item_validation.Kind, identity: int) -> Json:
 
 
 def local_documents(kind: item_validation.Kind) -> list[Json]:
-    metadata = item_catalog.get_metadata()
-    if kind in metadata.documents:
-        return [
-            copy.deepcopy(value) for _, value in sorted(metadata.documents[kind].items(), key=lambda pair: int(pair[0]))
-        ]
-    table, key, _ = item_validation.TABLES[kind]
-    with song_store.read_database(item_catalog.get_item_db_path() or BASELINE) as database:
-        return [
-            reconstruct(database, kind, row[0])
-            | {"origin": "custom" if row[0] >= item_validation.MINIMUM_ID else "official"}
-            for row in database.execute(f'SELECT "{key}" FROM "{table}" ORDER BY "{key}"').fetchall()
-        ]
+    root = config.get_base_assets_directory()
+    path = root / "items/item.db_" if root is not None else BASELINE
+    try:
+        path = path.resolve(strict=True)
+        stat = path.stat()
+        documents = copy.deepcopy(_baseline_documents(path, stat.st_mtime_ns, stat.st_size)[kind])
+    except OSError as error:
+        raise fastapi.HTTPException(503, "Could not read the 59.4 item baseline") from error
+    for entry in overlay_store.OverlayStore().list_entries("items", kind):
+        documents[int(entry["entry_key"])] = copy.deepcopy(entry["payload"].get("document", entry["payload"]))
+    return [value for _, value in sorted(documents.items())]
 
 
 def local_document(kind: item_validation.Kind, identity: int) -> Json:
@@ -223,7 +224,9 @@ def references(kind: item_validation.Kind, identity: int, main_path: pathlib.Pat
         )
     # Exchanges between general items also retain a static reference.
     if kind == "general":
-        with song_store.read_database(item_catalog.get_item_db_path() or BASELINE) as database:
+        base = config.get_base_assets_directory()
+        item_database = base / "items/item.db_" if base is not None else item_catalog.get_item_db_path() or BASELINE
+        with song_store.read_database(item_database) as database:
             static.extend(
                 f"items/general/{row[0]}/item_exchange"
                 for row in database.execute(

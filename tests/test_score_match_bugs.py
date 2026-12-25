@@ -120,6 +120,16 @@ class BugRegressionTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(err.exception.error_code, idol.error.ERROR_CODE_INVISIBLE_LIVE_INFO)
 
     async def test_clear_credits_effort_and_daily_goals_once_per_successful_player(self) -> None:
+        self.enterContext(
+            unittest.mock.patch.object(
+                sm.config.CONFIG_DATA.gameplay, "daily_clear_required_groups", {20010015: 13, 20010016: 113}
+            )
+        )
+        self.enterContext(
+            unittest.mock.patch.object(
+                sm.config.CONFIG_DATA.gameplay, "daily_clear_bonus_loveca", {20010015: 1, 20010016: 1, 20010017: 1}
+            )
+        )
         info = types.SimpleNamespace(unit_max=100, friend_max=100, energy_max=100, model_dump=lambda **kw: {})
         card = types.SimpleNamespace(user_id=1, unit_id=31, love=0, rank=1)
         box = types.SimpleNamespace(rewards=[], model_dump=lambda **kw: dict(before=50, after=450, capacity=1000))

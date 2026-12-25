@@ -104,7 +104,7 @@ async def run_apply(revisions: dict[str, ScriptInfo], echo: bool):
         npps4.db.subscenario,
         npps4.db.unit,
     ):
-        module.engine.echo = echo
+        module.get_sessionmaker().kw["bind"].echo = echo
 
     async with npps4.idol.BasicSchoolIdolContext(lang=npps4.idol.Language.en) as context:
         q = sqlalchemy.select(npps4.db.main.MigrationFixes).limit(1)

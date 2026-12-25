@@ -1,6 +1,7 @@
 import contextlib
 import io
 import logging.config
+import os
 import pathlib
 import re
 import sqlite3
@@ -44,7 +45,7 @@ class CutoverTest(unittest.TestCase):
             '[download]\nbackend = "none"\n',
             encoding="utf-8",
         )
-        with unittest.mock.patch.dict(config_data.ConfigData.model_config, {"toml_file": fixture_config}):
+        with unittest.mock.patch.dict(os.environ, {"NPPS4_CONFIG": str(fixture_config)}):
             settings = config_data.ConfigData.model_validate({})
         self.assertEqual(
             settings.gameplay.model_dump(exclude_unset=True),

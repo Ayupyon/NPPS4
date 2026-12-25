@@ -10,7 +10,7 @@ import pathlib
 import fastapi
 import pydantic
 
-from . import github_repo
+from ..static_assets import compiler_support, previews
 from ..system import live_model, random_chart as chart_model
 
 from typing import Annotated, Any, Literal
@@ -125,8 +125,8 @@ class AssetUpload(EditorModel):
 
 
 class SongEdit(EditorModel):
-    base_commit_sha: str | None = None
-    commit_message: Annotated[str, pydantic.Field(min_length=1)]
+    expected_revision: Annotated[int, pydantic.Field(ge=0)]
+    commit_message: Annotated[str, pydantic.Field(min_length=1)] = "feat(songs): update song"
     track: Track
     chart_uploads: dict[str, list[Any]] = pydantic.Field(default_factory=dict)
     chart_deletes: list[str] = pydantic.Field(default_factory=list)
@@ -137,7 +137,7 @@ class SongEdit(EditorModel):
 class StatusEdit(EditorModel):
     enabled: bool
     archived: bool
-    base_commit_sha: str | None = None
+    expected_revision: Annotated[int, pydantic.Field(ge=0)]
 
 
 class Rotation(EditorModel):
@@ -158,8 +158,7 @@ class Rotation(EditorModel):
 
 
 class RotationEdit(EditorModel):
-    base_commit_sha: Annotated[str, pydantic.Field(min_length=1)]
-    commit_message: Annotated[str, pydantic.Field(min_length=1)]
+    expected_revision: Annotated[int, pydantic.Field(ge=0)]
     rotations: list[Rotation]
 
 
@@ -203,7 +202,7 @@ def validation_detail(error: pydantic.ValidationError) -> str:
 
 def chart_name(name: str, status_code: int = 422) -> str:
     try:
-        github_repo.validate_path(name)
+        compiler_support.relative_path(name)
         if "/" in name or not name.endswith(".json"):
             raise ValueError("Chart filenames must end in .json and contain no directory components")
     except ValueError as error:
@@ -213,7 +212,7 @@ def chart_name(name: str, status_code: int = 422) -> str:
 
 def safe_path(name: str) -> str:
     try:
-        return github_repo.validate_path(name)
+        return compiler_support.relative_path(name)
     except ValueError as error:
         raise fastapi.HTTPException(422, str(error)) from error
 
@@ -302,6 +301,11 @@ def decode_assets(uploads: dict[str, AssetUpload]) -> dict[str, bytes]:
         }
         if not signatures[extension] or upload.content_type != ASSET_MEDIA_TYPES[extension]:
             raise fastapi.HTTPException(422, f"{name}: asset format, content type and magic bytes must match")
+        if extension in (".png", ".jpg"):
+            try:
+                previews.validate_image_bytes(content)
+            except ValueError as error:
+                raise fastapi.HTTPException(422, f"{name}: invalid image data: {error}") from error
         decoded[name] = content
     return decoded
 

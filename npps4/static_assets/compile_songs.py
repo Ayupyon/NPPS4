@@ -8,7 +8,7 @@ import json
 import pathlib
 import sqlite3
 
-from . import compiler_support, png_validation
+from . import compiler_support, png_validation, previews
 from ..admin_api import song_validation
 from ..system import random_chart
 
@@ -51,6 +51,9 @@ def _asset_format(path: str, content: bytes) -> str:
         raise ValueError(f"Invalid song asset format: {path}")
     if extension == ".png":
         png_validation.validate_png(content)
+        previews.validate_image_bytes(content)
+    elif extension == ".jpg":
+        previews.validate_image_bytes(content)
     return extension
 
 

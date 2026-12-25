@@ -26,7 +26,13 @@ class AdminCatalogTests(unittest.TestCase):
 
     def setUp(self):
         self.root = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
-        self.enterContext(unittest.mock.patch.object(config, "get_static_assets_directory", return_value=self.root))
+        self.enterContext(unittest.mock.patch.object(config, "get_base_assets_directory", return_value=self.root))
+        self.enterContext(
+            unittest.mock.patch.object(config, "get_compiled_assets_directory", return_value=self.root / "compiled")
+        )
+        self.enterContext(
+            unittest.mock.patch.object(config, "get_overlay_db_path", return_value=self.root / "overlays.sqlite")
+        )
         settings = data._AdminAPI(admin_password_hash=self.password, cookie_secure=False, auto_start_collector=False)
         self.client = self.enterContext(fastapi.testclient.TestClient(app.create_app(settings)))
         self.client.post("/api/v1/auth/login", json={"password": "catalog-test"})
@@ -108,21 +114,18 @@ class AdminCatalogTests(unittest.TestCase):
 
     def test_leader_name_search_uses_effect_and_rate_in_each_language(self):
         self.unit_catalog_fixture()
-        with unittest.mock.patch(
-            "npps4.admin_api.github_repo.GitHubRepository", side_effect=AssertionError("browse called GitHub")
+        for query, expected in (
+            ("Smile Power", [49, 132]),
+            ("スマイルパワー", [49, 132]),
+            ("甜美力量", [49, 132]),
+            ("Smile Heart", [50, 133, 1000001]),
+            ("スマイルハート", [50, 133, 1000001]),
+            ("甜美之心", [50, 133, 1000001]),
         ):
-            for query, expected in (
-                ("Smile Power", [49, 132]),
-                ("スマイルパワー", [49, 132]),
-                ("甜美力量", [49, 132]),
-                ("Smile Heart", [50, 133, 1000001]),
-                ("スマイルハート", [50, 133, 1000001]),
-                ("甜美之心", [50, 133, 1000001]),
-            ):
-                with self.subTest(query=query):
-                    response = self.client.get("/api/v1/members/catalog", params={"q": query})
-                    self.assertEqual(response.status_code, 200, response.text)
-                    self.assertEqual([card["id"] for card in response.json()["items"]], expected)
+            with self.subTest(query=query):
+                response = self.client.get("/api/v1/members/catalog", params={"q": query})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual([card["id"] for card in response.json()["items"]], expected)
 
     def test_unit_details_expose_the_selected_limit_curve(self):
         curves = self.unit_catalog_fixture()
@@ -179,7 +182,7 @@ class AdminCatalogTests(unittest.TestCase):
             (self.root / "previews" / variants["medium"]["file"]).read_bytes(),
         )
         self.assertEqual(self.client.get("/api/v1/previews/not-found.png").status_code, 404)
-        with self.assertRaisesRegex(Exception, "Unsafe"):
+        with self.assertRaisesRegex(Exception, "Invalid relative asset path"):
             catalog_routes.resolve_preview("../secret", "full")
         self.client.cookies.clear()
         self.assertEqual(self.client.get("/api/v1/previews/" + keys[0]).status_code, 401)
@@ -194,12 +197,12 @@ class AdminCatalogTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v1/members/catalog").status_code, 503)
         keys, variants = self.preview_fixture()
         (self.root / "previews" / variants["full"]["file"]).write_bytes(b"broken")
-        self.assertEqual(self.client.get("/api/v1/previews/" + keys[0]).status_code, 503)
+        self.assertEqual(self.client.get("/api/v1/previews/" + keys[0]).status_code, 404)
         manifest = self.root / "previews/manifest.json"
         manifest.write_text("not json")
-        self.assertEqual(self.client.get("/api/v1/previews/" + keys[0]).status_code, 503)
+        self.assertEqual(self.client.get("/api/v1/previews/" + keys[0]).status_code, 404)
         manifest.write_text(json.dumps({"items": []}))
-        self.assertEqual(self.client.get("/api/v1/previews/" + keys[0]).status_code, 503)
+        self.assertEqual(self.client.get("/api/v1/previews/" + keys[0]).status_code, 404)
 
     def test_local_unpublished_event_summary_and_detail(self):
         directory = self.root / "events"
@@ -225,7 +228,7 @@ class AdminCatalogTests(unittest.TestCase):
                     published_revision INTEGER, published_saved_revision INTEGER, start_at INTEGER);
                 CREATE TABLE event_details (event_id TEXT, event_json TEXT, songs_json TEXT, rewards_json TEXT,
                     rules_json TEXT, preset_json TEXT);
-                CREATE TABLE templates (template_id TEXT, template_json TEXT);
+                CREATE TABLE templates (template_id TEXT, template_json TEXT, builtin_json TEXT);
                 CREATE TABLE presets (kind TEXT, preset_json TEXT);
                 CREATE TABLE reward_references (reference_id TEXT, reference_json TEXT);
             """)
@@ -236,30 +239,43 @@ class AdminCatalogTests(unittest.TestCase):
                 "INSERT INTO event_details VALUES (?, ?, ?, ?, ?, ?)",
                 (identity, json.dumps(event), "[1]", '[[0,"1","0","u50","1"]]', "{}", "{}"),
             )
-            database.execute("INSERT INTO templates VALUES ('jp-0-0', '{}')")
-            database.execute("INSERT INTO presets VALUES ('marathon', '{}')")
+            database.execute(
+                "INSERT INTO templates VALUES (?, ?, ?)",
+                (
+                    "jp-0-0",
+                    json.dumps(
+                        {
+                            "id": "jp-0-0",
+                            "k": 0,
+                            "v": 1,
+                            "variant": 0,
+                            "name": "SR",
+                            "note": "",
+                            "rows": [[0, "1", "0", "u50", "1"]],
+                        }
+                    ),
+                    None,
+                ),
+            )
+            database.executemany(
+                "INSERT INTO presets VALUES (?, '{}')",
+                [(kind,) for kind in ("marathon", "score_match", "medley_festival", "team_duty", "challenge_festival")],
+            )
             database.execute("INSERT INTO reward_references VALUES ('prizes', '[\"gold\"]')")
-        repo = unittest.mock.Mock(configured=False, token=None, repo="", branch="main")
-        with unittest.mock.patch("npps4.admin_api.github_repo.GitHubRepository", return_value=repo):
-            summary = self.client.get("/api/v1/events").json()
-            self.assertEqual(summary["events"][0]["state"], "unpublished")
-            self.assertNotIn("songs", summary["events"][0])
-            self.assertEqual(summary["prizes"], ["gold"])
-            detail = self.client.get("/api/v1/events/" + identity).json()["document"]
-            self.assertEqual(detail["songs"], [1])
-            self.assertEqual(detail["times"][0], "2027-01-02T16:00")
-            self.assertEqual(self.client.get("/api/v1/events/deployment").status_code, 200)
-            repo.get_head_commit.assert_not_called()
+        (directory / "installed.json").write_text(json.dumps({"entries": {}, "next_event_id": 103}))
+        summary = self.client.get("/api/v1/events").json()
+        self.assertEqual(summary["events"][0]["state"], "unpublished")
+        self.assertNotIn("songs", summary["events"][0])
+        self.assertEqual(summary["prizes"], ["gold"])
+        detail = self.client.get("/api/v1/events/" + identity).json()["document"]
+        self.assertEqual(detail["songs"], [1])
+        self.assertEqual(detail["times"][0], "2027-01-02T16:00")
+        self.assertEqual(self.client.get("/api/v1/events/deployment").status_code, 200)
 
     @unittest.skipUnless(os.environ.get("SIF_TEST_CATALOG"), "Set SIF_TEST_CATALOG to a built catalog directory")
     def test_actual_builder_catalog_594(self):
         root = pathlib.Path(os.environ["SIF_TEST_CATALOG"])
-        with (
-            unittest.mock.patch.object(config, "get_static_assets_directory", return_value=root),
-            unittest.mock.patch(
-                "npps4.admin_api.github_repo.GitHubRepository", side_effect=AssertionError("browse called GitHub")
-            ),
-        ):
+        with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=root):
             response = self.client.get("/api/v1/members/catalog")
             self.assertEqual(response.status_code, 200, response.text)
             self.assertEqual(response.json()["total"], 3828)
@@ -299,16 +315,12 @@ class AdminCatalogTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("SIF_TEST_CATALOG"), "Set SIF_TEST_CATALOG to a built catalog directory")
     def test_actual_event_and_plain_preview_builders(self):
         root = pathlib.Path(os.environ["SIF_TEST_CATALOG"])
-        repo = unittest.mock.Mock(configured=False, token=None, repo="", branch="main")
-        with (
-            unittest.mock.patch.object(config, "get_static_assets_directory", return_value=root),
-            unittest.mock.patch("npps4.admin_api.github_repo.GitHubRepository", return_value=repo),
-        ):
+        with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=root):
             overrides = self.client.get("/api/v1/members/overrides")
             custom = self.client.get("/api/v1/members/custom")
             self.assertEqual(overrides.status_code, 200, overrides.text)
             self.assertEqual(custom.status_code, 200, custom.text)
-            self.assertIsNone(overrides.json()["base_commit_sha"])
+            self.assertEqual(overrides.json()["revision"], 0)
             editor = self.client.get("/api/v1/members/132/overrides")
             self.assertEqual(editor.status_code, 200, editor.text)
             self.assertEqual(editor.json()["original"]["native"]["unit_id"], 132)
@@ -333,11 +345,7 @@ class AdminCatalogTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("SIF_TEST_EDITED_CATALOG"), "Set SIF_TEST_EDITED_CATALOG to an edited build")
     def test_actual_edited_catalog_keeps_original_and_custom_art(self):
         root = pathlib.Path(os.environ["SIF_TEST_EDITED_CATALOG"])
-        repo = unittest.mock.Mock(configured=False, token=None, repo="", branch="main")
-        with (
-            unittest.mock.patch.object(config, "get_static_assets_directory", return_value=root),
-            unittest.mock.patch("npps4.admin_api.github_repo.GitHubRepository", return_value=repo),
-        ):
+        with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=root):
             detail = self.client.get("/api/v1/members/catalog/132").json()
             self.assertEqual(detail["original"]["card"]["id"], 132)
             self.assertNotEqual(detail["original"]["native"]["pure_max"], detail["native"]["pure_max"])
@@ -360,17 +368,21 @@ class AdminCatalogTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("SIF_TEST_EDITED_CATALOG"), "Set SIF_TEST_EDITED_CATALOG to an edited build")
     def test_actual_edited_native_bundle(self):
         root = pathlib.Path(os.environ["SIF_TEST_EDITED_CATALOG"])
-        with unittest.mock.patch.object(config, "get_static_assets_directory", return_value=root):
+        with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=root):
             self.assertIsNotNone(unit_catalog.get_bundle())
 
     def test_deployment_status_reports_all_modules(self):
-        (self.root / "manifest.json").write_text(
-            json.dumps({"commit_sha": "older", "modules": {name: {} for name in ("units", "items", "songs", "events")}})
-        )
-        from npps4.admin_api import catalog_store
+        from npps4.static_assets import overlay_store
 
-        pending = catalog_store.deployment_status("newer")
-        self.assertTrue(all(item["pending_deployment"] for item in pending.values()))
-        self.assertTrue(all(item["in_sync"] for item in catalog_store.deployment_status("older").values()))
-        (self.root / "manifest.json").unlink()
-        self.assertTrue(all(item["pending_deployment"] for item in catalog_store.deployment_status("newer").values()))
+        store = overlay_store.OverlayStore()
+        store.apply_mutations(
+            0,
+            upserts=[
+                {"domain": name, "kind": "test", "entry_key": "one", "payload": {}}
+                for name in ("units", "items", "songs", "events")
+            ],
+        )
+        response = self.client.get("/api/v1/overlays/status")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["pending_apply"])
+        self.assertEqual(response.json()["dirty_domains"], ["events", "items", "songs", "units"])

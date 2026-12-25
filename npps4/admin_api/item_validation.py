@@ -5,8 +5,7 @@ import json
 import fastapi
 import pydantic
 
-from . import github_repo
-from ..static_assets import png_validation
+from ..static_assets import compiler_support, png_validation
 
 from typing import Annotated, Any, Literal
 
@@ -159,7 +158,7 @@ class ItemDocument(Model):
 
 class ItemEdit(Model):
     document: ItemDocument
-    base_commit_sha: str | None = None
+    expected_revision: int = pydantic.Field(ge=0)
     commit_message: Annotated[str, pydantic.Field(min_length=1, max_length=300)] = "feat(items): update item"
     asset_uploads: dict[str, str] = pydantic.Field(default_factory=dict)
     asset_deletes: list[str] = pydantic.Field(default_factory=list)
@@ -167,11 +166,11 @@ class ItemEdit(Model):
 
 class ArchiveEdit(Model):
     archived: bool
-    base_commit_sha: str
+    expected_revision: int = pydantic.Field(ge=0)
 
 
 class RestoreEdit(Model):
-    base_commit_sha: str
+    expected_revision: int = pydantic.Field(ge=0)
 
 
 class UsageStats(Model):
@@ -211,6 +210,7 @@ class ItemList(Model):
     page: int
     page_size: int
     subtypes: list[Subtype]
+    revision: int
 
 
 class ItemDetail(ItemDocument):
@@ -226,13 +226,13 @@ class ItemDetail(ItemDocument):
     usage_stats: UsageStats
     can_restore: bool
     overridden: bool
-    base_commit_sha: str | None
+    revision: int
 
 
 class MutationResult(Model):
     kind: Kind
     item_id: int
-    commit_sha: str
+    revision: int
     document: ItemDocument | None = None
     deleted: bool = False
 
@@ -294,7 +294,7 @@ def document(value: ItemDocument, kind: Kind, identity: int, previous: Json | No
     for field in ICON_FIELDS:
         if path := result["item"].get(field):
             try:
-                github_repo.validate_path(path.removeprefix("external/"))
+                compiler_support.relative_path(path.removeprefix("external/"))
             except ValueError as error:
                 raise fastapi.HTTPException(422, str(error)) from error
             if not path.removeprefix("external/").startswith(
@@ -306,7 +306,7 @@ def document(value: ItemDocument, kind: Kind, identity: int, previous: Json | No
 
 def asset_name(value: str) -> str:
     try:
-        path = github_repo.validate_path(value)
+        path = compiler_support.relative_path(value)
     except ValueError as error:
         raise fastapi.HTTPException(422, str(error)) from error
     if not path.endswith(".png"):

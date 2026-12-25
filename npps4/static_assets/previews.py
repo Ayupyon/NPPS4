@@ -24,6 +24,7 @@ from ..config import config
 from typing import Any
 
 VARIANT_LIMITS = {"thumb": 200, "medium": 512, "full": None}
+_WEBP_MAX_DIMENSION = 16383
 _IMAGE_FORMATS = frozenset(("PNG", "JPEG", "WEBP"))
 _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _BUILD_LOCK = threading.RLock()
@@ -75,6 +76,21 @@ def _atomic_write(path: pathlib.Path, content: bytes) -> None:
             os.replace(temporary, path)
         finally:
             temporary.unlink(missing_ok=True)
+
+
+def validate_image_bytes(content: bytes) -> None:
+    """Verify an image decodes cleanly for preview generation without writing files."""
+    try:
+        with PIL.Image.open(io.BytesIO(content)) as original:
+            if original.format not in _IMAGE_FORMATS:
+                raise ValueError("Unsupported preview image format")
+            image = PIL.ImageOps.exif_transpose(original)
+            image = image.convert("RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB")
+            image.load()
+    except (PIL.Image.DecompressionBombError, OSError, SyntaxError, ValueError) as error:
+        if isinstance(error, ValueError):
+            raise
+        raise ValueError(f"Invalid image data: {error}") from error
 
 
 class PreviewWriter:
@@ -131,6 +147,8 @@ class PreviewWriter:
                 scaled = image.copy()
                 if limit is not None:
                     scaled.thumbnail((limit, limit), PIL.Image.Resampling.LANCZOS)
+                if max(scaled.size) > _WEBP_MAX_DIMENSION:
+                    scaled.thumbnail((_WEBP_MAX_DIMENSION, _WEBP_MAX_DIMENSION), PIL.Image.Resampling.LANCZOS)
                 if scaled.size not in sizes:
                     if preserve_webp and scaled.size == original.size:
                         encoded = content

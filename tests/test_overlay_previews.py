@@ -79,6 +79,17 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual((entry["width"], entry["height"]), (300, 600))
         self.assertEqual((entry["variants"]["thumb"]["width"], entry["variants"]["thumb"]["height"]), (100, 200))
 
+    def test_oversized_image_clamps_webp_tier_to_16383(self) -> None:
+        source = image_bytes((16384, 2), (10, 20, 30))
+        previews.validate_image_bytes(source)
+        entry = previews.PreviewWriter(self.root).image(source)
+        self.assertEqual(entry["content_type"], "image/webp")
+        self.assertEqual(entry["width"], 16383)
+        self.assertLessEqual(max(entry["width"], entry["height"]), 16383)
+        with PIL.Image.open(self.root / entry["file"]) as encoded:
+            self.assertEqual(encoded.format, "WEBP")
+            self.assertEqual(encoded.size, (entry["width"], entry["height"]))
+
     def test_concurrent_manifest_misses_parse_once(self) -> None:
         base = self.base / "previews"
         base.mkdir(parents=True)

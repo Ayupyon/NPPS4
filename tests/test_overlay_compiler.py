@@ -38,7 +38,7 @@ import npps4.system.team_duty_drops
 import npps4.system.unit_catalog
 import tests.item_bundle_fixtures
 import tests.item_png_fixtures
-import tests.test_admin_songs_api
+import tests.song_overlay_fixtures
 
 compile_items = npps4.static_assets.compile_items
 support = npps4.static_assets.compiler_support
@@ -443,11 +443,11 @@ class CompilerTests(unittest.TestCase):
         with zipfile.ZipFile(RELEASE / "songs-bundle.zip") as archive:
             archive.extractall(source)
         image = tests.item_png_fixtures.rgba_png(32, 32)
-        notes = json.dumps([tests.test_admin_songs_api.NOTE]).encode()
+        notes = json.dumps([tests.song_overlay_fixtures.NOTE]).encode()
         image_digest = hashlib.sha256(image).hexdigest()
         chart_digest = hashlib.sha256(notes).hexdigest()
-        track = tests.test_admin_songs_api.track(10001, 50001, 50001, "special")
-        virtual = tests.test_admin_songs_api.ASSET
+        track = tests.song_overlay_fixtures.track(10001, 50001, 50001, "special")
+        virtual = tests.song_overlay_fixtures.ASSET
         track["asset_overrides"] = {virtual: image_digest}
         track["settings"][0]["random_chart"] = {"algorithm": "sm-new-random-v2", "stage_level": 1, "enabled": True}
         track["settings"][0]["entries"][0]["goal_rewards"] = [{"template": "goal-1-rank-1", "overrides": {}}]
@@ -661,11 +661,11 @@ class CompilerTests(unittest.TestCase):
             "blob_refs": [],
         }
         item, item_blobs = self.custom_item()
-        notes = json.dumps([tests.test_admin_songs_api.NOTE]).encode()
+        notes = json.dumps([tests.song_overlay_fixtures.NOTE]).encode()
         image = tests.item_png_fixtures.rgba_png(32, 32)
         note_digest, image_digest = hashlib.sha256(notes).hexdigest(), hashlib.sha256(image).hexdigest()
-        track = tests.test_admin_songs_api.track(10001, 50001, 50001, "special")
-        track["asset_overrides"] = {tests.test_admin_songs_api.ASSET: image_digest}
+        track = tests.song_overlay_fixtures.track(10001, 50001, 50001, "special")
+        track["asset_overrides"] = {tests.song_overlay_fixtures.ASSET: image_digest}
         song = {
             "domain": "songs",
             "kind": "track",

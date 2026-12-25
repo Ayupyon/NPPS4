@@ -1,57 +1,39 @@
 """Authenticated routes for installed unit catalogs and image previews."""
 
-import hashlib
-import json
-import pathlib
 import re
 
 import fastapi
 import fastapi.responses
 
-from . import catalog_store, github_repo, songs
+from . import catalog_store, songs
+from ..static_assets import compiler_support, previews
 
 from typing import Literal
 
 
-def resolve_preview(path: str, variant: str) -> tuple[pathlib.Path, str]:
+def resolve_preview(path: str, variant: str) -> previews.ResolvedPreview:
     try:
-        github_repo.validate_path(path)
+        compiler_support.relative_path(path)
+        resolved = previews.resolve_preview(path, variant)
     except ValueError as error:
         raise fastapi.HTTPException(400, str(error)) from error
-    directory = catalog_store.root_path() / "previews"
-    manifest = directory / "manifest.json"
-    try:
-        if manifest.resolve() != manifest.absolute() or not manifest.is_file():
-            raise ValueError("Missing preview manifest")
-        data = json.loads(manifest.read_bytes())
-        entry = data["items"].get(path.removeprefix("external/"))
-        if entry is None:
-            raise fastapi.HTTPException(404, "Preview not found")
-        selected = entry.get("variants", {}).get(variant) if "variants" in entry else entry
-        if selected is None:
-            raise fastapi.HTTPException(404, "Preview variant not found")
-        name = github_repo.validate_path(selected["file"])
-        if not name.startswith("images/"):
-            raise ValueError("Invalid image path")
-        target = directory / name
-        if target.resolve() != target.absolute() or not target.is_file():
-            raise ValueError("Missing preview image")
-        if selected.get("content_type") != "image/webp" or target.stat().st_size != selected["size"]:
-            raise ValueError("Invalid preview image")
-        if hashlib.sha256(target.read_bytes()).hexdigest() != selected["sha256"]:
-            raise ValueError("Preview checksum mismatch")
-        return target, selected["content_type"]
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        raise fastapi.HTTPException(503, "Cannot read installed preview catalog") from error
+    if resolved is None:
+        raise fastapi.HTTPException(404, "Preview not found")
+    return resolved
 
 
 def create_router() -> fastapi.APIRouter:
     router = fastapi.APIRouter(route_class=songs.SongRoute)
 
     @router.get("/previews/{path:path}")
-    def preview(path: str, variant: Literal["thumb", "medium", "card", "full"] = "full"):
-        target, content_type = resolve_preview(path, "medium" if variant == "card" else variant)
-        return fastapi.responses.FileResponse(target, media_type=content_type, headers={"X-Asset-Source": "previews"})
+    def preview(request: fastapi.Request, path: str, variant: Literal["thumb", "medium", "card", "full"] = "full"):
+        resolved = resolve_preview(path, "medium" if variant == "card" else variant)
+        etag = f'"{resolved.sha256}"'
+        headers = {"ETag": etag, "Cache-Control": "private, max-age=300", "X-Asset-Source": resolved.source}
+        candidates = (value.strip().removeprefix("W/") for value in request.headers.get("If-None-Match", "").split(","))
+        if any(value in (etag, "*") for value in candidates):
+            return fastapi.Response(status_code=304, headers=headers)
+        return fastapi.responses.FileResponse(resolved.path, media_type=resolved.content_type, headers=headers)
 
     @router.get("/members/catalog")
     def unit_list(

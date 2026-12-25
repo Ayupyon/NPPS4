@@ -1,19 +1,23 @@
 """Maintain custom members and their plain artwork outside catalog overrides."""
 
-import asyncio
+import contextlib
+import copy
 import hashlib
-import json
+import pathlib
 import re
+import sqlite3
 import struct
 
 import fastapi
+import fastapi.responses
 import pydantic
 
-from . import github_repo, item_validation, members, songs
+from . import item_validation, members, songs
+from ..config import config
+from ..static_assets import compiler_support, overlay_store, previews
 
 from typing import Annotated, Literal
 
-PATH = "units/custom.json"
 RULES = "units/custom-rules.json"
 Slot = Literal["main", "awakened"]
 Text = Annotated[str, pydantic.Field(max_length=80)]
@@ -68,7 +72,7 @@ class Document(members.StrictModel):
 
 
 class Mutation(members.StrictModel):
-    base_commit_sha: str = pydantic.Field(min_length=1, max_length=64)
+    expected_revision: int = pydantic.Field(ge=0)
     document: Member
 
 
@@ -112,38 +116,23 @@ def check(member: Member, rules: members.Rules, catalog: CustomRules) -> None:
     members.check_fields(member.changes, rules, member.sid, minimums, extras)
 
 
-async def configuration(repo: github_repo.GitHubRepository, head: str):
-    result, index, options = await asyncio.gather(
-        members.repository_records(repo, head, "custom", "unit.json", PATH, "members"),
-        repo.get_file_json(members.RULES, head),
-        repo.get_file_json(RULES, head),
-    )
-    raw, legacy, tree = result
+def load_rules() -> tuple[members.Rules, CustomRules]:
+    base = config.get_base_assets_directory()
+    if base is None:
+        raise fastapi.HTTPException(503, "Base member rules are unavailable")
     try:
-        doc = Document.model_validate(raw)
-        rules = members.Rules.model_validate_json(json.dumps(index))
-        catalog = CustomRules.model_validate(options)
-        for key, record in doc.members.items():
-            if not re.fullmatch("[1-9][0-9]{6,9}", key) or not FIRST_ID <= int(key) <= members.MAX_VALUE:
-                raise ValueError("Invalid custom ID")
-            check(record, rules, catalog)
-            crops = [frame.rendered for frame in record.frames.values() if isinstance(frame, CropFrame)]
-            if any(not re.fullmatch("[0-9a-f]{64}", digest) for digest in [*record.art.values(), *crops]):
-                raise ValueError("Invalid artwork digest")
-        return doc, rules, catalog, legacy, tree
-    except (ValueError, TypeError, KeyError) as exc:
-        raise fastapi.HTTPException(502, "Invalid custom member configuration in static-resources") from exc
+        editor = members.Rules.model_validate_json((base / members.RULES).read_bytes())
+        custom = CustomRules.model_validate_json((base / RULES).read_bytes())
+        return editor, custom
+    except (OSError, ValueError, KeyError) as error:
+        raise fastapi.HTTPException(503, "Base member rules are unavailable or invalid") from error
 
 
-async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Document, members.Rules, CustomRules]:
-    doc, rules, catalog, _, _ = await configuration(repo, head)
-    return doc, rules, catalog
-
-
-def image_path(identity: int, slot: Slot, cropped: bool = False, legacy: bool = False) -> str:
-    suffix = "-crop" if cropped else ""
-    directory = "" if legacy else "assets/"
-    return f"units/custom/{identity}/{directory}{slot}{suffix}.png"
+def stored_members(store: overlay_store.OverlayStore) -> dict[str, dict]:
+    return {
+        entry["entry_key"]: entry["payload"].get("document", entry["payload"])
+        for entry in store.list_entries("units", "custom")
+    }
 
 
 def check_card_size(content: bytes) -> None:
@@ -151,188 +140,219 @@ def check_card_size(content: bytes) -> None:
         raise fastapi.HTTPException(422, "Fixed artwork and rendered crops must be 512 x 720")
 
 
-async def check_existing_art(
-    repo: github_repo.GitHubRepository,
-    head: str,
-    tree: dict,
-    identity: int,
-    slot: Slot,
-    digest: str,
-    *,
-    cropped: bool = False,
-    crop_source: bool = False,
-) -> None:
-    path = image_path(identity, slot, cropped)
-    if path not in tree:
-        path = image_path(identity, slot, cropped, legacy=True)
-    if path not in tree:
-        raise fastapi.HTTPException(502, "Existing custom artwork is missing")
-    content = await repo.get_file_bytes(path, head)
-    if not crop_source:
-        check_card_size(content)
-    try:
-        item_validation.validate_png(content, crop_source=crop_source)
-    except ValueError as error:
-        raise fastapi.HTTPException(502, "Existing custom artwork is invalid") from error
-    if hashlib.sha256(content).hexdigest() != digest:
-        raise fastapi.HTTPException(502, "Existing custom artwork does not match its digest")
+def prepare_art(store: overlay_store.OverlayStore, member: Member) -> tuple[list[str], dict[str, bytes]]:
+    blobs: dict[str, bytes] = {}
+    references: set[str] = set()
 
-
-async def prepare_art(
-    repo: github_repo.GitHubRepository, head: str, identity: int, member: Member, current: Member | None, tree: dict
-) -> tuple[dict[str, bytes], list[str]]:
-    previous = current.art if current else {}
-    frames = current.frames if current else {}
-    upserts: dict[str, bytes] = {}
-    deletes = [
-        image_path(identity, slot) for slot in previous if slot not in member.art and image_path(identity, slot) in tree
-    ]
-    for slot, old in frames.items():
-        if (
-            isinstance(old, CropFrame)
-            and not isinstance(member.frames.get(slot), CropFrame)
-            and image_path(identity, slot, True) in tree
-        ):
-            deletes.append(image_path(identity, slot, True))
+    def source(value: str, crop_source: bool = False) -> str:
+        content = store.get_blob(value) if re.fullmatch(r"[0-9a-f]{64}", value) else None
+        if content is None:
+            content = item_validation.decode_png(value, crop_source=crop_source)
+            try:
+                previews.validate_image_bytes(content)
+            except ValueError as error:
+                raise fastapi.HTTPException(422, f"Invalid artwork image: {error}") from error
+        else:
+            try:
+                compiler_support.verified_blob(value, store.get_blob)
+                item_validation.validate_png(content, crop_source=crop_source)
+                previews.validate_image_bytes(content)
+            except ValueError as error:
+                raise fastapi.HTTPException(422, "Existing artwork is invalid") from error
+        if not crop_source:
+            check_card_size(content)
+        digest = hashlib.sha256(content).hexdigest()
+        blobs[digest] = content
+        references.add(digest)
+        return digest
 
     for slot, value in member.art.items():
         frame = member.frames.get(slot)
-        old = frames.get(slot)
-        path = image_path(identity, slot)
-        if value != previous.get(slot):
-            content = await asyncio.to_thread(
-                item_validation.decode_png, value, crop_source=isinstance(frame, CropFrame)
-            )
-            if frame is None or isinstance(frame, FixedFrame):
-                check_card_size(content)
-            member.art[slot] = hashlib.sha256(content).hexdigest()
-            upserts[path] = content
-        else:
-            if frame is None and isinstance(old, CropFrame):
-                raise fastapi.HTTPException(422, "Select a frame when reusing a crop source")
-            await check_existing_art(repo, head, tree, identity, slot, value, crop_source=isinstance(frame, CropFrame))
-
-        if not isinstance(frame, CropFrame):
-            continue
-        # Only an unchanged source and crop can reuse an existing result by digest.
-        if isinstance(old, CropFrame) and frame.rendered == old.rendered:
-            if frame != old or path in upserts:
-                raise fastapi.HTTPException(422, "Changed crop requires a new rendered PNG")
-            await check_existing_art(repo, head, tree, identity, slot, frame.rendered, cropped=True)
-            continue
-        rendered = await asyncio.to_thread(item_validation.decode_png, frame.rendered)
-        check_card_size(rendered)
-        frame.rendered = hashlib.sha256(rendered).hexdigest()
-        if not isinstance(old, CropFrame) or frame.rendered != old.rendered:
-            upserts[image_path(identity, slot, True)] = rendered
-    # Move unchanged legacy images together with metadata in the same commit.
-    for slot in previous:
-        for cropped in (False, True):
-            old_path = image_path(identity, slot, cropped, legacy=True)
-            if old_path not in tree:
-                continue
-            new_path = image_path(identity, slot, cropped)
-            keep = slot in member.art and (not cropped or isinstance(member.frames.get(slot), CropFrame))
-            if keep and new_path not in upserts and new_path not in tree:
-                content = await repo.get_file_bytes(old_path, head)
-                digest = member.frames[slot].rendered if cropped else member.art[slot]
-                if hashlib.sha256(content).hexdigest() != digest:
-                    raise fastapi.HTTPException(502, "Legacy artwork does not match its digest")
-                upserts[new_path] = content
-            deletes.append(old_path)
-    return upserts, deletes
+        member.art[slot] = source(value, crop_source=isinstance(frame, CropFrame))
+        if isinstance(frame, CropFrame):
+            frame.rendered = source(frame.rendered)
+    return sorted(references), blobs
 
 
-async def save(body: Mutation, identity: int | None = None) -> dict:
-    repo = github_repo.GitHubRepository()
-    repo.require_write_access()
-    head = await songs.checked_head(repo, body.base_commit_sha)
-    doc, rules, catalog, legacy, tree = await configuration(repo, head)
-    if identity is None:
-        identity = max(map(int, doc.members), default=FIRST_ID - 1) + 1
-        if identity > members.MAX_VALUE:
-            raise fastapi.HTTPException(409, "No available custom IDs")
-    elif str(identity) not in doc.members:
-        raise fastapi.HTTPException(404, "Unknown custom member")
-    current = doc.members.get(str(identity))
-    member = body.document
+def gameplay_projection(value: dict) -> dict:
+    result = copy.deepcopy(value)
+    for frame in result.get("frames", {}).values():
+        if frame.get("mode") == "crop":
+            for field in ("zoom", "x", "y"):
+                frame.pop(field, None)
+    return result
+
+
+def check_revision(store: overlay_store.OverlayStore, expected: int) -> None:
+    current = store.get_meta("staged_revision")
+    if expected != current:
+        raise overlay_store.ConflictError("Staged revision has changed", current_revision=current)
+
+
+def conflict_response(error: overlay_store.ConflictError) -> fastapi.responses.JSONResponse:
+    return fastapi.responses.JSONResponse(
+        status_code=409, content={"detail": str(error), "current_revision": error.current_revision}
+    )
+
+
+def save(body: Mutation, identity: int | None = None):
+    store = overlay_store.OverlayStore()
     try:
-        check(member, rules, catalog)
-    except ValueError as exc:
-        raise fastapi.HTTPException(422, str(exc)) from exc
-    upserts, deletes = await prepare_art(repo, head, identity, member, current, tree)
-    if current == member and str(identity) not in legacy["members"] and not upserts and not deletes:
-        raise fastapi.HTTPException(422, "No custom member changes")
-    doc.members[str(identity)] = member
-    after = doc.model_dump()
-    upserts[f"units/custom/{identity}/unit.json"] = songs.song_validation.encode(after["members"][str(identity)])
-    if str(identity) in legacy["members"]:
-        del legacy["members"][str(identity)]
-        upserts[PATH] = songs.song_validation.encode(legacy)
-    commit = await repo.atomic_commit(head, f"feat(units): save custom member {identity}", upserts, deletes)
-    return members.storage_snapshot(repo, commit, f"units/custom/{identity}/unit.json", after) | {"id": identity}
+        check_revision(store, body.expected_revision)
+        records = stored_members(store)
+        if identity is None:
+            identity = max((int(key) for key in records), default=FIRST_ID - 1) + 1
+            if identity > members.MAX_VALUE:
+                raise fastapi.HTTPException(409, "No available custom IDs")
+        elif identity < FIRST_ID or str(identity) not in records:
+            raise fastapi.HTTPException(404, "Unknown custom member")
+        previous = records.get(str(identity))
+        member = body.document.model_copy(deep=True)
+        rules, catalog = load_rules()
+        try:
+            check(member, rules, catalog)
+        except (ValueError, KeyError) as error:
+            raise fastapi.HTTPException(422, str(error)) from error
+        references, blobs = prepare_art(store, member)
+        document = member.model_dump(exclude_none=True)
+        if document == previous:
+            raise fastapi.HTTPException(422, "No custom member changes")
+        applied = next(
+            (
+                entry["payload"].get("document", entry["payload"])
+                for entry in store.get_applied_entries()
+                if entry["domain"] == "units" and entry["kind"] == "custom" and entry["entry_key"] == str(identity)
+            ),
+            None,
+        )
+        changed = applied is None or gameplay_projection(applied) != gameplay_projection(document)
+        revision = store.apply_mutations(
+            body.expected_revision,
+            upserts=[
+                {
+                    "domain": "units",
+                    "kind": "custom",
+                    "entry_key": str(identity),
+                    "payload": document,
+                    "blob_refs": references,
+                    "gameplay_affecting": changed,
+                }
+            ],
+            blobs=blobs,
+        )
+        previews.rebuild_staged_previews(
+            store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+        )
+        return {"revision": revision, "id": identity, "document": document}
+    except overlay_store.ConflictError as error:
+        return conflict_response(error)
 
 
-def create_router() -> fastapi.APIRouter:
+def player_ownership(main_path: pathlib.Path | None, identity: int) -> tuple[int, int]:
+    if main_path is None:
+        raise fastapi.HTTPException(503, "Cannot verify player ownership for this database")
+    if not main_path.exists():
+        return 0, 0
+    try:
+        with contextlib.closing(sqlite3.connect(main_path.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+            if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='unit'").fetchone():
+                return 0, 0
+            return connection.execute(
+                "SELECT COUNT(DISTINCT user_id), COUNT(*) FROM unit WHERE unit_id = ?", (identity,)
+            ).fetchone()
+    except sqlite3.Error as error:
+        raise fastapi.HTTPException(503, "Cannot verify player ownership") from error
+
+
+def event_references(store: overlay_store.OverlayStore, identity: int) -> list[str]:
+    def contains(value: object, selected: bool = False) -> bool:
+        if isinstance(value, dict):
+            return any(
+                contains(
+                    child, selected or key in ("focus", "additional", "rewards", "rows", "prize_bindings", "unit_id")
+                )
+                for key, child in value.items()
+            )
+        if isinstance(value, list):
+            return any(contains(child, selected) for child in value)
+        if isinstance(value, str):
+            return value == f"u{identity}" or selected and value == str(identity)
+        return selected and type(value) is int and value == identity
+
+    entries = store.list_entries("events") + [
+        entry for entry in store.get_applied_entries() if entry["domain"] == "events"
+    ]
+    return sorted({entry["entry_key"] for entry in entries if contains(entry["payload"])})
+
+
+def create_router(main_path: pathlib.Path | None = None) -> fastapi.APIRouter:
     router = fastapi.APIRouter(prefix="/members/custom", route_class=songs.SongRoute)
     csrf = [fastapi.Depends(songs.require_csrf)]
 
     @router.get("")
-    async def get_members() -> dict:
-        repo = github_repo.GitHubRepository()
-        if not repo.configured:
-            from . import catalog_store
-
-            return {
-                "base_commit_sha": None,
-                "target": None,
-                "document": {
-                    "schema_version": 1,
-                    "base_client_version": "59.4",
-                    "members": catalog_store.local_member_records(True),
-                },
-            }
-        head = await songs.checked_head(repo)
-        doc, _, _ = await snapshot(repo, head)
-        return members.storage_snapshot(repo, head, PATH, doc.model_dump())
+    def get_members() -> dict:
+        store = overlay_store.OverlayStore()
+        return {
+            "revision": store.get_meta("staged_revision"),
+            "document": {"schema_version": 1, "base_client_version": "59.4", "members": stored_members(store)},
+        }
 
     @router.get("/{identity}")
-    async def get_member(identity: int) -> dict:
-        from . import catalog_store
-
-        repo = github_repo.GitHubRepository()
-        if repo.configured:
-            head = await songs.checked_head(repo)
-            doc, _, _ = await snapshot(repo, head)
-            record = doc.members.get(str(identity))
-            if record is None:
-                raise fastapi.HTTPException(404, "Unknown custom member")
-            return members.storage_snapshot(repo, head, f"units/custom/{identity}/unit.json", record.model_dump())
-        if identity < FIRST_ID:
+    def get_member(identity: int) -> dict:
+        store = overlay_store.OverlayStore()
+        revision = store.get_meta("staged_revision")
+        record = stored_members(store).get(str(identity))
+        if record is None:
             raise fastapi.HTTPException(404, "Unknown custom member")
-        return {"base_commit_sha": None, "target": None, "document": catalog_store.unit_detail(identity)["override"]}
+        return {"revision": revision, "document": record}
 
     @router.get("/{identity}/art/{slot}")
-    async def image(
-        identity: int, slot: Slot, ref: str = fastapi.Query(pattern="^[a-zA-Z0-9_-]{1,64}$"), cropped: bool = False
-    ) -> fastapi.Response:
-        repo = github_repo.GitHubRepository()
-        try:
-            content = await repo.get_file_bytes(image_path(identity, slot, cropped), ref)
-        except fastapi.HTTPException as error:
-            if error.status_code != 404:
-                raise
-            content = await repo.get_file_bytes(image_path(identity, slot, cropped, legacy=True), ref)
-        if not content.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise fastapi.HTTPException(502, "Invalid artwork")
+    def image(identity: int, slot: Slot, cropped: bool = False) -> fastapi.Response:
+        store = overlay_store.OverlayStore()
+        record = stored_members(store).get(str(identity))
+        if record is None:
+            raise fastapi.HTTPException(404, "Unknown custom member")
+        value = record.get("frames", {}).get(slot, {}).get("rendered") if cropped else record.get("art", {}).get(slot)
+        content = store.get_blob(value) if isinstance(value, str) else None
+        if content is None:
+            raise fastapi.HTTPException(404, "Artwork not found")
+        if hashlib.sha256(content).hexdigest() != value:
+            raise fastapi.HTTPException(503, "Stored artwork is corrupt")
         return fastapi.Response(content, media_type="image/png", headers={"Cache-Control": "private, no-cache"})
 
     @router.post("", dependencies=csrf)
-    async def create(body: Mutation) -> dict:
-        return await save(body)
+    def create(body: Mutation):
+        return save(body)
 
     @router.put("/{identity}", dependencies=csrf)
-    async def update(identity: int, body: Mutation) -> dict:
-        return await save(body, identity)
+    def update(identity: int, body: Mutation):
+        return save(body, identity)
+
+    @router.delete("/{identity}", dependencies=csrf)
+    def delete(identity: int, expected_revision: int = fastapi.Query(ge=0)):
+        store = overlay_store.OverlayStore()
+        try:
+            check_revision(store, expected_revision)
+            if identity < FIRST_ID or store.get_entry("units", "custom", str(identity)) is None:
+                raise fastapi.HTTPException(404, "Unknown custom member")
+            owner_count, unit_count = player_ownership(main_path, identity)
+            references = event_references(store, identity)
+            if owner_count or references:
+                return fastapi.responses.JSONResponse(
+                    status_code=409,
+                    content={
+                        "detail": "Custom member is owned or referenced by events",
+                        "owner_count": owner_count,
+                        "unit_count": unit_count,
+                        "event_references": references,
+                    },
+                )
+            revision = store.apply_mutations(expected_revision, deletes=[("units", "custom", str(identity))])
+            previews.rebuild_staged_previews(
+                store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+            )
+            return {"deleted": True, "id": identity, "revision": revision}
+        except overlay_store.ConflictError as error:
+            return conflict_response(error)
 
     return router
