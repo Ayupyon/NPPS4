@@ -1,4 +1,5 @@
 import importlib
+import json
 import os
 import pathlib
 import runpy
@@ -43,18 +44,51 @@ def get_data_directory():
     return os.path.abspath(os.path.join(ROOT_DIR, CONFIG_DATA.main.data_directory)).replace("\\", "/")
 
 
-def get_static_assets_directory() -> pathlib.Path | None:
-    directory = CONFIG_DATA.static_assets.dir
+def get_base_assets_directory() -> pathlib.Path | None:
+    directory = CONFIG_DATA.static_assets.base_dir
     return pathlib.Path(ROOT_DIR) / directory if directory else None
 
 
-def release_pending() -> bool:
-    import json
+def get_overlay_db_path() -> pathlib.Path:
+    return pathlib.Path(ROOT_DIR) / CONFIG_DATA.static_assets.overlay_db
 
-    directory = get_static_assets_directory()
-    if not directory:
-        return False
-    status = directory.parent / "event-status.json"
+
+def get_compiled_assets_directory() -> pathlib.Path:
+    return pathlib.Path(ROOT_DIR) / CONFIG_DATA.static_assets.compiled_dir
+
+
+def get_active_compiled_directory() -> pathlib.Path | None:
+    directory = get_compiled_assets_directory() / "current"
+    return directory if directory.is_dir() else None
+
+
+def get_active_module_directory(module: str) -> pathlib.Path | None:
+    for root in (get_active_compiled_directory(), get_base_assets_directory()):
+        if root is not None and (root / module).is_dir():
+            return root / module
+    return None
+
+
+def get_restart_token_file() -> pathlib.Path | None:
+    filename = CONFIG_DATA.static_assets.restart_token_file
+    return pathlib.Path(ROOT_DIR) / filename if filename else None
+
+
+def get_npps4_health_url() -> str:
+    return CONFIG_DATA.static_assets.npps4_health_url
+
+
+def get_max_applied_snapshots() -> int:
+    return CONFIG_DATA.static_assets.max_applied_snapshots
+
+
+def get_static_assets_directory() -> pathlib.Path | None:
+    """Temporary root alias for loaders awaiting per-module resolution."""
+    return get_active_compiled_directory() or get_base_assets_directory()
+
+
+def release_pending() -> bool:
+    status = get_compiled_assets_directory() / "apply-status.json"
     if not status.is_file():
         return False
     return json.loads(status.read_bytes())["state"] in ("checking", "failed")
@@ -65,8 +99,7 @@ def event_stops() -> pathlib.Path:
 
 
 def event_directory() -> pathlib.Path:
-    root = get_static_assets_directory()
-    return (root if root else pathlib.Path(ROOT_DIR) / ".uninstalled") / "events"
+    return get_active_module_directory("events") or pathlib.Path(ROOT_DIR) / ".uninstalled" / "events"
 
 
 def get_static_assets_public_base_url() -> str:
@@ -79,10 +112,6 @@ def get_preview_audio_cache_directory() -> pathlib.Path:
 
 def get_preview_audio_cache_max_bytes() -> int:
     return CONFIG_DATA.static_assets.preview_audio_cache_max_mb * 1024**2
-
-
-def get_static_assets_github() -> data.StaticAssetsGitHub:
-    return CONFIG_DATA.static_assets.github
 
 
 def is_maintenance():

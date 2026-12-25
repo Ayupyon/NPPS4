@@ -32,6 +32,21 @@ archive_root = "archive-root"
 [download.custom]
 file = "external/retro_scouting_download.py"
 
+[static_assets]
+# Installed baseline release. Relative paths start at the server root.
+base_dir = ""
+overlay_db = "data/overlays.sqlite"
+compiled_dir = "data/compiled"
+# Optional restart notification and health check.
+restart_token_file = ""
+npps4_health_url = ""
+max_applied_snapshots = 10
+# Optional public URL prefix, such as "/game-assets" when using Caddy.
+public_asset_base_url = ""
+preview_audio_cache_dir = "data/preview-audio-cache"
+# In MiB. Set to 0 to serve extracted audio from memory.
+preview_audio_cache_max_mb = 64
+
 [game]
 badwords = ""
 login_bonus = ""

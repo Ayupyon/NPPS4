@@ -86,19 +86,61 @@ class _Download(pydantic.BaseModel):
     custom: _DownloadCustom = pydantic.Field(default_factory=_DownloadCustom)
 
 
-class StaticAssetsGitHub(pydantic.BaseModel):
-    repo: str = ""
-    branch: str = "main"
-    token_env: str = "STATIC_ASSETS_GITHUB_TOKEN"
-    sync_trigger_file: str = ""
-
-
 class StaticAssets(pydantic.BaseModel):
-    dir: str = ""
+    base_dir: str = ""
+    overlay_db: str = "data/overlays.sqlite"
+    compiled_dir: str = "data/compiled"
+    restart_token_file: str = ""
+    npps4_health_url: str = ""
+    max_applied_snapshots: pydantic.PositiveInt = 10
     public_asset_base_url: str = ""
     preview_audio_cache_dir: str = "data/preview-audio-cache"
     preview_audio_cache_max_mb: pydantic.NonNegativeInt = 64
-    github: StaticAssetsGitHub = pydantic.Field(default_factory=StaticAssetsGitHub)
+
+    @pydantic.model_validator(mode="before")
+    @classmethod
+    def reject_deprecated_keys(cls, value: object) -> object:
+        if isinstance(value, dict):
+            for key in value:
+                if isinstance(key, str) and key.lower() in ("dir", "github"):
+                    raise ValueError(_deprecated_static_assets_message(key.lower()))
+        return value
+
+
+def _deprecated_static_assets_message(key: str) -> str:
+    return f"static_assets.{key} is deprecated; configure base_dir, overlay_db, and compiled_dir instead"
+
+
+class _StaticAssetsEnvSource(pydantic_settings.EnvSettingsSource):
+    def __call__(self) -> dict[str, object]:
+        values = super().__call__()
+        static_values = values.get("static_assets")
+        if not isinstance(static_values, dict):
+            static_values = {}
+        environment = {key.upper(): value for key, value in os.environ.items()}
+        for field in StaticAssets.model_fields:
+            key = f"NPPS4_CONFIG_STATIC_ASSETS_{field.upper()}"
+            if key in environment:
+                static_values[field] = environment[key]
+        if static_values:
+            values["static_assets"] = static_values
+        return values
+
+
+def _reject_deprecated_sources(source: dict[str, object]) -> None:
+    static_values = source.get("static_assets")
+    if isinstance(static_values, dict):
+        StaticAssets.reject_deprecated_keys(static_values)
+
+
+def _reject_deprecated_environment() -> None:
+    prefix = "NPPS4_CONFIG_STATIC_ASSETS_"
+    for name in os.environ:
+        key = name.upper()
+        if key == prefix + "DIR":
+            raise ValueError(_deprecated_static_assets_message("dir"))
+        if key == prefix + "GITHUB" or key.startswith(prefix + "GITHUB_"):
+            raise ValueError(_deprecated_static_assets_message("github"))
 
 
 class _Game(pydantic.BaseModel):
@@ -208,7 +250,19 @@ class ConfigData(pydantic_settings.BaseSettings):
         dotenv_settings: pydantic_settings.PydanticBaseSettingsSource,
         file_secret_settings: pydantic_settings.PydanticBaseSettingsSource,
     ) -> tuple[pydantic_settings.PydanticBaseSettingsSource, ...]:
-        return env_settings, dotenv_settings, pydantic_settings.TomlConfigSettingsSource(settings_cls)
+        _reject_deprecated_environment()
+        if settings_cls is ConfigData:
+            toml_settings = pydantic_settings.TomlConfigSettingsSource(
+                settings_cls, toml_file=os.environ.get("NPPS4_CONFIG", "config.toml")
+            )
+        else:
+            toml_settings = pydantic_settings.TomlConfigSettingsSource(settings_cls)
+        environment_settings = _StaticAssetsEnvSource(settings_cls)
+        _reject_deprecated_sources(init_settings())
+        _reject_deprecated_sources(environment_settings())
+        _reject_deprecated_sources(dotenv_settings())
+        _reject_deprecated_sources(toml_settings())
+        return init_settings, environment_settings, dotenv_settings, toml_settings
 
     @pydantic.model_validator(mode="after")
     def check_download_mode_sane(self):
