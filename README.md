@@ -18,7 +18,7 @@ Notes
 Requirements
 -----
 
-NPPS4 supports Python 3.12 and later. Python 3.11 and earlier is not supported.
+NPPS4 supports Python 3.12 and later. Python 3.11 and earlier is not supported. Built-in static-asset compilers and preview encoders depend on `Pillow>=11.3,<14` (included in `requirements.txt`).
 
 Install Manually
 ----
@@ -82,7 +82,7 @@ For the shared local Test configuration and server development handoff (2026-12-
 [`docs/agent-handoff-20261207.md`](docs/agent-handoff-20261207.md) first.
 Use [`config.local-test.sample.toml`](config.local-test.sample.toml) with your own secret and database.
 The current sample uses SQLite; existing deployments must preserve their own data and keys.
-Events load from `events/schedule.json` under the installed static asset directory. An installation without an event release starts with an empty schedule.
+Events load from `events/schedule.json` under the active `events` module (`compiled_dir/current/events`, falling back to `base_dir/events`). An installation without an event release starts with an empty schedule.
 Historical event periods are preserved; deploying this snapshot does not open a new event.
 Server source, event packages and migrations are included; player data and client installers are not.
 See the handoff for pending device acceptance, client backlog and isolated validation results.
@@ -277,82 +277,77 @@ account; completed phases are successful no-ops. Phase rewards and state changes
 phase can be retried without retaining a partial award. Both use the existing SQLite/PostgreSQL account lock;
 no new player tables or columns are required.
 
-Static assets catalog and Admin API song management
+Static assets catalog, local overlays, and Admin API
 -----
 
-Configure `[static_assets]` in `config.toml` (see [`config.sample.toml`](config.sample.toml)) to point `dir` at an
-installed static release root (such as `/srv/game-assets/current`) and optionally set `public_asset_base_url` (such
-as `"/game-assets"` when fronted by Caddy). When configured with `songs/live.db_`, the server loads `live.db_`,
-beatmaps, `catalog_meta.json`, `assets_manifest.json`, `official_audio_index.json`, and client update packages from
-that directory; otherwise it falls back to the configured download backend, `resources/master-overlays/live-59.4.json`,
-and `resources/beatmaps/`.
+Configure layered `[static_assets]` settings in `config.toml` (see [`config.sample.toml`](config.sample.toml)):
 
-For `items/` and `units/`, `npps4/system/item_catalog.py` and `npps4/system/unit_catalog.py` load the installed
-master databases, client update packages, and asset overrides from `[static_assets].dir`:
-
-- **Unit runtime loading & absent-only fallback (`unit_catalog.py`)**: `download.get_db_path("unit")` resolves
-  `units/unit.db_` only after validating `unit.db_` (67-table schema SHA-256), `unit_catalog.sqlite`,
-  `catalog_meta.json`, `assets_manifest.json`, `client/update/unit_db_<sha8>.zip`, conditional
-  `custom_card_art.json`, optional `client/update/unit_assets_<sha8>.zip`, and all `unit_id -> unit_level_limit_id`
-  mappings against `unit_level_limit_m` and `unit_level_limit_pattern_m` (401 rows covering levels `100..500`). The
-  server falls back to `CURRENT_BACKEND.get_db_path("unit")` **only** when both `units/` and a `"units"` entry in
-  `manifest.json` are absent; missing or corrupt artifacts in a present/declared `units` module raise
-  `UnitCatalogError` instead of silently reverting to `59.4/unit.db_`.
-- **Client delivery & `/game-assets/units/...`**: `download/update` appends `unit_db_<sha8>.zip` (containing
-  `db/unit/unit.db_` and, when custom units exist, additive `db/unit/custom_card_art.json` while leaving `card.db_`
-  untouched) and optional `unit_assets_<sha8>.zip`; `download.get_raw_files` checks `unit_catalog.get_asset_override()`
-  before `item_catalog` and legacy backends; `/game-assets/units/(assets|client)/...` serves public unit artifacts.
-- **Per-unit level-limit curves**: `npps4/db/unit.py` (`get_session()`) pins the active `unit_catalog_bundle` per
-  request context, and `npps4/system/unit.py` (`resolve_unit_level_limit_id`) resolves each card's effective
-  `level_limit_id` dynamically across newly created cards, existing owned cards, level `101..500` stat/HP/`max_exp`
-  calculations, and client `level_limit_id` payloads without mutating stored `main.Unit.level_limit_id` rows. Release
-  rollback and override reset revert curves immediately, and legacy `units`-absent fallback sanitizes persisted
-  `>= 3` IDs to `int(rarity == 4)`.
-- **Unit catalog verification**: Run `NPPS4_CONFIG=config.local-test.sample.toml .venv/bin/python -B -m unittest tests/test_unit_catalog.py -v`
-  (optionally set `SIF_TEST_UNIT_RELEASE`, `SIF_TEST_UNIT_EDITED_RELEASE`, and `SIF_TEST_UNIT_CUSTOM_RELEASE` to
-  compiled `units` release directories to execute `CompiledUnitRuntimeTests`).
-
-Preview audio caching options under `[static_assets]`:
-
+- `base_dir`: Immutable baseline release directory (`v*-resources` from `NPPS4-base-assets`). Relative paths start at the server root.
+- `overlay_db`: Standalone local WAL-mode SQLite file for staged edits, canonical source `blobs`, and applied snapshots (default `"data/overlays.sqlite"`). It is decoupled from `[database].url` even when the main player database uses PostgreSQL. A missing or empty `overlays.sqlite` serves unmodified `base_dir` without manual initialization.
+- `compiled_dir`: Disposable directory for compiled generations (`current` and `.previous-1`), `staged-previews/`, and `apply-status.json` (default `"data/compiled"`). Keep `base_dir` and `compiled_dir` on the same filesystem so unchanged immutable files can be hardlinked instead of copied.
+- `restart_token_file`: Optional path to the two-line reload token updated when gameplay-affecting domains change on apply (default `""`). Line 1 preserves the existing config fingerprint; line 2 writes `assets-revision=<generation>`.
+- `npps4_health_url`: Optional URL polled after activation (expects JSON `{"revision": "<generation>"}`; default `""`). Failures trigger automatic rollback to `.previous-1`.
+- `max_applied_snapshots`: Maximum number of retained `applied_snapshots` for discard/rollback (default `10`).
+- `public_asset_base_url`: Optional public URL prefix, such as `"/game-assets"` when fronted by Caddy (default `""`).
 - `preview_audio_cache_dir`: Directory for the bounded LRU cache of decrypted official audio previews (default `"data/preview-audio-cache"`, relative to the server root).
 - `preview_audio_cache_max_mb`: Maximum on-disk audio cache size in MiB (default `64`; set to `0` to serve extracted audio from memory without disk caching).
 
-`GET /api/v1/songs/preview-asset` resolves client asset paths in 4 tiers (reported via `X-Asset-Source`):
+Deprecated `static_assets.dir` and `[static_assets.github]` keys (in TOML or `NPPS4_CONFIG_STATIC_ASSETS_*` environment variables) fail fast at startup with migration guidance pointing to `base_dir`, `overlay_db`, and `compiled_dir`.
 
-1. `static-catalog`: Track `asset_overrides` installed under `songs/assets/` (`songs/assets_manifest.json`).
-2. `official-preview`: Pre-extracted official cover/title WebP previews under `previews/` (`previews/manifest.json`).
-3. `audio-cache` / `n4dlapi-range`: Official audio indexed in `songs/official_audio_index.json`, fetched via verified ZIP byte-range requests and HonokaMiku decryption, then stored in `preview_audio_cache_dir` so browser `<audio>` HTTP `206` range seeking is served from disk.
-4. `n4dlapi`: Fallback raw asset proxy via the configured `n4dlapi` backend.
+### Fetching releases and validating configuration
 
-To enable GitHub-backed song, item and member editing in the standalone Admin API (`npps4.admin_api.app`),
-configure `[static_assets.github]` in `config.toml`:
+Use `python -m npps4.static_assets.fetch` to install verified immutable releases from `NPPS4-base-assets` (or local directories via `--from-dir`) and validate configuration before startup:
 
-```toml
-[static_assets.github]
-repo = "owner/static-resources"
-branch = "main"
-token_env = "STATIC_ASSETS_GITHUB_TOKEN"
-sync_trigger_file = "/run/npps4/sync.trigger"
+```sh
+# Install a v*-resources baseline release from GitHub Releases or a local directory
+python -m npps4.static_assets.fetch resources --tag v59.4.0-resources --dest <cache-dir> --repo <slug>
+python -m npps4.static_assets.fetch resources --tag v59.4.0-resources --dest <cache-dir> --from-dir <local-dir> --keep 2
+
+# Install a web release tag archive
+python -m npps4.static_assets.fetch web --tag <tag> --dest <web-cache-dir> --from-dir <local-dir-or-zip> --keep 2
+
+# Validate ConfigData schema (including deprecated-key checks) and RSA private key loading
+python -m npps4.static_assets.fetch --validate-config config.toml
 ```
 
-- `repo` and `branch` select the GitHub repository and branch holding songs, items and member overrides.
-- The member editor requires `units/editor-rules.json` (and `units/custom-rules.json` for custom cards) on that branch. It reads and writes per-ID `units/overrides/<unit_id>/override.json` and `units/custom/<unit_id>/unit.json` (with `units/custom/<unit_id>/assets/`), reads read-only official baseline files at `units/official/<unit_id>/unit.json`, and supports transitional migration from legacy `units/overrides.json` and `units/custom.json` on save. Official `units/official/<unit_id>/unit.json` files are read-only and never modified by the Admin API; the token stays on the server.
-- Member reads and writes return the server-selected repository, branch and document path in `target` alongside `base_commit_sha`. These fields let operators review the destination. Only send the revision and mutation fields on save. All uploaded originals and cropped images share the destination repository's visibility.
-- Each custom art slot can use `frames[slot].mode` of `fixed` (512 × 720) or `crop`. A crop stores the full source, normalized offsets `x` and `y`, zoom percentage and a separate plain 512 × 720 PNG. Pass the PNG as base64 in `rendered` for a changed crop. Unchanged crops can reuse their digest. Read the result with `&cropped=true` on the revision-pinned artwork URL.
-- Authenticated `GET /api/v1/members/catalog` and `GET /api/v1/members/catalog/{unit_id}` browse, filter, sort, search across `zh-CN`/`ja`/`en`/aliases/leader names (`{lead}_{rate}`)/dual IDs/`skill:`/`leader:`/`pair` (`page_size` `24`/`48`/`96`, defaulting `kind` to `1,2,3,5`), and inspect full unit details (including pre-override `original` baseline, nullable `unit_level_limit_id`, and `limit_growth` curves) from installed `units/unit_catalog.sqlite` without calling GitHub. `GET /api/v1/previews/{path}?variant=thumb|medium|card|full` serves SHA-256-verified WebP previews (`X-Asset-Source: previews`) from installed `previews/manifest.json` (returning `404` when an entry such as an unimported official-unit preview is absent).
-- Custom members additionally support `GET /api/v1/members/custom`, `GET /api/v1/members/custom/{id}`, `POST /api/v1/members/custom` (to allocate an ID `>= 1000001`), and `PUT /api/v1/members/custom/{id}` (sending `base_commit_sha`, the single member as `document`, and the usual CSRF header, falling back to local `unit_catalog.sqlite` read-only on `GET` when GitHub is unconfigured).
-- The custom member `kind` uses catalog IDs 1 regular, 2 event, 3 promotional, 4 practice, 5 BOX, 6 costume, 7 LIVE ARENA. Legacy records default to 1. Use the matching 59.4 custom rules export for all seven kinds. BOX and costume require an awakened UR. Practice and arena have a single non-awakened state. Practice, costume and arena have one level and no leader skill. Only practice can use skill EXP templates.
-- The member's `art.main` and optional `art.awakened` accept a base64 PNG without a data URL prefix, or the same slot's previous SHA-256 digest to keep the image. Omitting an existing secondary slot removes it on update. The server commits the record and PNG changes together under `units/custom/<id>/assets/`. Read the raw PNG with `GET /api/v1/members/custom/{id}/art/{slot}?ref={base_commit_sha}`. This editor does not publish client bundles.
-- Authenticated `GET /api/v1/members/overrides` and `GET /api/v1/members/{unit_id}/overrides` return repository overrides, with the per-unit endpoint (`GET /api/v1/members/{unit_id}/overrides`) also returning the read-only `original` baseline from `units/official/{unit_id}/unit.json` (supplemented with `card` from local `unit_catalog.sqlite` when available, or falling back read-only to `unit_catalog.sqlite` when GitHub is unconfigured). Submit `base_commit_sha`, a full per-card `document`, and optional `sync_unit_ids` to `PUT /api/v1/members/{unit_id}/overrides` with the usual CSRF header. Gameplay overrides on native placeholder `3989` are rejected, and existing `metadata` / `asset_overrides` on per-ID overrides are preserved across gameplay edits and restores. An empty changes map without template or growth restores original gameplay values (deleting `override.json` when no `metadata` or `asset_overrides` remain). For shared skill edits include the source and the complete confirmed group. A stale revision returns 409. One commit updates the source configuration only. No player database is modified.
-- `token_env`: Environment variable name containing the GitHub PAT (read-only routes work without a token for public repos or local fallback; mutations require write access).
-- `sync_trigger_file`: Local trigger file path written by `POST /api/v1/assets/sync-now` for host sync watchers.
+- `resources` verifies `SHA256SUMS`, `manifest.json` (`schema_version: 2`), every module bundle and `previews-shard-NNN.zip`, and extracted SQLite integrity (`PRAGMA quick_check`). Unchanged preview WebP files are deduplicated by SHA-256 hardlinks against previously cached tags (copy fallback on `EXDEV`).
+- `web` verifies `SHA256SUMS`, extracts the single ZIP archive containing `index.html`, and swaps `current` atomically.
+- `--keep` controls retained tag directories (default `2`, keeping `current` and `.previous-1`). Pass `--repo <slug>` or set `GITHUB_REPOSITORY` for remote GitHub Release fetches; standard `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` and optional `GITHUB_TOKEN` environment variables are honored.
 
-Authenticated `admin-api` catalog, song, item, member, and event management endpoints (prefixed with `/api/v1`, mutations require `X-Requested-With: XMLHttpRequest`):
+### Layered runtime loading
 
-- **Asset sync & previews**: `GET /api/v1/assets/sync-status` (with per-module `modules` and `pending_deployment`), `POST /api/v1/assets/sync-now`, `GET /api/v1/previews/{path}`
-- **Members**: `GET /api/v1/members/catalog`, `GET /api/v1/members/catalog/{unit_id}`, `GET /api/v1/members/overrides`, `GET /api/v1/members/{unit_id}/overrides`, `PUT /api/v1/members/{unit_id}/overrides`, `GET /api/v1/members/custom`, `GET /api/v1/members/custom/{id}`, `GET /api/v1/members/custom/{id}/art/{slot}`, `POST /api/v1/members/custom`, `PUT /api/v1/members/custom/{id}`
-- **Events**: `GET /api/v1/events` (local `event_catalog.sqlite` summaries, template summaries without `rows`, presets, reward references), `GET /api/v1/events/presets/{kind}`, `GET /api/v1/events/templates/{id}` (lazy full template with `jp-*` built-in fallback), `GET /api/v1/events/{id}` (lazy detail for split definitions or legacy inline `events`), `GET /api/v1/events/{id}/images`, `GET /api/v1/events/deployment`, `PUT /api/v1/events/templates`, `PUT /api/v1/events`, `POST /api/v1/events/{id}/{action}` (event/template saves and write lifecycle actions atomically migrate any remaining legacy inline `events` entries in `events/config.json` to `events/definitions/{id}/` without changing untouched events, while `preview` remains read-only)
-- **Songs & beatmaps**: `GET /api/v1/songs`, `POST /api/v1/songs`, `GET /api/v1/songs/{track_id}`, `PUT /api/v1/songs/{track_id}`, `PATCH /api/v1/songs/{track_id}/status`, `DELETE /api/v1/songs/{track_id}`, `GET /api/v1/songs/{track_id}/charts/{filename}`, `POST /api/v1/songs/validate-beatmap`, `GET /api/v1/songs/reward-templates`, `GET /api/v1/songs/preview-asset`, `GET /api/v1/songs/rotations`, `PUT /api/v1/songs/rotations`
+Per-module loaders (`unit_catalog.py`, `item_catalog.py`, `song_catalog.py`, `download.py`, and `config.event_directory()`) resolve `compiled_dir/current/<module>` first, then `base_dir/<module>`, and fall back to the configured download backend only when neither provides or declares the module:
+
+- **Songs & beatmaps**: When `songs/live.db_` is provided by an active module, the server loads `live.db_`, beatmaps, `catalog_meta.json`, `assets_manifest.json`, `official_audio_index.json`, and client update packages from that directory; otherwise it falls back to the download backend, `resources/master-overlays/live-59.4.json`, and `resources/beatmaps/`. `song_catalog.get_official_preview()` checks both `assets/image/live/en/` and `en/assets/image/live/` layouts, and `medley/gateway.py` resolves beatmaps via `song_catalog.get_beatmap_path()`.
+- **Unit runtime loading & absent-only fallback (`unit_catalog.py`)**: Unmodified `base_dir/units/` baselines do not require `client/update/unit_db_*.zip` (likewise `item_catalog.py` accepts unmodified `base_dir/items/` without `client/update/item_db_*.zip`). Corrupt or incomplete declared `units/` modules still raise `UnitCatalogError`. When unmodified `base_dir` has empty `unit_limit_curves`, `unit_catalog.py` derives default limit curve `1` for official limit-capable URs (`rarity == 4` with a 100-row `unit_level_up_pattern_m`).
+- **Client delivery & `/game-assets/...`**: `download/update` appends compiled `unit_db_<zip_sha8>.zip` (with additive `db/unit/custom_card_art.json` when custom units exist), `item_db_<db_sha8>.zip`, `live_db_<db_sha8>.zip`, and optional `*_assets_<canonical_json_sha8>.zip` archives only for modified domains. `download.get_raw_files` checks `unit_catalog.get_asset_override()` before `item_catalog` and legacy backends.
+- **Per-unit level-limit curves & dynamic paths**: `npps4/db/unit.py` pins the active `unit_catalog_bundle` per request context, and `npps4/system/unit.py` (`resolve_unit_level_limit_id`) resolves each card's effective `level_limit_id` without mutating stored `main.Unit.level_limit_id` rows. `db/item.py`, `db/live.py`, and `/game-assets/events/client/*` resolve active paths dynamically rather than pinning them at import time.
+- **Unit catalog verification**: Run `NPPS4_CONFIG=config.local-test.sample.toml .venv/bin/python -B -m unittest tests/test_unit_catalog.py -v`.
+
+`GET /api/v1/songs/preview-asset` resolves client asset paths in order (reported via `X-Asset-Source`):
+
+1. `overlay`: Staged source upload from `overlays.sqlite` `blobs`.
+2. `static-catalog`: Track `asset_overrides` installed under `songs/assets/` (`songs/assets_manifest.json`).
+3. `official-preview`: Pre-extracted official cover/title WebP previews under `previews/` (`previews/manifest.json`).
+4. `audio-cache` / `n4dlapi-range`: Official audio indexed in `songs/official_audio_index.json`, fetched via verified ZIP byte-range requests and HonokaMiku decryption, then stored in `preview_audio_cache_dir` so browser `<audio>` HTTP `206` range seeking is served from disk.
+5. `n4dlapi`: Fallback raw asset proxy via the configured `n4dlapi` backend.
+
+### Local overlay store, Global Apply, and Admin API endpoints
+
+The standalone Admin API (`npps4.admin_api.app`) persists all edits across `units`, `items`, `songs`, and `events` in `data/overlays.sqlite` instead of writing to GitHub. Uploaded canonical source files (PNGs, audio, beatmaps, event artwork) are stored in `blobs(sha256 PRIMARY KEY)` with reference-checked garbage collection; compiled `.texb`/`.imag`/`.zip` outputs and 3-tier WebP previews live solely in disposable `compiled_dir` directories.
+
+Every mutation checks a global monotonic integer `expected_revision` (in the request body for writes, or as `?expected_revision=` for `DELETE` endpoints) and returns HTTP `409` with `current_revision` on conflict. Edits remain staged until explicitly applied; `GET /api/v1/previews/{path}?variant=thumb|medium|card|full` serves in-memory-cached dual-layer manifests (`compiled_dir/staged-previews/` over `base_dir/previews/`) with `ETag` and `Cache-Control: private, max-age=300` (`If-None-Match` -> `304`).
+
+- **Global Apply & backup**: `GET /api/v1/overlays/status`, `POST /api/v1/overlays/apply`, `POST /api/v1/overlays/discard`, `POST /api/v1/overlays/rollback` (optional `snapshot_id`), `GET /api/v1/overlays/export` (consistent snapshot streamed via the SQLite Online Backup API as `application/vnd.sqlite3`). During apply/health checks, `compiled_dir/apply-status.json` gates `config.release_pending()`. Admin-only edits update caches and previews without writing `restart_token_file`.
+- **Previews**: `GET /api/v1/previews/{path}`
+- **Members**: `GET /api/v1/members/catalog`, `GET /api/v1/members/catalog/{unit_id}`, `GET /api/v1/members/overrides`, `GET /api/v1/members/{unit_id}/overrides`, `PUT /api/v1/members/{unit_id}/overrides`, `GET /api/v1/members/custom`, `GET /api/v1/members/custom/{id}`, `GET /api/v1/members/custom/{id}/art/{slot}` (optional `?cropped=true`), `POST /api/v1/members/custom`, `PUT /api/v1/members/custom/{id}`, `DELETE /api/v1/members/custom/{unit_id}` (returns `409` if owned by players or referenced by events).
+  - Gameplay overrides on native placeholder `3989` are rejected. Shared-skill edits include the source and complete confirmed group.
+  - Custom member `kind` uses catalog IDs 1 regular, 2 event, 3 promotional, 4 practice, 5 BOX, 6 costume, 7 LIVE ARENA. `art.main` / `art.awakened` accept raw base64 PNGs or an existing slot SHA-256 digest; `frames[slot].mode` supports `fixed` (`512 x 720`) or `crop`.
+- **Items**: `GET /api/v1/items`, `GET /api/v1/items/assets/{path}`, `GET /api/v1/items/{kind}/{item_id}`, `POST /api/v1/items/{kind}`, `PUT /api/v1/items/{kind}/{item_id}`, `PATCH /api/v1/items/{kind}/{item_id}/archive`, `POST /api/v1/items/{kind}/{item_id}/restore`, `DELETE /api/v1/items/{kind}/{item_id}` (protected currencies `{2,3,4}` and player-inventory/item-exchange reference checks preserved).
+- **Events**: `GET /api/v1/events`, `GET /api/v1/events/presets/{kind}`, `GET /api/v1/events/templates/{id}` (built-in `jp-*` fallback from `base_dir`), `GET /api/v1/events/{id}`, `GET /api/v1/events/{id}/images` (served from `blobs`), `GET /api/v1/events/deployment`, `PUT /api/v1/events/templates`, `PUT /api/v1/events`, `POST /api/v1/events/{id}/{action}`. Lifecycle actions queue changes for Global Apply; `terminate` also writes `config.event_stops()` (`event-stops.json`) immediately so `npps4` stops new sessions without waiting for apply. Event artwork (`1380 x 640` PNG) compiles locally to encrypted KLab `TEXB`/`TIMG` packages via `honkypy` and `Pillow`.
+- **Songs & beatmaps**: `GET /api/v1/songs`, `POST /api/v1/songs`, `GET /api/v1/songs/{track_id}`, `PUT /api/v1/songs/{track_id}`, `PATCH /api/v1/songs/{track_id}/status`, `DELETE /api/v1/songs/{track_id}`, `GET /api/v1/songs/{track_id}/charts/{filename}`, `POST /api/v1/songs/validate-beatmap`, `GET /api/v1/songs/reward-templates` (defaults to `resources/song_reward_templates.json`), `GET /api/v1/songs/preview-asset`, `GET /api/v1/songs/rotations`, `PUT /api/v1/songs/rotations`.
+
+All mutating `/api/v1` endpoints require `X-Requested-With: XMLHttpRequest`. Follow-up stages update `web-management` to consume the integer `revision` / `/api/v1/overlays/*` contract and migrate `deploy` to run `npps4.static_assets.fetch` directly.
 
 Client App
 -----
