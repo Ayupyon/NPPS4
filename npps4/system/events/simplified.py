@@ -62,7 +62,13 @@ def setting_metadata(database: sqlite3.Connection, setting_id: int) -> tuple[dic
     return setting, track
 
 
-def chart_bytes(setting: dict) -> bytes:
+def chart_bytes(setting: dict, beatmaps_dir: pathlib.Path | None = None) -> bytes:
+    if beatmaps_dir is not None:
+        root = beatmaps_dir.resolve()
+        path = (root / setting["notes_setting_asset"]).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError("Invalid master beatmap path")
+        return path.read_bytes()
     installed = song_catalog.get_beatmap_path(setting["notes_setting_asset"])
     if installed:
         return installed.read_bytes()
@@ -73,9 +79,11 @@ def chart_bytes(setting: dict) -> bytes:
     return path.read_bytes()
 
 
-def duty_asset(database: sqlite3.Connection, song: team_duty_rules.Song) -> dict:
+def duty_asset(
+    database: sqlite3.Connection, song: team_duty_rules.Song, beatmaps_dir: pathlib.Path | None = None
+) -> dict:
     _, setting, track = song_metadata(database, song.live_difficulty_id)
-    notes = json.loads(chart_bytes(setting))
+    notes = json.loads(chart_bytes(setting, beatmaps_dir))
     if len(notes) != song.notes:
         raise ValueError(f"Team Duty beatmap note count differs for {song.live_difficulty_id}")
     metadata = dict(setting, id=song.live_difficulty_id, name=track["name"], sound_asset=track["sound_asset"])
@@ -94,7 +102,9 @@ def duty_asset(database: sqlite3.Connection, song: team_duty_rules.Song) -> dict
     )
 
 
-def compile_song(database: sqlite3.Connection, kind: schedule.EventType, song: dict) -> dict:
+def compile_song(
+    database: sqlite3.Connection, kind: schedule.EventType, song: dict, beatmaps_dir: pathlib.Path | None = None
+) -> dict:
     difficulty_id = song["live_difficulty_id"]
     # MF uses event-specific difficulty IDs that may have no normal/special/free chart row.
     if kind == schedule.EventType.MEDLEY_FESTIVAL and "live_setting_id" in song:
@@ -148,7 +158,7 @@ def compile_song(database: sqlite3.Connection, kind: schedule.EventType, song: d
                 live_setting_id=setting["live_setting_id"],
                 difficulty=setting["difficulty"],
                 lp=lp,
-                notes=len(json.loads(chart_bytes(setting))),
+                notes=len(json.loads(chart_bytes(setting, beatmaps_dir))),
                 duration=duration_value,
                 base_points=40,
                 score_target=score[-1] * 4,
@@ -158,7 +168,7 @@ def compile_song(database: sqlite3.Connection, kind: schedule.EventType, song: d
             )
             | supplied
         )
-    raw = chart_bytes(setting)
+    raw = chart_bytes(setting, beatmaps_dir)
     return (
         dict(
             live_difficulty_id=difficulty_id,
@@ -177,7 +187,19 @@ def compile_song(database: sqlite3.Connection, kind: schedule.EventType, song: d
     )
 
 
-def compile_event(data: dict, base: pathlib.Path) -> schedule.Event:
+def _live_database(path: pathlib.Path | None) -> sqlite3.Connection:
+    if path is None:
+        return marathon.client_database("live")
+    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+
+
+def compile_event(
+    data: dict,
+    base: pathlib.Path,
+    *,
+    live_database: pathlib.Path | None = None,
+    beatmaps_dir: pathlib.Path | None = None,
+) -> schedule.Event:
     kind = schedule.EventType(data["event_type"])
     if kind == schedule.EventType.CHALLENGE_FESTIVAL:
         raise ValueError("CF requires an explicit v1 per-round definition; v2 compilation is not available")
@@ -200,14 +222,14 @@ def compile_event(data: dict, base: pathlib.Path) -> schedule.Event:
     cheer = data.get("cheer_units", [])
     description = data.get("description", "")
     category = data.get("member_category", 1)
-    with contextlib.closing(marathon.client_database("live")) as database:
+    with contextlib.closing(_live_database(live_database)) as database:
         database.row_factory = sqlite3.Row
-        songs = [compile_song(database, kind, song) for song in content["songs"]]
+        songs = [compile_song(database, kind, song, beatmaps_dir) for song in content["songs"]]
     options: dict[str, Any] = {}
     match kind:
         case schedule.EventType.MARATHON:
             if data.get("static_release"):
-                with contextlib.closing(marathon.client_database("live")) as database:
+                with contextlib.closing(_live_database(live_database)) as database:
                     database.row_factory = sqlite3.Row
                     occupied = {
                         row[0]
@@ -312,10 +334,10 @@ def compile_event(data: dict, base: pathlib.Path) -> schedule.Event:
                 if field in content:
                     options[target] = schedule.read(base / content[field])
             if "assets_data" not in options:
-                with contextlib.closing(marathon.client_database("live")) as database:
+                with contextlib.closing(_live_database(live_database)) as database:
                     database.row_factory = sqlite3.Row
                     options["assets_data"] = {
-                        str(song.live_difficulty_id): duty_asset(database, song) for song in rules.songs
+                        str(song.live_difficulty_id): duty_asset(database, song, beatmaps_dir) for song in rules.songs
                     }
         case schedule.EventType.MEDLEY_FESTIVAL:
             resolved_rules = medley_config.Rules.model_validate(

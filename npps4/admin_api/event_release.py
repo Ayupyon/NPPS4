@@ -208,14 +208,25 @@ def charts(event, tracks):
     return list(selected.values())
 
 
-def challenge(rules, songs, event, timing, common):
-    from ..system import marathon
+def challenge(
+    rules,
+    songs,
+    event,
+    timing,
+    common,
+    *,
+    live_database: pathlib.Path | None = None,
+    beatmaps_dir: pathlib.Path | None = None,
+):
     from ..system.events import simplified, schedule
     from ..system.challenge_festival import config
 
-    with contextlib.closing(marathon.client_database("live")) as database:
+    with contextlib.closing(simplified._live_database(live_database)) as database:
         database.row_factory = sqlite3.Row
-        pool = [simplified.compile_song(database, schedule.EventType.CHALLENGE_FESTIVAL, song) for song in songs]
+        pool = [
+            simplified.compile_song(database, schedule.EventType.CHALLENGE_FESTIVAL, song, beatmaps_dir)
+            for song in songs
+        ]
     for course in rules["courses"]:
         eligible = [
             song | dict(resource_verified=True, asset_background_id=1)
@@ -237,7 +248,18 @@ def challenge(rules, songs, event, timing, common):
     return data
 
 
-def compile_snapshot(identity, event, entry, preset, tracks, art):
+def compile_snapshot(
+    identity,
+    event,
+    entry,
+    preset,
+    tracks,
+    art,
+    *,
+    live_database: pathlib.Path | None = None,
+    beatmaps_dir: pathlib.Path | None = None,
+    temporary_root: pathlib.Path | None = None,
+):
     from ..system.events import simplified
 
     kind = entry["kind"]
@@ -277,7 +299,10 @@ def compile_snapshot(identity, event, entry, preset, tracks, art):
         content["options"] = dict(rewards_enabled=True, rewards=tables)
     else:
         rules.update(rewards=tables["rewards"], rank_rewards=tables["rank_rewards"])
-        return challenge(rules, songs, event, timing, common), preset
+        return (
+            challenge(rules, songs, event, timing, common, live_database=live_database, beatmaps_dir=beatmaps_dir),
+            preset,
+        )
     runtime = common | dict(
         schema_version=2,
         static_release=True,
@@ -289,8 +314,8 @@ def compile_snapshot(identity, event, entry, preset, tracks, art):
         member_category=event.team,
     )
     compiled = dict(event_type=kind, rules=rules)
-    with tempfile.TemporaryDirectory() as directory:
+    with tempfile.TemporaryDirectory(dir=temporary_root) as directory:
         base = pathlib.Path(directory)
         (base / "rules.json").write_text(json.dumps(compiled))
-        simplified.compile_event(runtime, base)
+        simplified.compile_event(runtime, base, live_database=live_database, beatmaps_dir=beatmaps_dir)
     return runtime, compiled
