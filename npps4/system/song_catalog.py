@@ -3,9 +3,11 @@
 import dataclasses
 import functools
 import hashlib
+import json
 import os
 import pathlib
 import re
+import stat
 import urllib.parse
 
 import fastapi
@@ -17,6 +19,10 @@ from ..config import config
 from typing import Annotated, Literal
 
 _PRIVATE_NAMES = {"beatmaps", "catalog_meta.json", "assets_manifest.json", "manifest.json", "official_audio_index.json"}
+
+
+class SongCatalogError(RuntimeError):
+    """An installed songs module is incomplete or unsafe."""
 
 
 class CatalogMetadata(pydantic.BaseModel):
@@ -132,24 +138,88 @@ def _contained_file(root: pathlib.Path, parts: list[str]) -> pathlib.Path | None
     return None
 
 
-def _static_assets_root() -> pathlib.Path | None:
-    directory = config.get_static_assets_directory()
-    if directory is None:
-        return None
+def _layer_roots() -> list[pathlib.Path]:
+    roots = [config.get_compiled_assets_directory() / "current", config.get_base_assets_directory()]
+    return [root.resolve() for root in roots if root is not None and root.is_dir()]
+
+
+@functools.lru_cache(maxsize=8)
+def _manifest_modules(
+    path: pathlib.Path, device: int, inode: int, modified_ns: int, changed_ns: int, size: int
+) -> frozenset[str]:
     try:
-        return directory.resolve(strict=True)
-    except (OSError, RuntimeError, ValueError):
-        return None
+        value = json.loads(path.read_bytes())
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise ValueError(f"Invalid release manifest at {path}: {error}") from error
+    if not isinstance(value, dict) or not isinstance(value.get("modules"), dict):
+        raise ValueError(f"Invalid release manifest at {path}")
+    return frozenset(value["modules"])
+
+
+def module_root(module: str) -> pathlib.Path | None:
+    """Select a module without skipping an invalid entry in an earlier layer."""
+    for root in _layer_roots():
+        directory = root / module
+        manifest = root / "manifest.json"
+        modules: frozenset[str] = frozenset()
+        try:
+            manifest_stat = manifest.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            if stat.S_ISLNK(manifest_stat.st_mode):
+                raise ValueError(f"Release manifest is a symlink: {manifest}")
+            if not stat.S_ISREG(manifest_stat.st_mode):
+                raise ValueError(f"Invalid release manifest: {manifest}")
+            modules = _manifest_modules(
+                manifest,
+                manifest_stat.st_dev,
+                manifest_stat.st_ino,
+                manifest_stat.st_mtime_ns,
+                manifest_stat.st_ctime_ns,
+                manifest_stat.st_size,
+            )
+        if directory.exists() or directory.is_symlink() or module in modules:
+            return directory
+    return None
+
+
+def is_base_module(directory: pathlib.Path, module: str) -> bool:
+    compiled = config.get_compiled_assets_directory() / "current"
+    if compiled.is_dir() and compiled.resolve() / module == directory:
+        return False
+    base = config.get_base_assets_directory()
+    return base is not None and base.resolve() / module == directory
+
+
+def preview_roots() -> list[pathlib.Path]:
+    compiled = config.get_compiled_assets_directory()
+    base = config.get_base_assets_directory()
+    candidates = [compiled / "staged-previews", compiled / "current" / "previews"]
+    if base is not None:
+        candidates.append(base / "previews")
+    roots = []
+    for candidate in candidates:
+        if candidate.is_symlink() or not candidate.is_dir():
+            continue
+        root = candidate.resolve()
+        if root not in roots:
+            roots.append(root)
+    return roots
 
 
 def get_live_db_path() -> pathlib.Path | None:
-    root = _static_assets_root()
-    if root is None:
-        return None
-    database = _contained_file(root, ["songs", "live.db_"])
-    if database == root / "songs" / "live.db_":
+    songs = None
+    try:
+        songs = module_root("songs")
+        if songs is None:
+            return None
+        database = _module_file(songs, ["live.db_"]) if not songs.is_symlink() and songs.is_dir() else None
+        if database is None:
+            raise ValueError("missing or unsafe live.db_")
         return database
-    return None
+    except (OSError, ValueError) as error:
+        raise SongCatalogError(f"Invalid installed songs bundle at {songs}: {error}") from error
 
 
 def _songs_directory() -> pathlib.Path | None:
@@ -159,18 +229,21 @@ def _songs_directory() -> pathlib.Path | None:
 
 def get_beatmap_path(filename: str) -> pathlib.Path | None:
     parts = _relative_parts(filename)
-    songs = _songs_directory()
-    if songs is None or parts is None:
+    if parts is None:
         return None
-    path = _contained_file(songs, ["beatmaps", *parts])
-    if path is not None and path.is_relative_to(songs / "beatmaps"):
-        return path
+    for root in _layer_roots():
+        songs = root / "songs"
+        if songs.is_symlink() or not songs.is_dir():
+            continue
+        path = _module_file(songs, ["beatmaps", *parts])
+        if path is not None and path.is_relative_to(songs / "beatmaps"):
+            return path
     return None
 
 
 @functools.lru_cache(maxsize=8)
 def _read_model[Model: pydantic.BaseModel](
-    model: type[Model], path: pathlib.Path, modified_ns: int, size: int
+    model: type[Model], path: pathlib.Path, device: int, inode: int, modified_ns: int, size: int
 ) -> Model:
     return model.model_validate_json(path.read_bytes())
 
@@ -179,15 +252,16 @@ def _load_model[Model: pydantic.BaseModel](model: type[Model], filename: str) ->
     songs = _songs_directory()
     if songs is None:
         return None
-    return _load_file_model(model, _contained_file(songs, [filename]))
+    return _load_file_model(model, _module_file(songs, [filename]))
 
 
 def _load_file_model[Model: pydantic.BaseModel](model: type[Model], path: pathlib.Path | None) -> Model | None:
     if path is None:
         return None
     try:
+        path = path.resolve(strict=True)
         stat = path.stat()
-        return _read_model(model, path, stat.st_mtime_ns, stat.st_size)
+        return _read_model(model, path, stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_size)
     except (OSError, ValueError):
         return None
 
@@ -205,25 +279,44 @@ def get_official_preview(virtual_path: str) -> OfficialPreview | None:
     """Resolve a manifest image confined to the installed previews images directory."""
     virtual_path = virtual_path.removeprefix("external/")
     prefix = "assets/image/live/"
+    if _relative_parts(virtual_path) is None:
+        return None
     if virtual_path.startswith("en/" + prefix):
-        virtual_path = prefix + "en/" + virtual_path.removeprefix("en/" + prefix)
-    if not virtual_path.startswith(prefix) or _relative_parts(virtual_path) is None:
+        keys = [virtual_path, prefix + "en/" + virtual_path.removeprefix("en/" + prefix)]
+    elif virtual_path.startswith(prefix + "en/"):
+        keys = [virtual_path, "en/" + prefix + virtual_path.removeprefix(prefix + "en/")]
+    elif virtual_path.startswith(prefix):
+        keys = [virtual_path]
+    else:
         return None
-    root = _static_assets_root()
-    if root is None:
-        return None
-    manifest = _load_file_model(_OfficialPreviewManifest, _module_file(root, ["previews", "manifest.json"]))
-    item = manifest.items.get(virtual_path) if manifest is not None else None
-    if item is None or not item.file.startswith("images/") or (parts := _relative_parts(item.file)) is None:
-        return None
-    path = _module_file(root, ["previews", *parts])
-    if path is None:
-        return None
-    try:
-        if path.stat().st_size == item.size:
-            return OfficialPreview(path, item.content_type)
-    except OSError:
-        pass
+    return _preview_for_keys(keys)
+
+
+@functools.lru_cache(maxsize=512)
+def _verified_preview(
+    path: pathlib.Path, device: int, inode: int, modified_ns: int, changed_ns: int, size: int, expected: str
+) -> bool:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == expected
+
+
+def _preview_for_keys(keys: list[str]) -> OfficialPreview | None:
+    for root in preview_roots():
+        manifest = _load_file_model(_OfficialPreviewManifest, _module_file(root, ["manifest.json"]))
+        for key in keys:
+            item = manifest.items.get(key) if manifest is not None else None
+            if item is None or not item.file.startswith("images/") or (parts := _relative_parts(item.file)) is None:
+                continue
+            path = _module_file(root, parts)
+            try:
+                if path is not None:
+                    stat = path.stat()
+                    if stat.st_size == item.size and _verified_preview(
+                        path, stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, item.sha256
+                    ):
+                        return OfficialPreview(path, item.content_type)
+            except OSError:
+                pass
     return None
 
 
@@ -231,11 +324,17 @@ def get_official_audio_index_entry(virtual_path: str) -> OfficialAudioIndexEntry
     """Look up an official sound in the validated ZIP member index."""
     if not virtual_path.startswith("assets/sound/") or _relative_parts(virtual_path) is None:
         return None
-    root = _static_assets_root()
-    if root is None:
-        return None
-    index = _load_file_model(_OfficialAudioIndex, _module_file(root, ["songs", "official_audio_index.json"]))
-    return index.entries.get(virtual_path) if index is not None else None
+    songs = _songs_directory()
+    base = config.get_base_assets_directory()
+    directories = [songs, base.resolve() / "songs" if base is not None else None]
+    for directory in directories:
+        if directory is None or directory.is_symlink() or not directory.is_dir():
+            continue
+        path = _module_file(directory, ["official_audio_index.json"])
+        if path is not None:
+            index = _load_file_model(_OfficialAudioIndex, path)
+            return index.entries.get(virtual_path) if index is not None else None
+    return None
 
 
 _EMPTY_METADATA = CatalogMetadata()
@@ -263,7 +362,7 @@ def _public_parts(parts: list[str]) -> bool:
 def _resolve_public_file(songs: pathlib.Path, parts: list[str]) -> pathlib.Path | None:
     if len(parts) < 2 or parts[0] not in ("assets", "client") or not _public_parts(parts[1:]):
         return None
-    path = _contained_file(songs, parts)
+    path = _module_file(songs, parts)
     if (
         path is not None
         and path.is_relative_to(songs / parts[0])
@@ -275,8 +374,10 @@ def _resolve_public_file(songs: pathlib.Path, parts: list[str]) -> pathlib.Path 
 
 def resolve_public_file(rel_path: str) -> pathlib.Path | None:
     parts = _relative_parts(rel_path)
+    if parts is None or parts[0] != "songs":
+        return None
     songs = _songs_directory()
-    if songs is None or parts is None or parts[0] != "songs":
+    if songs is None:
         return None
     return _resolve_public_file(songs, parts[1:])
 

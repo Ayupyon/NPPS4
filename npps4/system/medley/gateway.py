@@ -20,6 +20,7 @@ from .. import item_model
 from .. import live
 from .. import museum
 from .. import reward
+from .. import song_catalog
 from .. import unit
 from .. import user
 
@@ -115,9 +116,14 @@ class NPPSGateway:
             ):
                 raise engine.MFError("song does not match NPPS4 master data")
             folder = (pathlib.Path(server_config.ROOT_DIR) / "resources/beatmaps").resolve()
-            path = (folder / setting.notes_setting_asset).resolve()
-            if not path.is_relative_to(folder) or not path.is_file():
+            parts = song_catalog._relative_parts(setting.notes_setting_asset)
+            if parts is None:
                 raise engine.MFError("missing local beatmap")
+            path = song_catalog.get_beatmap_path(setting.notes_setting_asset)
+            if path is None:
+                path = song_catalog._module_file(folder, parts)
+                if path is None:
+                    raise engine.MFError("missing local beatmap")
             raw = path.read_bytes()
             if hashlib.sha256(raw).hexdigest() != song["chart_sha256"] or len(json.loads(raw)) != song["notes"]:
                 raise engine.MFError("beatmap changed since package creation")

@@ -90,7 +90,12 @@ def get_static_assets_directory() -> pathlib.Path | None:
 def release_pending() -> bool:
     status = get_compiled_assets_directory() / "apply-status.json"
     if not status.is_file():
-        return False
+        root = get_static_assets_directory()
+        if root is None:
+            return False
+        status = root.parent / "event-status.json"
+        if not status.is_file():
+            return False
     return json.loads(status.read_bytes())["state"] in ("checking", "failed")
 
 

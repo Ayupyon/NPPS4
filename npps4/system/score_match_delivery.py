@@ -15,8 +15,7 @@ from ..download import event_presentation
 from typing import Any
 
 ROOT = pathlib.Path(config.ROOT_DIR)
-store = event_presentation.Store(ROOT)
-store.catalog = config.event_directory() / "score_match_presentation.json"
+store = event_presentation.Store(ROOT, "score_match_presentation.json")
 
 
 def marker(context: idol.SchoolIdolParams) -> bool | None:

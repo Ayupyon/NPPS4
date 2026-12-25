@@ -241,7 +241,7 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
         self.release = self.root / "release"
         self.directory = self.release / "units"
         self.package = make_bundle(self.directory, asset=True)
-        self.enterContext(unittest.mock.patch.object(config, "get_static_assets_directory", return_value=self.release))
+        self.enterContext(unittest.mock.patch.object(config, "get_base_assets_directory", return_value=self.release))
         self.request = fastapi.Request(
             {
                 "type": "http",
@@ -303,11 +303,90 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(unit_catalog.UnitCatalogError):
                 download.get_db_path("unit")
 
+    async def test_layered_curves_baseline_rollback_and_corrupt_entries(self):
+        base = self.root / "base"
+        base_units = base / "units"
+        make_bundle(base_units)
+        shutil.rmtree(base_units / "client")
+        with contextlib.closing(sqlite3.connect(base_units / "unit.db_")) as database, database:
+            database.executemany(
+                "INSERT INTO unit_level_up_pattern_m VALUES (0, ?, 0, 0, 0, 0, 0, 0, 0, 0)",
+                [(level,) for level in range(1, 101)],
+            )
+        with contextlib.closing(sqlite3.connect(base_units / "unit_catalog.sqlite")) as index, index:
+            index.execute("DELETE FROM unit_limit_curves")
+            index.execute("UPDATE units SET unit_level_limit_id = NULL")
+        metadata_path = base_units / "catalog_meta.json"
+        metadata = json.loads(metadata_path.read_bytes())
+        metadata["unit_level_limit_ids"] = {}
+        metadata_path.write_text(json.dumps(metadata))
+        compiled = self.root / "compiled"
+        first = compiled / "releases/first"
+        second = compiled / "releases/second"
+        make_bundle(first / "units")
+        second_package = make_bundle(second / "units")
+        with contextlib.closing(sqlite3.connect(second / "units/unit.db_")) as database, database:
+            database.execute(
+                "INSERT INTO unit_level_limit_m SELECT 2, unit_level_limit_group_id, enhanced_max_level, weight "
+                "FROM unit_level_limit_m WHERE unit_level_limit_id=1"
+            )
+            database.execute(
+                "INSERT INTO unit_level_limit_pattern_m SELECT 2, unit_level, next_exp, hp_diff, smile_diff, "
+                "pure_diff, cool_diff, merge_exp, merge_cost, sale_price "
+                "FROM unit_level_limit_pattern_m WHERE unit_level_limit_id=1"
+            )
+        with contextlib.closing(sqlite3.connect(second / "units/unit_catalog.sqlite")) as index, index:
+            index.execute("UPDATE unit_limit_curves SET unit_level_limit_id = 2")
+            index.execute("UPDATE units SET unit_level_limit_id = 2 WHERE unit_id = 132")
+        second_metadata = second / "units/catalog_meta.json"
+        value = json.loads(second_metadata.read_bytes())
+        value["unit_level_limit_ids"] = {"132": 2}
+        second_metadata.write_text(json.dumps(value))
+        second_package.unlink()
+        temporary = second / "units/client/update/unit_db_temp.zip"
+        write_zip(temporary, {"db/unit/unit.db_": (second / "units/unit.db_").read_bytes()})
+        temporary.rename(temporary.with_name(f"unit_db_{hashlib.sha256(temporary.read_bytes()).hexdigest()[:8]}.zip"))
+        with (
+            unittest.mock.patch.object(config, "get_base_assets_directory", return_value=base),
+            unittest.mock.patch.object(config, "get_compiled_assets_directory", return_value=compiled),
+        ):
+            self.assertEqual(unit_catalog.get_unit_level_limit_id(132), 1)
+            self.assertEqual(unit_catalog.get_unit_level_limit_id(200), 0)
+            self.assertIsNone(unit_catalog.get_unit_db_update_package())
+            self.assertEqual(unit_catalog.get_update_packages(), [])
+            for generation, curve in ((first, 1), (second, 2), (first, 1)):
+                link = compiled / "next"
+                link.symlink_to(generation, target_is_directory=True)
+                link.replace(compiled / "current")
+                self.assertEqual(unit_catalog.get_unit_level_limit_id(132), curve)
+                self.assertEqual(unit_catalog.get_unit_db_path(), generation / "units/unit.db_")
+            (compiled / "current").unlink()
+            self.assertEqual(unit_catalog.get_unit_level_limit_id(132), 1)
+            (compiled / "current").symlink_to(base, target_is_directory=True)
+            with self.assertRaises(unit_catalog.UnitCatalogError):
+                unit_catalog.get_bundle()
+            (compiled / "current").unlink()
+            (compiled / "current").mkdir()
+            (compiled / "current/units").symlink_to(compiled / "missing")
+            with self.assertRaises(unit_catalog.UnitCatalogError):
+                unit_catalog.get_bundle()
+            (compiled / "current/units").unlink()
+            (compiled / "current/manifest.json").write_text(json.dumps({"modules": {"units": {}}}))
+            with self.assertRaises(unit_catalog.UnitCatalogError):
+                unit_catalog.get_bundle()
+            (compiled / "current/manifest.json").unlink()
+            with contextlib.closing(sqlite3.connect(base_units / "unit.db_")) as database, database:
+                database.execute(
+                    "DELETE FROM unit_level_limit_pattern_m WHERE unit_level_limit_id=1 AND unit_level=100"
+                )
+            with self.assertRaises(unit_catalog.UnitCatalogError):
+                unit_catalog.get_bundle()
+
     async def test_asset_manifest_matches_catalog_overrides_and_custom_art(self):
         release = self.root / "custom-release"
         directory = release / "units"
         make_bundle(directory, asset=True, custom=True)
-        with unittest.mock.patch.object(config, "get_static_assets_directory", return_value=release):
+        with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=release):
             bundle = unit_catalog.get_bundle()
             assert bundle is not None
             self.assertEqual(set(bundle.assets.assets), {VIRTUAL, CUSTOM_MAIN, CUSTOM_AWAKENED})
@@ -340,7 +419,7 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
                     shutil.copytree(directory, damaged / "units")
                     replace_asset_manifest(damaged / "units", incomplete)
                     with (
-                        unittest.mock.patch.object(config, "get_static_assets_directory", return_value=damaged),
+                        unittest.mock.patch.object(config, "get_base_assets_directory", return_value=damaged),
                         self.assertRaisesRegex(unit_catalog.UnitCatalogError, "manifest differs"),
                     ):
                         download.get_db_path("unit")
@@ -364,7 +443,7 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
                     record["path"] = new_path.relative_to(directory).as_posix()
                     replace_asset_manifest(directory, assets)
                     with (
-                        unittest.mock.patch.object(config, "get_static_assets_directory", return_value=release),
+                        unittest.mock.patch.object(config, "get_base_assets_directory", return_value=release),
                         self.assertRaisesRegex(unit_catalog.UnitCatalogError, "Invalid unit asset record"),
                     ):
                         download.get_db_path("unit")
@@ -375,7 +454,7 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(custom=custom):
                 release = self.root / f"minimal-{custom}"
                 make_bundle(release / "units", custom=custom, awakened=False)
-                with unittest.mock.patch.object(config, "get_static_assets_directory", return_value=release):
+                with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=release):
                     bundle = unit_catalog.get_bundle()
                     assert bundle is not None
                     self.assertEqual(set(bundle.assets.assets), {CUSTOM_MAIN} if custom else set())
@@ -408,7 +487,7 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
                     )
                 replace_asset_manifest(release / "units", manifest)
                 with (
-                    unittest.mock.patch.object(config, "get_static_assets_directory", return_value=release),
+                    unittest.mock.patch.object(config, "get_base_assets_directory", return_value=release),
                     self.assertRaisesRegex(unit_catalog.UnitCatalogError, "Invalid unit catalog row"),
                 ):
                     download.get_db_path("unit")
@@ -464,7 +543,7 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
                 else:
                     next((directory / "assets").glob("*.png")).write_bytes(b"x" * len(PNG))
                 with (
-                    unittest.mock.patch.object(config, "get_static_assets_directory", return_value=path),
+                    unittest.mock.patch.object(config, "get_base_assets_directory", return_value=path),
                     self.assertRaises(unit_catalog.UnitCatalogError),
                 ):
                     download.get_db_path("unit")
@@ -505,7 +584,7 @@ class UnitCatalogTests(unittest.IsolatedAsyncioTestCase):
                     ) as connection, connection:
                         connection.execute(statement)
                     with (
-                        unittest.mock.patch.object(config, "get_static_assets_directory", return_value=release),
+                        unittest.mock.patch.object(config, "get_base_assets_directory", return_value=release),
                         self.assertRaises(unit_catalog.UnitCatalogError),
                     ):
                         download.get_db_path("unit")
@@ -549,7 +628,7 @@ class CompiledUnitRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.legacy = self.root / "legacy"
         self.legacy.mkdir()
         self.switch(self.edited)
-        self.enterContext(unittest.mock.patch.object(config, "get_static_assets_directory", return_value=self.current))
+        self.enterContext(unittest.mock.patch.object(config, "get_base_assets_directory", return_value=self.current))
         self.backend = unittest.mock.Mock()
         self.backend.get_db_path.return_value = str(self.baseline / "units/unit.db_")
         self.enterContext(unittest.mock.patch.object(download, "CURRENT_BACKEND", self.backend))

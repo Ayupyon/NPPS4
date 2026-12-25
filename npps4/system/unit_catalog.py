@@ -24,7 +24,7 @@ class UnitCatalogError(RuntimeError):
 class UnitBundle:
     directory: pathlib.Path
     database: pathlib.Path
-    package: pathlib.Path
+    package: pathlib.Path | None
     asset_package: pathlib.Path | None
     assets: song_catalog.AssetManifest
     limits: dict[int, int]
@@ -137,11 +137,19 @@ def _read_assets(directory: pathlib.Path) -> tuple[dict, tuple[pathlib.Path, ...
     return assets, tuple(files)
 
 
-def _package(directory: pathlib.Path) -> pathlib.Path:
+def _package(directory: pathlib.Path) -> pathlib.Path | None:
     update = directory / "client" / "update"
-    if update.is_symlink() or (directory / "client").is_symlink() or not update.is_dir():
-        raise ValueError("Missing unit update directory")
+    if update.is_symlink() or (directory / "client").is_symlink():
+        raise ValueError("Unsafe unit update directory")
+    if (directory / "client").exists() and not (directory / "client").is_dir():
+        raise ValueError("Invalid unit client directory")
+    if not update.exists():
+        return None
+    if not update.is_dir():
+        raise ValueError("Invalid unit update directory")
     candidates = sorted(update.glob("unit_db_*.zip"))
+    if not candidates:
+        return None
     if len(candidates) != 1 or re.fullmatch(r"unit_db_[0-9a-f]{8}\.zip", candidates[0].name) is None:
         raise ValueError("Expected exactly one named unit database update package")
     return _required_file(directory, f"client/update/{candidates[0].name}")
@@ -159,7 +167,7 @@ def _catalog_json(value: object) -> object:
 
 def _validate_catalog_contents(
     native: sqlite3.Connection, index: sqlite3.Connection
-) -> tuple[dict, set[int], set[str]]:
+) -> tuple[dict, set[int], set[str], bool]:
     documents = {}
     for name, value in index.execute("SELECT name, document_json FROM catalog_documents"):
         if not isinstance(name, str) or not name or name in documents:
@@ -174,6 +182,7 @@ def _validate_catalog_contents(
     native_rows = {row["unit_id"]: dict(row) for row in native.execute("SELECT * FROM unit_m")}
     indexed = {}
     custom_ids = set()
+    has_overrides = False
     asset_paths: set[str] = set()
     expected_relations = {"unit_tags": set(), "unit_albums": set()}
     for values in index.execute("SELECT * FROM units"):
@@ -183,6 +192,7 @@ def _validate_catalog_contents(
             raise ValueError("Native and catalog unit identities differ")
         card = _catalog_json(row["card_json"])
         override = _catalog_json(row["override_json"])
+        has_overrides = has_overrides or bool(override)
         stored_native = _catalog_json(row["native_json"])
         if (
             type(row["is_custom"]) is not int
@@ -223,12 +233,12 @@ def _validate_catalog_contents(
         rows = index.execute(f"SELECT * FROM {table}").fetchall()
         if len(rows) != len(set(rows)) or set(rows) != expected:
             raise ValueError(f"Invalid unit catalog relationship table: {table}")
-    return indexed, custom_ids, asset_paths
+    return indexed, custom_ids, asset_paths, has_overrides
 
 
 def _validate_databases(
-    database: pathlib.Path, catalog: pathlib.Path, metadata: dict
-) -> tuple[dict[int, int], list[dict], set[str]]:
+    database: pathlib.Path, catalog: pathlib.Path, metadata: dict, baseline: bool
+) -> tuple[dict[int, int], list[dict], set[str], bool]:
     with (
         contextlib.closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as native,
         contextlib.closing(sqlite3.connect(catalog.as_uri() + "?mode=ro", uri=True)) as index,
@@ -249,7 +259,7 @@ def _validate_databases(
         for table, columns in _CATALOG_COLUMNS.items():
             if tuple(row[1] for row in index.execute(f'PRAGMA table_info("{table}")')) != columns:
                 raise ValueError(f"Invalid unit catalog columns: {table}")
-        indexed, custom_ids, asset_paths = _validate_catalog_contents(native, index)
+        indexed, custom_ids, asset_paths, has_overrides = _validate_catalog_contents(native, index)
         curve_rows = index.execute("SELECT unit_id, unit_level_limit_id FROM unit_limit_curves").fetchall()
         curves = dict(curve_rows)
         expected = {identity: curve for identity, curve in indexed.items() if curve is not None}
@@ -270,6 +280,20 @@ def _validate_databases(
                 "FROM unit_level_limit_pattern_m GROUP BY unit_level_limit_id"
             )
         }
+        eligible = {
+            identity
+            for (identity,) in native.execute(
+                "SELECT u.unit_id FROM unit_m AS u "
+                "JOIN unit_level_up_pattern_m AS p ON p.unit_level_up_pattern_id = u.unit_level_up_pattern_id "
+                "WHERE u.rarity = 4 GROUP BY u.unit_id HAVING COUNT(*) = 100"
+            )
+        }
+        if baseline and not curves and not metadata["unit_level_limit_ids"] and not custom_ids and not has_overrides:
+            if 1 not in valid_curves or patterns.get(1) != (401, 100, 500):
+                raise ValueError("Default unit level limit curve is missing or incomplete")
+            curves = dict.fromkeys(eligible, 1)
+        elif not eligible <= curves.keys():
+            raise ValueError("Unit level limit mappings omit limit-capable units")
         if any(curve not in valid_curves or patterns.get(curve) != (401, 100, 500) for curve in curves.values()):
             raise ValueError("Mapped unit level limit curve is missing or incomplete")
         custom_cards = []
@@ -300,7 +324,7 @@ def _validate_databases(
                                 "asset": asset,
                             }
                         )
-        return curves, custom_cards, asset_paths
+        return curves, custom_cards, asset_paths, has_overrides
 
 
 def _validate_assets(directory: pathlib.Path, assets: dict, files: tuple[pathlib.Path, ...]) -> pathlib.Path | None:
@@ -328,7 +352,8 @@ def _validate_assets(directory: pathlib.Path, assets: dict, files: tuple[pathlib
 @functools.lru_cache(maxsize=8)
 def _validate_bundle(
     directory: pathlib.Path,
-    package: pathlib.Path,
+    package: pathlib.Path | None,
+    baseline: bool,
     files: tuple[pathlib.Path, ...],
     signatures: tuple[tuple[int, int, int, int, int], ...],
 ) -> UnitBundle:
@@ -344,17 +369,19 @@ def _validate_bundle(
         or not isinstance(metadata.get("unit_level_limit_ids"), dict)
     ):
         raise ValueError("Invalid unit catalog metadata")
-    limits, custom_cards, expected_assets = _validate_databases(database, catalog, metadata)
+    limits, custom_cards, expected_assets, has_overrides = _validate_databases(database, catalog, metadata, baseline)
     assets, current_asset_files = _read_assets(directory)
     if tuple(asset_files) != current_asset_files:
         raise ValueError("Unit asset files changed during validation")
     if set(assets) != expected_assets:
         raise ValueError("Unit asset manifest differs from catalog artwork and overrides")
     asset_package = _validate_assets(directory, assets, current_asset_files)
-    if _digest(package)[:8] != package.stem.removeprefix("unit_db_"):
-        raise ValueError("Unit database package checksum differs from its name")
-    expected = {"db/unit/unit.db_": {"size": database.stat().st_size, "sha256": _digest(database)}}
     sidecar = directory / "custom_card_art.json"
+    if package is None and (
+        not baseline or custom_cards or has_overrides or assets or sidecar.exists() or sidecar.is_symlink()
+    ):
+        raise ValueError("Missing unit database update package")
+    expected = {"db/unit/unit.db_": {"size": database.stat().st_size, "sha256": _digest(database)}}
     if custom_cards or sidecar.exists() or sidecar.is_symlink():
         sidecar = _required_file(directory, "custom_card_art.json")
         value = json.loads(sidecar.read_bytes())
@@ -366,7 +393,10 @@ def _validate_bundle(
         ):
             raise ValueError("Invalid custom card artwork sidecar")
         expected["db/unit/custom_card_art.json"] = {"size": sidecar.stat().st_size, "sha256": _digest(sidecar)}
-    item_catalog._verify_item_zip(package, expected)
+    if package is not None:
+        if _digest(package)[:8] != package.stem.removeprefix("unit_db_"):
+            raise ValueError("Unit database package checksum differs from its name")
+        item_catalog._verify_item_zip(package, expected)
     return UnitBundle(
         directory,
         database,
@@ -379,20 +409,14 @@ def _validate_bundle(
 
 def get_bundle() -> UnitBundle | None:
     """Return the active bundle; fall back only when the units module is absent."""
-    root = song_catalog._static_assets_root()
-    if root is None:
-        return None
-    directory = root / "units"
+    directory = None
     try:
-        manifest = root / "manifest.json"
-        declared = False
-        if manifest.exists():
-            value = json.loads(manifest.read_bytes())
-            declared = "units" in value.get("modules", {})
-        if not directory.exists() and not directory.is_symlink() and not declared:
+        directory = song_catalog.module_root("units")
+        if directory is None:
             return None
         if directory.is_symlink() or not directory.is_dir():
             raise ValueError("Units directory is missing or is a symlink")
+        baseline = song_catalog.is_base_module(directory, "units")
         database = _required_file(directory, "unit.db_")
         catalog = _required_file(directory, "unit_catalog.sqlite")
         metadata = _required_file(directory, "catalog_meta.json")
@@ -400,10 +424,10 @@ def get_bundle() -> UnitBundle | None:
         _, asset_files = _read_assets(directory)
         files = (database, catalog, metadata, *asset_files)
         sidecar = directory / "custom_card_art.json"
-        signatures = tuple(item_catalog._signature(path) for path in (*files, package))
+        signatures = tuple(item_catalog._signature(path) for path in (*files, *((package,) if package else ())))
         if sidecar.exists() or sidecar.is_symlink():
             signatures += (item_catalog._signature(_required_file(directory, "custom_card_art.json")),)
-        return _validate_bundle(directory, package, files, signatures)
+        return _validate_bundle(directory, package, baseline, files, signatures)
     except (
         OSError,
         RuntimeError,
@@ -456,7 +480,7 @@ def get_update_packages() -> list[tuple[pathlib.Path, int]]:
 
 def get_unit_db_update_package() -> tuple[pathlib.Path, int] | None:
     bundle = get_bundle()
-    return (bundle.package, bundle.package.stat().st_size) if bundle else None
+    return (bundle.package, bundle.package.stat().st_size) if bundle and bundle.package else None
 
 
 def get_unit_assets_update_package() -> tuple[pathlib.Path, int] | None:

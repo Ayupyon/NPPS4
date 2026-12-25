@@ -72,9 +72,9 @@ async def get_update_files(
     global CURRENT_BACKEND
     assert CURRENT_BACKEND is not None
     if CURRENT_BACKEND is none_backend and (
-        song_catalog.get_live_db_update_package() is not None
-        or item_catalog.get_item_db_update_package() is not None
-        or unit_catalog.get_unit_db_update_package() is not None
+        song_catalog.get_live_db_path() is not None
+        or item_catalog.get_item_db_path() is not None
+        or unit_catalog.get_unit_db_path() is not None
     ):
         return []
     return await CURRENT_BACKEND.get_update_files(request, platform, from_client_version)

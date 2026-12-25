@@ -1,3 +1,4 @@
+import asyncio
 import contextlib
 import errno
 import fcntl
@@ -22,6 +23,10 @@ import pydantic_settings
 import npps4.config.config as config
 import npps4.config.data as config_data
 import npps4.static_assets.fetch as fetch
+
+from npps4 import idoltype
+from npps4.download import download
+from npps4.system import item_catalog, song_catalog, unit_catalog
 
 
 class ConfigurationTest(unittest.TestCase):
@@ -160,6 +165,10 @@ class ConfigurationTest(unittest.TestCase):
             for state, expected in (("checking", True), ("failed", True), ("active", False)):
                 (compiled / "apply-status.json").write_text(json.dumps({"state": state}))
                 self.assertEqual(config.release_pending(), expected)
+            (compiled / "event-status.json").write_text('{"state":"checking"}')
+            self.assertFalse(config.release_pending())
+            (compiled / "apply-status.json").unlink()
+            self.assertTrue(config.release_pending())
             settings.static_assets.overlay_db = str(self.root / "absolute.db")
             self.assertEqual(config.get_overlay_db_path(), self.root / "absolute.db")
 
@@ -697,3 +706,39 @@ fetch.install_release('web', 'v3', pathlib.Path(sys.argv[1]), from_dir=pathlib.P
         fetch._check_databases(current)
         self.assertTrue((current / "previews/manifest.json").is_file())
         self.assertIsNotNone(next((current / "previews/images").rglob("*.webp"), None))
+        with (
+            unittest.mock.patch.object(config, "get_base_assets_directory", return_value=current),
+            unittest.mock.patch.object(config, "get_compiled_assets_directory", return_value=self.root / "compiled"),
+            unittest.mock.patch.object(download, "CURRENT_BACKEND", download.none_backend),
+        ):
+            bundle = unit_catalog.get_bundle()
+            self.assertIsNotNone(bundle)
+            self.assertEqual(bundle.database, (current / "units/unit.db_").resolve())
+            self.assertIsNone(bundle.package)
+            self.assertEqual(len(bundle.limits), 1603)
+            self.assertEqual(set(bundle.limits.values()), {1})
+            with contextlib.closing(sqlite3.connect(bundle.database)) as database:
+                regular = database.execute("SELECT unit_id FROM unit_m WHERE rarity != 4 LIMIT 1").fetchone()[0]
+                non_limit_ur = database.execute(
+                    "SELECT u.unit_id FROM unit_m AS u WHERE u.rarity = 4 AND "
+                    "(SELECT count(*) FROM unit_level_up_pattern_m AS p "
+                    "WHERE p.unit_level_up_pattern_id = u.unit_level_up_pattern_id) != 100 LIMIT 1"
+                ).fetchone()
+            self.assertEqual(unit_catalog.get_unit_level_limit_id(next(iter(bundle.limits))), 1)
+            self.assertEqual(unit_catalog.get_unit_level_limit_id(regular), 0)
+            self.assertIsNotNone(non_limit_ur)
+            self.assertEqual(unit_catalog.get_unit_level_limit_id(non_limit_ur[0]), 0)
+            self.assertEqual(item_catalog.get_item_db_path(), (current / "items/item.db_").resolve())
+            self.assertEqual(song_catalog.get_live_db_path(), (current / "songs/live.db_").resolve())
+            beatmaps = current / "songs/beatmaps"
+            beatmap = next(beatmaps.rglob("*.json"))
+            self.assertEqual(song_catalog.get_beatmap_path(beatmap.relative_to(beatmaps).as_posix()), beatmap.resolve())
+            manifest = song_catalog._load_file_model(
+                song_catalog._OfficialPreviewManifest, (current / "previews/manifest.json").resolve()
+            )
+            english = next(name for name in manifest.items if name.startswith("en/assets/image/live/"))
+            reordered = "assets/image/live/en/" + english.removeprefix("en/assets/image/live/")
+            first = song_catalog.get_official_preview(english)
+            self.assertIsNotNone(first)
+            self.assertEqual(song_catalog.get_official_preview(reordered), first)
+            self.assertEqual(asyncio.run(download.get_update_files(None, idoltype.PlatformType.Android, (59, 3))), [])

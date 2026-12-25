@@ -1,16 +1,35 @@
 """One mission reward per successful live; published, rounded category probabilities."""
 
 import json
+import pathlib
 import secrets
 
 from ..config import config
 
-_table_path = config.event_directory() / "team_duty_mission_drops.json"
-TABLE = json.loads(_table_path.read_bytes()) if _table_path.is_file() else {}
 GRADES = ("SSS", "SS", "S", "A", "B", "C")
 
 
+def _read_table(directory: pathlib.Path) -> dict:
+    path = directory / "team_duty_mission_drops.json"
+    return json.loads(path.read_bytes()) if path.is_file() else {}
+
+
+_table_directory = config.event_directory().resolve()
+TABLE = _read_table(_table_directory)
+
+
+def refresh_table() -> None:
+    global _table_directory
+    directory = config.event_directory().resolve()
+    if directory != _table_directory:
+        table = _read_table(directory)
+        TABLE.clear()
+        TABLE.update(table)
+        _table_directory = directory
+
+
 def select_category(difficulty: int, grade: str, roll: int) -> str:
+    refresh_table()
     if not 0 <= roll < TABLE["total_weight"]:
         raise ValueError("mission reward roll out of range")
     for category, weight in zip(TABLE["categories"], TABLE["rows"][str(difficulty)][grade]["weights"]):
@@ -21,6 +40,7 @@ def select_category(difficulty: int, grade: str, roll: int) -> str:
 
 
 def draw(difficulty: int, grade: str, version: str) -> dict | None:
+    refresh_table()
     if version == "none" or grade == "D":
         return None
     if version != TABLE["version"] or grade not in GRADES:

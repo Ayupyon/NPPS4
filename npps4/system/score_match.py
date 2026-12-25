@@ -56,8 +56,22 @@ def shared_rules(name: str) -> dict:
 
 SCORING = shared_rules("score_match_scoring")
 PLAY_OPTIONS = shared_rules("score_match_play_options")
+_rules_directory = config.event_directory().resolve()
 TECHNICAL_SESSION_TTL = 21600
 technical_sessions: dict[bytes, float] = {}
+
+
+def refresh_shared_rules() -> None:
+    global _rules_directory
+    directory = config.event_directory().resolve()
+    if directory != _rules_directory:
+        scoring = shared_rules("score_match_scoring")
+        play_options = shared_rules("score_match_play_options")
+        SCORING.clear()
+        SCORING.update(scoring)
+        PLAY_OPTIONS.clear()
+        PLAY_OPTIONS.update(play_options)
+        _rules_directory = directory
 
 
 def technical_capable(c: Any) -> bool:
@@ -326,6 +340,7 @@ def match_wire(r: Any):
 
 
 async def play_policy(c: idol.BasicSchoolIdolContext, rules: dict[str, Any]) -> dict[str, Any]:
+    refresh_shared_rules()
     effective = play.policy(
         rules,
         PLAY_OPTIONS | ({"song_pool_mode": rules["song_pool_mode"]} if "song_pool_mode" in rules else {}),
@@ -395,6 +410,7 @@ async def matching(c: idol.SchoolIdolUserParams, request: MatchRequest) -> Wire:
     if not user.has_energy(u, cost):
         # Native Battle.showDifficultyDialog handles 3402 with recoverFacade.
         raise idol.error.by_code(idol.error.ERROR_CODE_LIVE_NOT_ENOUGH_CURRENT_ENERGY)
+    refresh_shared_rules()
     scoring_rules = (
         copy.deepcopy(SCORING) | {"event_instance": p["instance"]}
         if SCORING and SCORING.get("event_instance", p["instance"]) == p["instance"]

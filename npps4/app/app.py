@@ -35,13 +35,15 @@ def todo_main_page():
     return fastapi.responses.RedirectResponse("/main.php/api")
 
 
-_event_root = config.event_directory().resolve()
-_event_revision = _event_root.parent.name if _event_root.parent.is_dir() else "empty"
-
-
 @core.get("/event-health", include_in_schema=False)
 def event_health():
-    return {"revision": _event_revision}
+    current = config.get_compiled_assets_directory() / "current"
+    base = config.get_base_assets_directory()
+    if current.is_dir():
+        return {"revision": current.resolve().name}
+    if base is not None and base.is_dir():
+        return {"revision": base.resolve().name}
+    return {"revision": "empty"}
 
 
 @core.middleware("http")
@@ -59,10 +61,12 @@ def static_asset_file(asset_path: str) -> fastapi.responses.FileResponse:
         or unit_catalog.resolve_public_file(asset_path)
     )
     if asset_path.startswith("events/client/"):
-        candidate = (_event_root.parent / asset_path).resolve()
+        event_root = config.event_directory().resolve()
+        parts = song_catalog._relative_parts(asset_path.removeprefix("events/"))
+        candidate = song_catalog._module_file(event_root, parts) if parts else None
         if (
-            candidate.is_relative_to(_event_root / "client")
-            and candidate.is_file()
+            candidate
+            and candidate.is_relative_to(event_root / "client")
             and candidate.suffix in (".zip", ".texb", ".imag")
         ):
             path = candidate

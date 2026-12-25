@@ -1,7 +1,9 @@
 import hashlib
 import json
+import os
 import pathlib
 import tempfile
+import types
 import unittest
 import unittest.mock
 import zipfile
@@ -22,7 +24,8 @@ from npps4.db import main
 from npps4.download import dltype, download
 from npps4.game import rlive
 from npps4.idol import error, session
-from npps4.system import beatmap, live, song_catalog
+from npps4.system import beatmap, item_catalog, live, score_match_delivery, song_catalog, unit_catalog
+from npps4.system.medley import engine, gateway
 
 
 class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
@@ -35,7 +38,9 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
         self.current.symlink_to(release, target_is_directory=True)
         self.enterContext(
             unittest.mock.patch.object(
-                config.CONFIG_DATA, "static_assets", config_data.StaticAssets(dir=str(self.current))
+                config.CONFIG_DATA,
+                "static_assets",
+                config_data.StaticAssets(base_dir=str(self.current), compiled_dir=str(self.directory / "compiled")),
             )
         )
         self.database = self.songs / "live.db_"
@@ -119,26 +124,19 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(TomlSettings().static_assets, config_data.StaticAssets())
         settings.write_text(
             '[download]\nbackend = "none"\n'
-            '[static_assets]\ndir = "configured"\npublic_asset_base_url = "/game-assets"\n'
-            'preview_audio_cache_dir = "preview-cache"\npreview_audio_cache_max_mb = 0\n'
-            '[static_assets.github]\nrepo = "example/assets"\nbranch = "preview"\n'
-            'token_env = "OPTIONAL_TOKEN"\nsync_trigger_file = "/runtime/trigger"\n'
+            '[static_assets]\nbase_dir = "configured"\ncompiled_dir = "compiled"\n'
+            'public_asset_base_url = "/game-assets"\npreview_audio_cache_dir = "preview-cache"\n'
+            "preview_audio_cache_max_mb = 0\n"
         )
-        self.assertEqual(
-            TomlSettings().static_assets.model_dump(),
-            {
-                "dir": "configured",
-                "public_asset_base_url": "/game-assets",
-                "preview_audio_cache_dir": "preview-cache",
-                "preview_audio_cache_max_mb": 0,
-                "github": {
-                    "repo": "example/assets",
-                    "branch": "preview",
-                    "token_env": "OPTIONAL_TOKEN",
-                    "sync_trigger_file": "/runtime/trigger",
-                },
-            },
-        )
+        values = TomlSettings().static_assets
+        self.assertEqual(values.base_dir, "configured")
+        self.assertEqual(values.compiled_dir, "compiled")
+        self.assertEqual(values.public_asset_base_url, "/game-assets")
+        self.assertEqual(values.preview_audio_cache_dir, "preview-cache")
+        self.assertEqual(values.preview_audio_cache_max_mb, 0)
+        settings.write_text('[static_assets]\ndir = "deprecated"\n')
+        with self.assertRaisesRegex(ValueError, "deprecated"):
+            TomlSettings()
 
         backend = unittest.mock.Mock()
         backend.get_server_version.return_value = (59, 4)
@@ -163,10 +161,13 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             self.beatmap_file.unlink()
             self.assertEqual(await beatmap.get_beatmap_data(self.beatmap_name, context), [])
             self.database.unlink()
+            with self.assertRaises(song_catalog.SongCatalogError):
+                download.get_db_path("live")
+            self.songs.rename(self.songs.with_name("removed-songs"))
             for directory in (str(self.current), ""):
                 with (
                     self.subTest(directory=directory),
-                    unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "dir", directory),
+                    unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "base_dir", directory),
                 ):
                     self.assertIsNone(song_catalog.get_live_db_path())
                     self.assertEqual(download.get_db_path("live"), "overlay.db_")
@@ -212,6 +213,274 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(response.content, self.asset_data)
             response = await client.get("/game-assets/songs/client/live_packages/1.zip")
             self.assertEqual(response.content, self.custom_zip.read_bytes())
+
+    async def test_layered_songs_beatmaps_previews_and_audio_index(self) -> None:
+        compiled = pathlib.Path(config.CONFIG_DATA.static_assets.compiled_dir)
+        generation = compiled / "releases/second"
+        songs = generation / "songs"
+        songs.mkdir(parents=True)
+        (songs / "live.db_").write_bytes(b"overlay database")
+        (compiled / "current").symlink_to(generation, target_is_directory=True)
+        self.assertEqual(song_catalog.get_live_db_path(), songs / "live.db_")
+        self.assertEqual(song_catalog.get_beatmap_path(self.beatmap_name), self.beatmap_file)
+        overlay_beatmap = songs / "beatmaps" / self.beatmap_name
+        overlay_beatmap.parent.mkdir(parents=True)
+        overlay_beatmap.write_text("[]")
+        self.assertEqual(song_catalog.get_beatmap_path(self.beatmap_name), overlay_beatmap)
+        overlay_beatmap.unlink()
+        overlay_beatmap.symlink_to(self.directory / "outside")
+        (self.directory / "outside").write_text("[]")
+        self.assertEqual(song_catalog.get_beatmap_path(self.beatmap_name), self.beatmap_file)
+
+        audio_key = "assets/sound/live/test.wav"
+        (self.songs / "official_audio_index.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "base_url": "https://example.test/",
+                    "entries": {
+                        audio_key: {
+                            "url": "https://example.test/audio.zip",
+                            "member": "audio.wav",
+                            "local_header_offset": 0,
+                            "compressed_size": 1,
+                            "uncompressed_size": 1,
+                            "compress_type": 0,
+                            "crc32": 0,
+                        }
+                    },
+                }
+            )
+        )
+        self.assertEqual(song_catalog.get_official_audio_index_entry(audio_key).member, "audio.wav")
+        preview = self.current.resolve() / "previews"
+        (preview / "images").mkdir(parents=True)
+        (preview / "images/a.webp").write_bytes(b"webp")
+        english = "en/assets/image/live/fixture.png"
+        (preview / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "items": {
+                        english: {
+                            "file": "images/a.webp",
+                            "content_type": "image/webp",
+                            "size": 4,
+                            "sha256": hashlib.sha256(b"webp").hexdigest(),
+                        }
+                    },
+                }
+            )
+        )
+        first = song_catalog.get_official_preview(english)
+        self.assertIsNotNone(first)
+        self.assertEqual(song_catalog.get_official_preview("assets/image/live/en/fixture.png"), first)
+        self.assertEqual(song_catalog.get_official_preview("external/" + english), first)
+        self.assertIsNone(song_catalog.get_official_preview("en/assets/image/live/../fixture.png"))
+
+    async def test_song_manifest_declarations_fail_closed_and_allow_unrelated_modules(self) -> None:
+        compiled = pathlib.Path(config.CONFIG_DATA.static_assets.compiled_dir)
+        generation = compiled / "current"
+        generation.mkdir(parents=True)
+        manifest = generation / "manifest.json"
+        backend = unittest.mock.Mock()
+        backend.get_db_path.return_value = "legacy-live.db_"
+        backend.get_server_version.return_value = (1, 0)
+        with unittest.mock.patch.object(download, "CURRENT_BACKEND", backend):
+            manifest.write_text(json.dumps({"modules": {"songs": {}}}))
+            with self.assertRaises(song_catalog.SongCatalogError):
+                download.get_db_path("live")
+            backend.get_db_path.assert_not_called()
+
+            manifest.write_text(json.dumps({"modules": {"units": {}}}))
+            (generation / "units").mkdir()
+            self.assertEqual(song_catalog.get_live_db_path(), self.database)
+
+            self.songs.rename(self.songs.with_name("saved-songs"))
+            base_manifest = self.songs.parent / "manifest.json"
+            base_manifest.write_text(json.dumps({"modules": {"songs": {}}}))
+            with self.assertRaises(song_catalog.SongCatalogError):
+                download.get_db_path("live")
+            backend.get_db_path.assert_not_called()
+
+            base_manifest.write_text(json.dumps({"modules": {"units": {}}}))
+            self.assertEqual(download.get_db_path("live"), "legacy-live.db_")
+            backend.get_db_path.assert_called_once_with("live")
+
+    async def test_song_manifest_symlinks_and_invalid_content_fail_closed(self) -> None:
+        compiled = pathlib.Path(config.CONFIG_DATA.static_assets.compiled_dir)
+        generation = compiled / "current"
+        generation.mkdir(parents=True)
+        target = self.directory / "manifest-target.json"
+        target.write_text(json.dumps({"modules": {}}))
+        cases = {
+            "malformed JSON": "{",
+            "missing modules": "{}",
+            "invalid modules": '{"modules": []}',
+            "invalid root": "[]",
+            "symlink": None,
+            "broken symlink": None,
+        }
+        for root in (generation, self.songs.parent):
+            for failure, contents in cases.items():
+                with self.subTest(layer=root.name, failure=failure):
+                    manifest = root / "manifest.json"
+                    if contents is None:
+                        manifest.symlink_to(target if failure == "symlink" else self.directory / "missing.json")
+                    else:
+                        manifest.write_text(contents)
+                    with self.assertRaises(ValueError):
+                        song_catalog.module_root("songs")
+                    with self.assertRaises(song_catalog.SongCatalogError):
+                        song_catalog.get_live_db_path()
+                    with self.assertRaises(unit_catalog.UnitCatalogError):
+                        unit_catalog.get_bundle()
+                    manifest.unlink()
+
+        (generation / "songs").mkdir()
+        (generation / "songs/live.db_").touch()
+        (generation / "manifest.json").write_text("{}")
+        with self.assertRaises(song_catalog.SongCatalogError):
+            song_catalog.get_live_db_path()
+
+    async def test_manifest_read_errors_are_wrapped_by_each_catalog(self) -> None:
+        compiled = pathlib.Path(config.CONFIG_DATA.static_assets.compiled_dir)
+        generation = compiled / "current"
+        generation.mkdir(parents=True)
+        (generation / "manifest.json").write_text(json.dumps({"modules": {}}))
+        with unittest.mock.patch.object(song_catalog, "_manifest_modules", side_effect=OSError("read failed")):
+            for loader, exception in (
+                (song_catalog.get_live_db_path, song_catalog.SongCatalogError),
+                (item_catalog.get_item_db_path, item_catalog.ItemCatalogError),
+                (unit_catalog.get_bundle, unit_catalog.UnitCatalogError),
+            ):
+                with self.subTest(loader=loader.__name__), self.assertRaisesRegex(exception, "read failed"):
+                    loader()
+
+    async def test_unit_only_generation_preserves_other_layers_and_manifest_cache(self) -> None:
+        compiled = pathlib.Path(config.CONFIG_DATA.static_assets.compiled_dir)
+        generation = compiled / "releases/unit-only"
+        (generation / "units").mkdir(parents=True)
+        manifest = generation / "manifest.json"
+        manifest.write_text(json.dumps({"modules": {"units": {}}}))
+        (compiled / "current").symlink_to(generation, target_is_directory=True)
+        staged = compiled / "staged-previews"
+        staged.mkdir()
+        base = self.songs.parent
+        (base / "previews").mkdir()
+        event_client = base / "events/client"
+        event_client.mkdir(parents=True)
+        (event_client / "package.zip").write_bytes(b"base event")
+
+        song_catalog._manifest_modules.cache_clear()
+        self.assertEqual(song_catalog.get_live_db_path(), self.database)
+        self.assertEqual(song_catalog.get_live_db_path(), self.database)
+        self.assertGreater(song_catalog._manifest_modules.cache_info().hits, 0)
+        self.assertEqual(song_catalog.get_beatmap_path(self.beatmap_name), self.beatmap_file)
+        self.assertEqual(song_catalog.preview_roots(), [staged, base / "previews"])
+        self.assertEqual(config.event_directory().resolve(), (base / "events").resolve())
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app.core), base_url="https://test") as client:
+            self.assertEqual((await client.get("/game-assets/events/client/package.zip")).content, b"base event")
+            self.assertEqual((await client.get("/event-health")).json(), {"revision": "unit-only"})
+
+        stat = manifest.stat()
+        replacement = generation / "replacement.json"
+        replacement.write_text(json.dumps({"modules": {"songs": {}}}))
+        self.assertEqual(replacement.stat().st_size, stat.st_size)
+        os.utime(replacement, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        replacement.replace(manifest)
+        with self.assertRaises(song_catalog.SongCatalogError):
+            song_catalog.get_live_db_path()
+
+        manifest.write_text(json.dumps({"modules": {"events": {}}}))
+        self.assertEqual(song_catalog.module_root("events"), generation / "events")
+
+    async def test_medley_verification_prefers_layered_beatmap(self) -> None:
+        setting = types.SimpleNamespace(
+            live_track_id=5, difficulty=3, attribute_icon_id=1, notes_setting_asset=self.beatmap_name
+        )
+        payload = self.beatmap_file.read_bytes()
+        song = {
+            "live_setting_id": 12,
+            "track_id": 5,
+            "difficulty": 3,
+            "attribute": 1,
+            "chart_sha256": hashlib.sha256(payload).hexdigest(),
+            "notes": len(self.notes),
+        }
+        adapter = gateway.NPPSGateway(types.SimpleNamespace())
+        with unittest.mock.patch.object(
+            gateway.live, "get_live_setting", unittest.mock.AsyncMock(return_value=setting)
+        ):
+            self.assertEqual((await adapter.verify_songs([song]))["12"], self.notes)
+            self.beatmap_file.unlink()
+            fallback = self.directory / "resources/beatmaps" / self.beatmap_name
+            fallback.parent.mkdir(parents=True)
+            fallback.write_bytes(payload)
+            with unittest.mock.patch.object(config, "ROOT_DIR", str(self.directory)):
+                self.assertEqual((await adapter.verify_songs([song]))["12"], self.notes)
+            setting.notes_setting_asset = "../outside.json"
+            with self.assertRaises(engine.MFError):
+                await adapter.verify_songs([song])
+
+    async def test_none_backend_accepts_any_active_database_without_update_zips(self) -> None:
+        for active in ("live", "item", "unit"):
+            with (
+                self.subTest(active=active),
+                unittest.mock.patch.object(download, "CURRENT_BACKEND", download.none_backend),
+                unittest.mock.patch.object(
+                    song_catalog, "get_live_db_path", return_value=self.database if active == "live" else None
+                ),
+                unittest.mock.patch.object(
+                    item_catalog, "get_item_db_path", return_value=self.database if active == "item" else None
+                ),
+                unittest.mock.patch.object(
+                    unit_catalog, "get_unit_db_path", return_value=self.database if active == "unit" else None
+                ),
+            ):
+                self.assertEqual(
+                    await download.get_update_files(self.request, idoltype.PlatformType.Android, (59, 3)), []
+                )
+
+    async def test_raw_file_precedence_preserves_request_order(self) -> None:
+        def override(domain: str) -> song_catalog.AssetOverride:
+            return song_catalog.AssetOverride(path=f"assets/{domain}.png", size=1, md5="0" * 32, sha256="0" * 64)
+
+        event_name = "assets/image/event/published/" + "a" * 32 + "/banner.png.imag"
+        event = dltype.BaseInfo(url="https://event.test/banner", size=1, checksums=dltype.Checksum())
+        legacy = dltype.BaseInfo(url="https://legacy.test/file", size=1, checksums=dltype.Checksum())
+        store = unittest.mock.Mock()
+        store.raw_file.return_value = event
+        backend = unittest.mock.Mock()
+        backend.get_raw_files = unittest.mock.AsyncMock(return_value=[legacy])
+        with (
+            unittest.mock.patch.object(download, "CURRENT_BACKEND", backend),
+            unittest.mock.patch.object(download.event_presentation, "protocol_version", return_value=1),
+            unittest.mock.patch.object(download.event_presentation, "get_store", return_value=store),
+            unittest.mock.patch.object(score_match_delivery.store, "read_catalog", return_value={"releases": {}}),
+            unittest.mock.patch.object(
+                unit_catalog,
+                "get_asset_override",
+                side_effect=lambda name: override("unit") if name == "shared" else None,
+            ),
+            unittest.mock.patch.object(
+                item_catalog,
+                "get_asset_override",
+                side_effect=lambda name: override("item") if name in ("shared", "item") else None,
+            ),
+            unittest.mock.patch.object(
+                song_catalog,
+                "get_asset_override",
+                side_effect=lambda name: override("song") if name in ("shared", "item", "song") else None,
+            ),
+        ):
+            files = ["shared", "item", "song", event_name, "legacy"]
+            values = await download.get_raw_files(self.request, idoltype.PlatformType.Android, files)
+        self.assertIn("/units/assets/unit.png", values[0].url)
+        self.assertIn("/items/assets/item.png", values[1].url)
+        self.assertIn("/songs/assets/song.png", values[2].url)
+        self.assertEqual([value.url for value in values[3:]], [event.url, legacy.url])
+        backend.get_raw_files.assert_awaited_once_with(self.request, idoltype.PlatformType.Android, ["legacy"])
 
     async def test_live_db_update_follows_backend_and_server_info_versions(self) -> None:
         database = b"fixture database"
@@ -353,7 +622,9 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(live_engine.dispose)
         self.addAsyncCleanup(main_engine.dispose)
         self.enterContext(
-            unittest.mock.patch.object(master, "sessionmaker", sqlalchemy.ext.asyncio.async_sessionmaker(live_engine))
+            unittest.mock.patch.object(
+                master, "get_sessionmaker", return_value=sqlalchemy.ext.asyncio.async_sessionmaker(live_engine)
+            )
         )
         self.enterContext(
             unittest.mock.patch.object(main, "sessionmaker", sqlalchemy.ext.asyncio.async_sessionmaker(main_engine))
