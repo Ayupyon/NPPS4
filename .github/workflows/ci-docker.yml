@@ -3,6 +3,7 @@ name: Verify and publish server image
 on:
   push:
     branches: [master]
+    tags: ['v*']
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -41,12 +42,10 @@ jobs:
         run: .venv/bin/python -m black -l 120 --check .
       - name: Check Pyright syntax
         run: npx --yes pyright@1.1.414 --pythonpath .venv/bin/python
+      - name: Test CI scripts
+        run: .venv/bin/python -m unittest discover -s .github/tests -p 'test_*.py'
       - name: Run tests with self-contained data
-        env:
-          NPPS4_CONFIG: /dev/null
-          NPPS4_CONFIG_DOWNLOAD_BACKEND: none
-        run: |
-          .venv/bin/python -m unittest tests.test_admin_api tests.test_online_monitor tests.test_master_overlay tests.test_postgresql_migration
+        run: .venv/bin/python .github/scripts/ci_unittest.py
       - name: Verify isolated server and Admin API startup
         run: .venv/bin/python .github/scripts/smoke_startup.py
 
@@ -77,10 +76,10 @@ jobs:
             --mount "type=bind,source=$GITHUB_WORKSPACE/.github/scripts,target=/app/.github/scripts,readonly" \
             npps4:smoke /opt/venv/bin/python /app/.github/scripts/smoke_startup.py --container
 
-  build-and-push:
+  publish:
     needs: build-and-smoke-test
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.created == true && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -88,31 +87,47 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check version event and source tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/release_guard.py tag
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           platforms: arm64
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        id: metadata
         with:
-          images: ghcr.io/${{ github.repository }}
-          flavor: latest=false
-          tags: |
-            type=ref,event=branch
-            type=sha
-            type=raw,value=latest,enable={{is_default_branch}}
+          version: v0.39.1
+      - name: Build the version image without publishing
+        id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          outputs: type=oci,dest=${{ runner.temp }}/server-oci,tar=false
+          build-args: PYTHON_VERSION=${{ env.PYTHON_VERSION }}
+          cache-from: type=gha
+      - name: Verify both image platforms
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          docker buildx imagetools inspect --raw "oci-layout://$RUNNER_TEMP/server-oci@$IMAGE_DIGEST" | jq -e '
+            [.manifests[] | select(.platform.os == "linux") | .platform.architecture] as $platforms |
+            ($platforms | index("amd64") != null) and ($platforms | index("arm64") != null)
+          ' >/dev/null
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          build-args: PYTHON_VERSION=${{ env.PYTHON_VERSION }}
-          tags: ${{ steps.metadata.outputs.tags }}
-          labels: ${{ steps.metadata.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Check again and publish the exact version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python .github/scripts/release_guard.py publish
+          image="${GITHUB_REPOSITORY,,}"
+          docker buildx imagetools create --tag "ghcr.io/$image:$GITHUB_REF_NAME" \
+            "oci-layout://$RUNNER_TEMP/server-oci@$IMAGE_DIGEST"

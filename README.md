@@ -2,9 +2,9 @@ Null-Pointer Private Server: Revisited
 =====
 
 [![Python: 3.14](https://img.shields.io/badge/Python-3.14-blue)](https://www.python.org/)
-[![Static Type Checker: Pyright](https://img.shields.io/badge/Static%20Type%20Checker-Pyright-CEB98F)](https://github.com/microsoft/pyright)
-[![Code Style: Black](https://img.shields.io/badge/Code%20Style-Black-000000.svg)](https://github.com/psf/black)
-[![Build](https://github.com/DarkEnergyProcessor/NPPS4/actions/workflows/main.yml/badge.svg)](https://github.com/DarkEnergyProcessor/NPPS4/actions/workflows/main.yml)
+[![Static Type Checker: Pyright](https://img.shields.io/badge/Static%20Type%20Checker-Pyright-CEB98F)](https://www.npmjs.com/package/pyright)
+[![Code Style: Black](https://img.shields.io/badge/Code%20Style-Black-000000.svg)](https://black.readthedocs.io/)
+[Build workflow](.github/workflows/main.yml) · [Image workflow](.github/workflows/ci-docker.yml)
 
 WIP SIF1 v9.11 private server written in Python 3.12+ using FastAPI.
 
@@ -58,12 +58,28 @@ python -m black -l 120 .
 python -m black -l 120 --check .
 ```
 
-CI also checks types with Pyright. Install Node.js and npm, then use the same Pyright version constraint as CI:
+The [Build workflow](.github/workflows/main.yml) also checks types with Pyright. Install Node.js and npm, then use its version constraint:
 
 ```sh
 npm install -g 'pyright@>1.1.376||<1.1.376'
 pyright
 ```
+
+Versioned server images
+-----
+
+[ci-docker.yml](.github/workflows/ci-docker.yml) verifies pushes to `master`, pull requests targeting `master`, manual runs and pushes matching `v*`. It runs Black, Pyright, CI script tests, self-contained unit tests and isolated game server and Admin API startup checks. It then builds and smoke-tests a local `linux/amd64` image. Branch, PR and manual runs stop after verification.
+
+Only a new, non-forced tag push can publish after these checks. Use `vX.Y.Z` with three decimal integers, no leading zeros except zero itself and no suffix (for example, `v1.2.3`). The publication job checks that the tag still resolves to the tested commit and that the exact GHCR version is unused. A moved tag, existing image or inconclusive lookup blocks publication. The job verifies both `linux/amd64` and `linux/arm64` in the image index, then publishes only the original version tag. It does not update `latest` or `master`. Protect tags and restrict registry writers separately to prevent changes outside CI.
+
+To select a release, set `SERVER_IMAGE` to the full image reference from GHCR including its exact version tag. Inspect both platforms and record the digest before switching.
+
+```sh
+docker buildx imagetools inspect "$SERVER_IMAGE"
+docker pull "$SERVER_IMAGE"
+```
+
+Choose a compatible `web-management` release independently. Back up the player database and export the overlay database before switching. Keep the previous verified image and web version together for recovery. Overlay rollback affects catalog data only. The existing `deploy` watchers still target older channels. Migration to tag-based cache initialization is planned for the next deployment stage.
 
 Starting Up
 -----
@@ -140,14 +156,14 @@ There's 2 simple methods: Having local copy of SIF client files or loading it di
 
 #### Create local copy
 
-First, follow the instruction at https://gist.github.com/MikuAuahDark/ece4eb73b3396403c6a2f11610a783b8.
+First, follow the instruction at https://gist.github.com/ece4eb73b3396403c6a2f11610a783b8.
 
 Then set the `download.backend` to `internal` and configure the `download.internal.archive_root` directory in the
 configuration file to your local copy of SIF client files.
 
 #### Loading directly from internet
 
-Look at the URL in https://gist.github.com/MikuAuahDark/ece4eb73b3396403c6a2f11610a783b8.
+Look at the URL in https://gist.github.com/ece4eb73b3396403c6a2f11610a783b8.
 
 Set the `download.backend` to `n4dlapi` and configure `download.n4dlapi.server` to the URL writen in above gist (not
 the gist itself).
@@ -296,22 +312,23 @@ Deprecated `static_assets.dir` and `[static_assets.github]` keys (in TOML or `NP
 
 ### Fetching releases and validating configuration
 
-Use `python -m npps4.static_assets.fetch` to install verified immutable releases from `NPPS4-base-assets` (or local directories via `--from-dir`) and validate configuration before startup. Neither `main.py` nor `npps4.run.admin_api` auto-downloads baseline assets on startup: for non-Docker runs, run `python -m npps4.static_assets.fetch resources ...` once beforehand and set `static_assets.base_dir` to `<cache-dir>/current` (Docker deployments in the upcoming `deploy` stage run the same built-in fetcher via a one-shot `assets-init` container):
+Use `python -m npps4.static_assets.fetch` in a POSIX environment with `fcntl`, such as Linux, to install verified releases and validate configuration. Run the `resources` command before starting the server and set `static_assets.base_dir` to `<cache-dir>/current`. For the examples below, replace each angle-bracket argument with its actual value. Use the `NPPS4-base-assets` slug for resources and the `web-management` slug for the web bundle. Replace `v1.2.3` with the selected web release tag.
 
 ```sh
 # Install a v*-resources baseline release from GitHub Releases or a local directory
 python -m npps4.static_assets.fetch resources --tag v59.4.0-resources --dest <cache-dir> --repo <slug>
 python -m npps4.static_assets.fetch resources --tag v59.4.0-resources --dest <cache-dir> --from-dir <local-dir> --keep 2
 
-# Install a web release tag archive
-python -m npps4.static_assets.fetch web --tag <tag> --dest <web-cache-dir> --from-dir <local-dir-or-zip> --keep 2
+# Choose one source for the same web release, remote or local
+python -m npps4.static_assets.fetch web --tag v1.2.3 --dest <web-cache-dir> --repo <slug>
+python -m npps4.static_assets.fetch web --tag v1.2.3 --dest <web-cache-dir> --from-dir <local-dir-or-zip> --keep 2
 
 # Validate ConfigData schema (including deprecated-key checks) and RSA private key loading
 python -m npps4.static_assets.fetch --validate-config config.toml
 ```
 
 - `resources` verifies `SHA256SUMS`, `manifest.json` (`schema_version: 2`), every module bundle and `previews-shard-NNN.zip`, and extracted SQLite integrity (`PRAGMA quick_check`). Unchanged preview WebP files are deduplicated by SHA-256 hardlinks against previously cached tags (copy fallback on `EXDEV`).
-- `web` verifies `SHA256SUMS`, extracts the single ZIP archive containing `index.html`, and swaps `current` atomically.
+- The web release contains `web-management-dist.zip`, `manifest.json` and `SHA256SUMS`. Keep all three together even when passing the ZIP path. Web CI checks the manifest against the source commit and includes digests for both the archive and manifest. The `web` fetcher requires a single ZIP with a checksum, verifies every listed file and requires a root `index.html` before atomically switching `current`. Serve `<web-cache-dir>/current` under `/admin/` with history fallback and proxy `/api/` to the Admin API.
 - `--keep` controls retained tag directories (default `2`, keeping `current` and `.previous-1`). Pass `--repo <slug>` or set `GITHUB_REPOSITORY` for remote GitHub Release fetches; standard `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` and optional `GITHUB_TOKEN` environment variables are honored.
 
 ### Layered runtime loading
@@ -336,7 +353,7 @@ Per-module loaders (`unit_catalog.py`, `item_catalog.py`, `song_catalog.py`, `do
 
 The standalone Admin API (`npps4.admin_api.app`) persists all edits across `units`, `items`, `songs`, and `events` in `data/overlays.sqlite` instead of writing to GitHub. Uploaded canonical source files (PNGs, audio, beatmaps, event artwork) are stored in `blobs(sha256 PRIMARY KEY)` with reference-checked garbage collection; compiled `.texb`/`.imag`/`.zip` outputs and 3-tier WebP previews live solely in disposable `compiled_dir` directories.
 
-Every mutation checks a global monotonic integer `expected_revision` (in the request body for writes, or as `?expected_revision=` for `DELETE` endpoints) and returns HTTP `409` with `current_revision` on conflict. Edits remain staged until explicitly applied; `GET /api/v1/previews/{path}?variant=thumb|medium|card|full` serves in-memory-cached dual-layer manifests (`compiled_dir/staged-previews/` over `base_dir/previews/`) with `ETag` and `Cache-Control: private, max-age=300` (`If-None-Match` -> `304`).
+Every catalog mutation checks a global monotonic integer `expected_revision` (in the request body for writes, or as `?expected_revision=` for `DELETE` endpoints) and returns HTTP `409` with `current_revision` on conflict. Edits remain staged until explicitly applied; `GET /api/v1/previews/{path}?variant=thumb|medium|card|full` serves in-memory-cached dual-layer manifests (`compiled_dir/staged-previews/` over `base_dir/previews/`) with `ETag` and `Cache-Control: private, max-age=300` (`If-None-Match` -> `304`).
 
 - **Global Apply & backup**: `GET /api/v1/overlays/status`, `POST /api/v1/overlays/apply`, `POST /api/v1/overlays/discard`, `POST /api/v1/overlays/rollback` (optional `snapshot_id`), `GET /api/v1/overlays/export` (consistent snapshot streamed via the SQLite Online Backup API as `application/vnd.sqlite3`). During apply/health checks, `compiled_dir/apply-status.json` gates `config.release_pending()`. Admin-only edits update caches and previews without writing `restart_token_file`.
 - **Previews**: `GET /api/v1/previews/{path}`
@@ -347,13 +364,19 @@ Every mutation checks a global monotonic integer `expected_revision` (in the req
 - **Events**: `GET /api/v1/events`, `GET /api/v1/events/presets/{kind}`, `GET /api/v1/events/templates/{id}` (built-in `jp-*` fallback from `base_dir`), `GET /api/v1/events/{id}`, `GET /api/v1/events/{id}/images` (served from `blobs`), `GET /api/v1/events/deployment`, `PUT /api/v1/events/templates`, `PUT /api/v1/events`, `POST /api/v1/events/{id}/{action}`. Lifecycle actions queue changes for Global Apply; `terminate` also writes `config.event_stops()` (`event-stops.json`) immediately so `npps4` stops new sessions without waiting for apply. Event artwork (`1380 x 640` PNG) compiles locally to encrypted KLab `TEXB`/`TIMG` packages via `honkypy` and `Pillow`.
 - **Songs & beatmaps**: `GET /api/v1/songs`, `POST /api/v1/songs`, `GET /api/v1/songs/{track_id}`, `PUT /api/v1/songs/{track_id}`, `PATCH /api/v1/songs/{track_id}/status`, `DELETE /api/v1/songs/{track_id}`, `GET /api/v1/songs/{track_id}/charts/{filename}`, `POST /api/v1/songs/validate-beatmap`, `GET /api/v1/songs/reward-templates` (defaults to `resources/song_reward_templates.json`), `GET /api/v1/songs/preview-asset`, `GET /api/v1/songs/rotations`, `PUT /api/v1/songs/rotations`.
 
-All mutating `/api/v1` endpoints require `X-Requested-With: XMLHttpRequest`. Follow-up stages update `web-management` to consume the integer `revision` / `/api/v1/overlays/*` contract and migrate `deploy` to run `npps4.static_assets.fetch` directly.
+All mutating `/api/v1` endpoints require `X-Requested-With: XMLHttpRequest`. Use a `web-management` version that supports the local overlay endpoints. Keep the revision captured when the edit was opened, including zero. On a `409` with `current_revision`, preserve edits, reload the affected records and review changes before resubmitting. A `409` reporting player or event references requires resolving those dependencies.
+
+The management status bar shows the global `revision`, `applied_revision` and per-domain `diff_summary`. Use `pending_apply` to detect changes, since discard advances the revision even when it clears the diff. Before any global action, review all four domains and export an authenticated SQLite backup (`overlays-rev-<revision>.sqlite`). This backup covers the overlay store only.
+
+- Apply activates the staged data. Check `apply_status` and refresh status after an error before retrying.
+- Discard replaces all staged entries with the last applied snapshot, or clears them if there is none.
+- Rollback replaces the staged entries and activates the chosen snapshot. Pass a `snapshot_id` from `snapshots` or omit it for the previous snapshot, which requires at least two retained snapshots.
+- After a failed emergency termination, re-read the event and deployment state. The queued record may already have been saved even if writing the immediate stop marker failed.
 
 Client App
 -----
 
-To get compatible client, please look at https://ethanaobrien.github.io/sif-patcher/. Both iOS and Android are
-supported.
+Use `sif-patcher` to prepare a compatible client for iOS or Android.
 
 Contribute
 -----
