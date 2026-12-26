@@ -287,13 +287,15 @@ def compile_snapshot(
             presentation.update(art_key=identity)
             content["phase2_at"] = (timing["start_at"] + timing["end_at"]) // 2
     elif event.k == 2:
+        if set(art) != {"banner", "background"}:
+            raise ValueError("Medley artwork must contain exactly banner and background")
         content.update(rewards=tables["rewards"], rank_rewards=tables["rank_rewards"])
         presentation = dict(
             background="assets/background.png",
             banner="assets/banner.png",
             title="assets/banner.png",
             bgm_id=0,
-            files={name: hashlib.sha256(data).hexdigest() for name, data in art.items()},
+            files={f"assets/{role}.png": hashlib.sha256(art[role]).hexdigest() for role in ("banner", "background")},
         )
     elif event.k == 3:
         content["options"] = dict(rewards_enabled=True, rewards=tables)
