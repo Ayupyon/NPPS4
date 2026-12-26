@@ -282,7 +282,7 @@ Static assets catalog, local overlays, and Admin API
 
 Configure layered `[static_assets]` settings in `config.toml` (see [`config.sample.toml`](config.sample.toml)):
 
-- `base_dir`: Immutable baseline release directory (`v*-resources` from `NPPS4-base-assets`). Relative paths start at the server root.
+- `base_dir`: Path to the installed `<cache-dir>/current` directory of an immutable `v*-resources` release from `NPPS4-base-assets`. Relative paths start at the server root. Starting `main.py` or `npps4.run.admin_api` does **not** automatically fetch releases over the network. Leaving `base_dir` empty lets `npps4` gameplay fall back to `[download]`, while Admin API catalog and overlay management returns HTTP `503`.
 - `overlay_db`: Standalone local WAL-mode SQLite file for staged edits, canonical source `blobs`, and applied snapshots (default `"data/overlays.sqlite"`). It is decoupled from `[database].url` even when the main player database uses PostgreSQL. A missing or empty `overlays.sqlite` serves unmodified `base_dir` without manual initialization.
 - `compiled_dir`: Disposable directory for compiled generations (`current` and `.previous-1`), `staged-previews/`, and `apply-status.json` (default `"data/compiled"`). Keep `base_dir` and `compiled_dir` on the same filesystem so unchanged immutable files can be hardlinked instead of copied.
 - `restart_token_file`: Optional path to the two-line reload token updated when gameplay-affecting domains change on apply (default `""`). Line 1 preserves the existing config fingerprint; line 2 writes `assets-revision=<generation>`.
@@ -296,7 +296,7 @@ Deprecated `static_assets.dir` and `[static_assets.github]` keys (in TOML or `NP
 
 ### Fetching releases and validating configuration
 
-Use `python -m npps4.static_assets.fetch` to install verified immutable releases from `NPPS4-base-assets` (or local directories via `--from-dir`) and validate configuration before startup:
+Use `python -m npps4.static_assets.fetch` to install verified immutable releases from `NPPS4-base-assets` (or local directories via `--from-dir`) and validate configuration before startup. Neither `main.py` nor `npps4.run.admin_api` auto-downloads baseline assets on startup: for non-Docker runs, run `python -m npps4.static_assets.fetch resources ...` once beforehand and set `static_assets.base_dir` to `<cache-dir>/current` (Docker deployments in the upcoming `deploy` stage run the same built-in fetcher via a one-shot `assets-init` container):
 
 ```sh
 # Install a v*-resources baseline release from GitHub Releases or a local directory
