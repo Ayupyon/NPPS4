@@ -24,6 +24,10 @@ class CatalogMetadata(pydantic.BaseModel):
     documents: dict[str, dict[str, dict[str, Any]]] = pydantic.Field(default_factory=dict)
 
 
+class ItemCatalogError(RuntimeError):
+    """An installed item module is incomplete or inconsistent."""
+
+
 def _signature(path: pathlib.Path) -> tuple[int, int, int, int, int]:
     stat = path.stat()
     return stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
@@ -303,7 +307,9 @@ def _validate_item_assets(directory: pathlib.Path, declared: set[str]) -> None:
         _verify_item_zip(package, assets)
 
 
-def _validate_item_files(database: pathlib.Path, metadata: pathlib.Path, package: pathlib.Path, digest: str) -> None:
+def _validate_item_files(
+    database: pathlib.Path, metadata: pathlib.Path, package: pathlib.Path | None, digest: str
+) -> None:
     """Verify item metadata, SQLite integrity and the matching client payload."""
     value = json.loads(metadata.read_bytes())
     if (
@@ -320,7 +326,8 @@ def _validate_item_files(database: pathlib.Path, metadata: pathlib.Path, package
         raise ValueError("Invalid item catalog metadata")
     directory = database.parent
     declared = _validate_item_database(database, value["documents"])
-    _verify_item_zip(package, {"db/item/item.db_": {"size": database.stat().st_size, "sha256": digest}})
+    if package is not None:
+        _verify_item_zip(package, {"db/item/item.db_": {"size": database.stat().st_size, "sha256": digest}})
     _validate_item_assets(directory, declared)
 
 
@@ -356,7 +363,7 @@ def _asset_signatures(directory: pathlib.Path) -> tuple[tuple[int, int, int, int
 def _valid_bundle(
     database: pathlib.Path,
     metadata: pathlib.Path,
-    package: pathlib.Path,
+    package: pathlib.Path | None,
     digest: str,
     signatures: tuple[tuple[int, int, int, int, int], ...],
 ) -> bool:
@@ -368,28 +375,47 @@ def _valid_bundle(
 
 
 def get_item_db_path() -> pathlib.Path | None:
-    root = song_catalog._static_assets_root()
-    if root is None:
-        return None
-    database = song_catalog._module_file(root, ["items", "item.db_"])
-    metadata = song_catalog._module_file(root, ["items", "catalog_meta.json"])
-    if database is None or metadata is None:
-        return None
+    directory = None
     try:
+        directory = song_catalog.module_root("items")
+        if directory is None:
+            return None
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError("Invalid item module directory")
+        database = _item_file(directory, "item.db_")
+        metadata = _item_file(directory, "catalog_meta.json")
         signature = _signature(database)
         digest = _database_digest(database, signature)
-        package = song_catalog._module_file(root, ["items", "client", "update", f"item_db_{digest[:8]}.zip"])
-        if package is not None and _valid_bundle(
+        update = directory / "client" / "update"
+        client = directory / "client"
+        if (
+            update.is_symlink()
+            or client.is_symlink()
+            or (client.exists() and not client.is_dir())
+            or (update.exists() and not update.is_dir())
+        ):
+            raise ValueError("Invalid item update directory")
+        candidates = sorted(update.glob("item_db_*.zip")) if update.is_dir() else []
+        baseline = song_catalog.is_base_module(directory, "items")
+        if not candidates and not baseline:
+            raise ValueError("Missing item database update package")
+        if candidates and (len(candidates) != 1 or candidates[0].name != f"item_db_{digest[:8]}.zip"):
+            raise ValueError("Invalid item database update package name")
+        package = _item_file(directory, f"client/update/{candidates[0].name}") if candidates else None
+        signatures = (signature, _signature(metadata), *_asset_signatures(directory))
+        if package is not None:
+            signatures += (_signature(package),)
+        if _valid_bundle(
             database,
             metadata,
             package,
             digest,
-            (signature, _signature(metadata), _signature(package), *_asset_signatures(database.parent)),
+            signatures,
         ):
             return database
-    except (OSError, RuntimeError, TypeError, ValueError):
-        pass
-    return None
+        raise ValueError("Item bundle validation failed")
+    except (OSError, RuntimeError, TypeError, ValueError) as error:
+        raise ItemCatalogError(f"Invalid installed items bundle at {directory}: {error}") from error
 
 
 @functools.lru_cache(maxsize=8)
@@ -422,10 +448,12 @@ def get_asset_manifest() -> song_catalog.AssetManifest:
 
 def resolve_public_file(rel_path: str) -> pathlib.Path | None:
     parts = song_catalog._relative_parts(rel_path)
-    database = get_item_db_path()
-    if database is None or parts is None or len(parts) < 3 or parts[0] != "items":
+    if parts is None or len(parts) < 3 or parts[0] != "items":
         return None
     if parts[1] not in ("assets", "client") or not song_catalog._public_parts(parts[2:]):
+        return None
+    database = get_item_db_path()
+    if database is None:
         return None
     return song_catalog._module_file(database.parent, parts[1:])
 
@@ -479,26 +507,7 @@ def get_official_preview(virtual_path: str) -> song_catalog.OfficialPreview | No
     name = virtual_path.removeprefix("external/")
     if song_catalog._relative_parts(name) is None or not name.startswith(("assets/image/", "en/assets/image/")):
         return None
-    root = song_catalog._static_assets_root()
-    if root is None:
-        return None
-    manifest = song_catalog._load_file_model(
-        song_catalog._OfficialPreviewManifest, song_catalog._module_file(root, ["previews", "manifest.json"])
-    )
-    item = manifest.items.get(name) if manifest else None
-    if (
-        item is None
-        or not item.file.startswith("images/")
-        or (parts := song_catalog._relative_parts(item.file)) is None
-    ):
-        return None
-    path = song_catalog._module_file(root, ["previews", *parts])
-    try:
-        if path is not None and path.stat().st_size == item.size:
-            return song_catalog.OfficialPreview(path, item.content_type)
-    except OSError:
-        pass
-    return None
+    return song_catalog._preview_for_keys([name])
 
 
 def public_file_url(request: fastapi.Request, rel_path: str) -> str:

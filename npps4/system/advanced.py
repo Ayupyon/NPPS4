@@ -231,7 +231,7 @@ async def get_user_guest_party_info(context: idol.BasicSchoolIdolContext, user: 
         exp=unit_full_data.exp,
         next_exp=unit_full_data.next_exp,
         level=unit_full_data.level,
-        level_limit_id=unit_data.level_limit_id,
+        level_limit_id=unit_full_data.level_limit_id,
         max_level=unit_data.max_level,
         rank=unit_data.rank,
         max_rank=unit_full_data.max_rank,

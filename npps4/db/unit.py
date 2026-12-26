@@ -1,3 +1,5 @@
+import functools
+
 import sqlalchemy
 import sqlalchemy.ext.asyncio
 import sqlalchemy.orm
@@ -5,6 +7,7 @@ import sqlalchemy.pool
 
 from . import common
 from ..download import download
+from ..system import unit_catalog
 
 
 class UnitAttribute(common.GameDBBase):
@@ -660,7 +663,7 @@ class LevelLimitPattern(common.GameDBBase):
     )
     ```"""
 
-    __tablename__ = "unit_level_limit_m"
+    __tablename__ = "unit_level_limit_pattern_m"
     unit_level_limit_id: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True)
     unit_level: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column(primary_key=True)
     next_exp: sqlalchemy.orm.Mapped[int] = sqlalchemy.orm.mapped_column()
@@ -698,14 +701,31 @@ class SignAsset(common.GameDBBase, common.MaybeEncrypted):
     rank_max_icon_asset_en: sqlalchemy.orm.Mapped[str | None] = sqlalchemy.orm.mapped_column()
 
 
-engine = sqlalchemy.ext.asyncio.create_async_engine(
-    f"sqlite+aiosqlite:///file:{download.get_db_path('unit')}?mode=ro&uri=true",
-    poolclass=sqlalchemy.pool.NullPool,
-    connect_args={"check_same_thread": False},
-)
-sessionmaker = sqlalchemy.ext.asyncio.async_sessionmaker(engine)
+@functools.lru_cache(maxsize=8)
+def _sessionmaker_for_path(path: str):
+    engine = sqlalchemy.ext.asyncio.create_async_engine(
+        f"sqlite+aiosqlite:///file:{path}?mode=ro&uri=true",
+        poolclass=sqlalchemy.pool.NullPool,
+        connect_args={"check_same_thread": False},
+    )
+    return sqlalchemy.ext.asyncio.async_sessionmaker(engine)
+
+
+_initial_path = download.get_db_path("unit")
+sessionmaker = _sessionmaker_for_path(_initial_path)
+engine = sessionmaker.kw["bind"]
 
 
 def get_sessionmaker():
-    global sessionmaker
-    return sessionmaker
+    path = download.get_db_path("unit")
+    return sessionmaker if path == _initial_path else _sessionmaker_for_path(path)
+
+
+def get_session():
+    """Pin the matching unit database and mapping for one request context."""
+    bundle = unit_catalog.get_bundle()
+    path = bundle.database.as_posix() if bundle else download.CURRENT_BACKEND.get_db_path("unit")
+    factory = sessionmaker if path == _initial_path else _sessionmaker_for_path(path)
+    result = factory()
+    result.info["unit_catalog_bundle"] = bundle
+    return result

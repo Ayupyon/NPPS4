@@ -1,19 +1,20 @@
-"""Versioned member editor overrides in the configured static resource repository."""
+"""Revisioned member editor overrides in the local overlay store."""
 
-import asyncio
 import json
 import re
 
 import fastapi
 import pydantic
 
-from . import github_repo, songs
+from . import songs
+from ..config import config
+from ..static_assets import overlay_store, previews
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-PATH = "units/overrides.json"
 RULES = "units/editor-rules.json"
 MAX_VALUE = 2**31 - 1
+MAX_SYNC_PEERS = 128
 Identity = Annotated[int, pydantic.Field(gt=0, le=MAX_VALUE)]
 
 
@@ -39,6 +40,8 @@ class Override(StrictModel):
     changes: dict[str, int | float] = pydantic.Field(max_length=128)
     skillTemplate: SkillTemplate | None = None
     growth: Growth | None = None
+    metadata: dict[str, Any] | None = None
+    asset_overrides: dict[str, str] | None = None
 
 
 class Document(StrictModel):
@@ -48,9 +51,9 @@ class Document(StrictModel):
 
 
 class Mutation(StrictModel):
-    base_commit_sha: str = pydantic.Field(min_length=1, max_length=64)
+    expected_revision: int = pydantic.Field(ge=0)
     document: Override
-    sync_unit_ids: list[Identity] = pydantic.Field(default_factory=list, max_length=128)
+    sync_unit_ids: list[Identity] = pydantic.Field(default_factory=list, max_length=MAX_SYNC_PEERS)
 
 
 class Rules(StrictModel):
@@ -82,6 +85,8 @@ def check_record(record: Override, rules: Rules) -> None:
     unit = rules.units.get(str(record.unitId))
     if not unit:
         raise ValueError("Unknown member ID")
+    if record.unitId == 3989 and (record.changes or record.growth or record.skillTemplate):
+        raise ValueError("The native placeholder member cannot be edited")
     original, _, kind, cap, minimums, extras = unit
     if record.growth:
         check_growth(record.growth, cap)
@@ -125,8 +130,8 @@ def check_fields(
             raise ValueError("Invalid member value")
 
 
-async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Document, Rules]:
-    raw, index = await asyncio.gather(repo.get_file_json(PATH, head), repo.get_file_json(RULES, head))
+def validate_configuration(raw: dict, index: dict) -> tuple[Document, Rules]:
+    """Validate merged records before exposing or changing repository data."""
     try:
         doc = Document.model_validate(raw)
         # JSON arrays are tuples in the typed read-only catalog.
@@ -137,29 +142,57 @@ async def snapshot(repo: github_repo.GitHubRepository, head: str) -> tuple[Docum
             check_record(record, rules)
         return doc, rules
     except (KeyError, ValueError, TypeError) as exc:
-        raise fastapi.HTTPException(502, "Invalid 59.4 member configuration in static-resources") from exc
+        raise fastapi.HTTPException(503, "Invalid base member rules or stored overrides") from exc
 
 
 def set_record(doc: Document, record: Override) -> None:
     key = str(record.unitId)
-    if record.changes or record.skillTemplate or record.growth:
+    if record.changes or record.skillTemplate or record.growth or record.metadata is not None or record.asset_overrides:
         doc.overrides[key] = record
     else:
         doc.overrides.pop(key, None)
 
 
+def original_peer_ids(rules: Rules, unit_id: int) -> list[int]:
+    """Return the complete original group eligible for shared skill edits."""
+    unit = rules.units.get(str(unit_id))
+    if unit is None or unit_id == 3989:
+        return []
+    sid, rarity, kind, *_ = unit
+    if not sid:
+        return []
+    skill = rules.skills.get(str(sid))
+    if skill is None:
+        raise fastapi.HTTPException(502, "Invalid original skill in member editor rules")
+    if not skill[1]:
+        return []
+    try:
+        peers = sorted(
+            int(identity)
+            for identity, candidate in rules.units.items()
+            if candidate[0] == sid and candidate[1] == rarity and (candidate[2] == 3) == (kind == 3)
+        )
+    except ValueError as error:
+        raise fastapi.HTTPException(502, "Invalid member ID in member editor rules") from error
+    return peers if 2 <= len(peers) <= MAX_SYNC_PEERS else []
+
+
 def apply_changes(doc: Document, rules: Rules, body: Mutation) -> None:
-    source = body.document
+    source = body.document.model_copy(deep=True)
+    if source.unitId == 3989:
+        raise ValueError("The native placeholder member cannot be edited")
+    current = doc.overrides.get(str(source.unitId))
+    for name in ("metadata", "asset_overrides"):
+        existing = getattr(current, name) if current else None
+        submitted = getattr(source, name)
+        if name in source.model_fields_set and submitted != existing:
+            raise ValueError(f"{name} cannot be changed by the member editor")
+        setattr(source, name, existing)
     check_record(source, rules)
     if body.sync_unit_ids:
         key = str(source.unitId)
-        sid, rarity, kind, *_ = rules.units[key]
-        peers = {
-            int(identity)
-            for identity, unit in rules.units.items()
-            if unit[0] == sid and unit[1] == rarity and (unit[2] == 3) == (kind == 3)
-        }
-        if not sid or not rules.skills[str(sid)][1] or len(peers) < 2 or sorted(peers) != sorted(body.sync_unit_ids):
+        peers = set(original_peer_ids(rules, source.unitId))
+        if not peers or sorted(peers) != sorted(body.sync_unit_ids):
             raise ValueError("Review the original skill ID, rarity and promo group")
         previous = doc.overrides.get(key, Override(unitId=source.unitId, changes={}))
         changed_type = source.skillTemplate != previous.skillTemplate
@@ -188,44 +221,105 @@ def apply_changes(doc: Document, rules: Rules, body: Mutation) -> None:
     set_record(doc, source)
 
 
-def storage_snapshot(repo: github_repo.GitHubRepository, head: str, path: str, document: dict) -> dict:
-    """Report the server-selected destination separately from the stored document."""
-    return {
-        "base_commit_sha": head,
-        "target": {"repo": repo.repo, "branch": repo.branch, "path": path},
-        "document": document,
-    }
+def configuration(store: overlay_store.OverlayStore) -> tuple[Document, Rules]:
+    base = config.get_base_assets_directory()
+    if base is None:
+        raise fastapi.HTTPException(503, "Base member rules are unavailable")
+    try:
+        index = json.loads((base / RULES).read_bytes())
+        records = {
+            entry["entry_key"]: entry["payload"].get("document", entry["payload"])
+            for entry in store.list_entries("units", "override")
+        }
+        return validate_configuration({"schema_version": 1, "base_client_version": "59.4", "overrides": records}, index)
+    except OSError as error:
+        raise fastapi.HTTPException(503, "Base member rules are unavailable") from error
 
 
 def create_router() -> fastapi.APIRouter:
     router = fastapi.APIRouter(route_class=songs.SongRoute)
 
     @router.get("/members/overrides")
-    async def get_overrides() -> dict:
-        repo = github_repo.GitHubRepository()
-        head = await songs.checked_head(repo)
-        doc, _ = await snapshot(repo, head)
-        return storage_snapshot(repo, head, PATH, doc.model_dump(exclude_none=True))
+    def get_overrides() -> dict:
+        store = overlay_store.OverlayStore()
+        revision = store.get_meta("staged_revision")
+        document, _ = configuration(store)
+        return {"revision": revision, "document": document.model_dump(exclude_none=True)}
+
+    @router.get("/members/{unit_id}/overrides")
+    def get_override(unit_id: int) -> dict:
+        from . import catalog_store
+
+        store = overlay_store.OverlayStore()
+        revision = store.get_meta("staged_revision")
+        document, rules = configuration(store)
+        if str(unit_id) not in rules.units:
+            raise fastapi.HTTPException(404, "Unknown member ID")
+        detail, _ = catalog_store.member_editor_snapshot(unit_id)
+        record = document.overrides.get(str(unit_id))
+        return {
+            "revision": revision,
+            "document": record.model_dump(exclude_none=True) if record else {},
+            "original": detail["original"],
+            "original_peer_ids": original_peer_ids(rules, unit_id),
+        }
 
     @router.put("/members/{unit_id}/overrides", dependencies=[fastapi.Depends(songs.require_csrf)])
-    async def put_override(unit_id: int, body: Mutation) -> dict:
+    def put_override(unit_id: int, body: Mutation):
         if unit_id != body.document.unitId:
             raise fastapi.HTTPException(422, "Member ID does not match the path")
-        repo = github_repo.GitHubRepository()
-        repo.require_write_access()
-        head = await songs.checked_head(repo, body.base_commit_sha)
-        doc, rules = await snapshot(repo, head)
-        before = doc.model_dump(exclude_none=True)
+        store = overlay_store.OverlayStore()
+        current_revision = store.get_meta("staged_revision")
+        if body.expected_revision != current_revision:
+            return fastapi.responses.JSONResponse(
+                status_code=409,
+                content={
+                    "detail": "Staged revision has changed",
+                    "current_revision": current_revision,
+                },
+            )
+        document, rules = configuration(store)
+        before = document.model_dump(exclude_none=True)["overrides"]
         try:
-            apply_changes(doc, rules, body)
-        except ValueError as exc:
-            raise fastapi.HTTPException(422, str(exc)) from exc
-        after = doc.model_dump(exclude_none=True)
-        if after == before:
+            apply_changes(document, rules, body)
+        except ValueError as error:
+            raise fastapi.HTTPException(422, str(error)) from error
+        after = document.model_dump(exclude_none=True)["overrides"]
+        changed = {key for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
+        if not changed:
             raise fastapi.HTTPException(422, "No member configuration changes")
-        data = (json.dumps(after, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
-        message = f"feat(units): update overrides for member {unit_id}"
-        commit = await repo.atomic_commit(head, message, {PATH: data}, [])
-        return storage_snapshot(repo, commit, PATH, after)
+        upserts, deletes = [], []
+        for key in sorted(changed, key=int):
+            if key not in after:
+                deletes.append(("units", "override", key))
+                continue
+            previous = store.get_entry("units", "override", key)
+            record = after[key]
+            upserts.append(
+                {
+                    "domain": "units",
+                    "kind": "override",
+                    "entry_key": key,
+                    "payload": record,
+                    "blob_refs": previous["blob_refs"] if previous else [],
+                    "gameplay_affecting": any(
+                        record.get(field) for field in ("changes", "growth", "skillTemplate", "asset_overrides")
+                    ),
+                }
+            )
+        try:
+            revision = store.apply_mutations(body.expected_revision, upserts=upserts, deletes=deletes)
+        except overlay_store.ConflictError as error:
+            return fastapi.responses.JSONResponse(
+                status_code=409,
+                content={
+                    "detail": str(error),
+                    "current_revision": error.current_revision,
+                },
+            )
+        previews.rebuild_staged_previews(
+            store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+        )
+        return {"revision": revision, "document": document.model_dump(exclude_none=True)}
 
     return router

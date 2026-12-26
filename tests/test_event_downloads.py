@@ -30,6 +30,8 @@ import npps4.system.event_home as event_home
 import npps4.system.live as live
 import npps4.system.marathon as marathon
 import npps4.system.reward_egg as reward_egg
+import npps4.system.score_match as score_match
+import npps4.system.team_duty_drops as team_duty_drops
 import npps4.util as util
 
 from typing import Any
@@ -280,6 +282,77 @@ class EventDownloadsTest(unittest.IsolatedAsyncioTestCase):
 
 
 class DownloadUrlSchemeTest(unittest.IsolatedAsyncioTestCase):
+    async def test_event_assets_health_and_catalog_follow_generation_switches(self):
+        root = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        base = root / "base-tag"
+        compiled = root / "compiled"
+        first = compiled / "releases/first"
+        second = compiled / "releases/second"
+        for directory, name in ((base, "base"), (first, "first"), (second, "second")):
+            client = directory / "events/client"
+            client.mkdir(parents=True)
+            (client / "package.zip").write_bytes(name.encode())
+            (client / "private.json").write_text("{}")
+            (directory / "events/event_presentation.json").write_text(
+                json.dumps({"schema_version": 1, "bindings": {}, "releases": {}, "marker": name})
+            )
+            for filename in (
+                "score_match_scoring.json",
+                "score_match_play_options.json",
+                "team_duty_mission_drops.json",
+            ):
+                (directory / "events" / filename).write_text(json.dumps({"marker": name}))
+        (first / "events/client/escape.zip").symlink_to(base / "events/client/package.zip")
+        (compiled / "current").symlink_to(first, target_is_directory=True)
+        with (
+            unittest.mock.patch.object(config, "get_base_assets_directory", return_value=base),
+            unittest.mock.patch.object(config, "get_compiled_assets_directory", return_value=compiled),
+            unittest.mock.patch.object(
+                config, "event_directory", side_effect=lambda: config.get_active_module_directory("events")
+            ),
+            unittest.mock.patch.object(score_match, "SCORING", {}),
+            unittest.mock.patch.object(score_match, "PLAY_OPTIONS", {}),
+            unittest.mock.patch.object(score_match, "_rules_directory", root / "old"),
+            unittest.mock.patch.object(team_duty_drops, "TABLE", {}),
+            unittest.mock.patch.object(team_duty_drops, "_table_directory", root / "old"),
+        ):
+            store = presentation.Store(root)
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app.core), base_url="https://test"
+            ) as client:
+                for directory, name in ((first, "first"), (second, "second"), (base, "base")):
+                    if directory == second:
+                        link = compiled / "next"
+                        link.symlink_to(second, target_is_directory=True)
+                        link.replace(compiled / "current")
+                    elif directory == base:
+                        (compiled / "current").unlink()
+                    if directory == second:
+                        catalog = directory / "events/event_presentation.json"
+                        original = catalog.read_bytes()
+                        catalog.write_bytes(b"invalid")
+                        with self.assertRaises(ValueError):
+                            store.read_catalog()
+                        catalog.write_bytes(original)
+                    self.assertEqual((await client.get("/event-health")).json(), {"revision": directory.name})
+                    self.assertEqual(
+                        (await client.get("/game-assets/events/client/package.zip")).content, name.encode()
+                    )
+                    self.assertEqual(store.read_catalog()["marker"], name)
+                    score_match.refresh_shared_rules()
+                    team_duty_drops.refresh_table()
+                    self.assertEqual(score_match.SCORING["marker"], name)
+                    self.assertEqual(score_match.PLAY_OPTIONS["marker"], name)
+                    self.assertEqual(team_duty_drops.TABLE["marker"], name)
+                    self.assertEqual((await client.get("/game-assets/events/client/private.json")).status_code, 404)
+                    if directory == first:
+                        self.assertEqual((await client.get("/game-assets/events/client/escape.zip")).status_code, 404)
+                (compiled / "apply-status.json").write_text('{"state":"checking"}')
+                self.assertEqual((await client.get("/game-assets/events/client/package.zip")).status_code, 503)
+                self.assertEqual((await client.get("/event-health")).status_code, 200)
+                with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=None):
+                    self.assertEqual((await client.get("/event-health")).json(), {"revision": "empty"})
+
     def test_static_assets_keep_the_api_scheme_on_both_platforms(self):
         for platform in (idoltype.PlatformType.Android, idoltype.PlatformType.iOS):
             for scheme in ("https", "http"):

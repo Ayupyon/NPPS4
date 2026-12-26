@@ -1,6 +1,7 @@
 """Exercise offline item preview extraction and runtime resolution together."""
 
 import base64
+import http.server
 import io
 import json
 import pathlib
@@ -12,7 +13,6 @@ import threading
 import unittest
 import unittest.mock
 import zipfile
-import http.server
 
 from npps4.config import config
 from npps4.system import item_catalog
@@ -107,7 +107,7 @@ extract_official_previews.extract(pathlib.Path(sys.argv[2]), sys.argv[3], '', 2,
             text=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        with unittest.mock.patch.object(config, "get_static_assets_directory", return_value=root):
+        with unittest.mock.patch.object(config, "get_base_assets_directory", return_value=root):
             for name in virtual_paths:
                 preview = item_catalog.get_official_preview(name)
                 self.assertIsNotNone(preview, name)

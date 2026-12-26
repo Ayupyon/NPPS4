@@ -32,6 +32,29 @@ archive_root = "archive-root"
 [download.custom]
 file = "external/retro_scouting_download.py"
 
+[static_assets]
+# Layered static assets configuration. Deprecated `dir` and `[static_assets.github]` fail fast at startup.
+# Immutable baseline release (`v*-resources` from `NPPS4-base-assets`). Relative paths start at the server root.
+# Startup does not auto-fetch releases: run `python -m npps4.static_assets.fetch resources --tag <tag> --dest <cache-dir>`
+# beforehand and point `base_dir` to `<cache-dir>/current`.
+# Leaving `base_dir` empty falls back to `[download]` for gameplay; Admin API catalog/overlay endpoints return HTTP 503.
+base_dir = ""
+# Standalone WAL-mode SQLite overlay store (decoupled from [database].url); missing/empty serves pure base_dir.
+overlay_db = "data/overlays.sqlite"
+# Disposable compiled generations, staged-previews/, and apply-status.json.
+# Keep on the same filesystem as base_dir so unchanged files can be hardlinked.
+compiled_dir = "data/compiled"
+# Optional two-line reload token (`line 2: assets-revision=<generation>`) and health URL (`{"revision": "<generation>"}`).
+restart_token_file = ""
+npps4_health_url = ""
+# Retained applied_snapshots count for discard/rollback.
+max_applied_snapshots = 10
+# Optional public URL prefix, such as "/game-assets" when using Caddy.
+public_asset_base_url = ""
+preview_audio_cache_dir = "data/preview-audio-cache"
+# In MiB. Set to 0 to serve extracted audio from memory.
+preview_audio_cache_max_mb = 64
+
 [game]
 badwords = ""
 login_bonus = ""

@@ -5,6 +5,7 @@ honkypy @ https://github.com/DarkEnergyProcessor/honky-py/releases/download/0.2.
 httpx
 itsdangerous
 jinja2
+Pillow>=11.3,<14
 pycryptodomex
 pydantic>=2
 pydantic-settings

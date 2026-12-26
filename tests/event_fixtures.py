@@ -58,7 +58,9 @@ def install_resources():
         (config, "event_directory", lambda: root),
         (score_match, "SCORING", schedule.read(EVENTS / "score_match_scoring.json")),
         (score_match, "PLAY_OPTIONS", schedule.read(EVENTS / "score_match_play_options.json")),
+        (score_match, "_rules_directory", root.resolve()),
         (team_duty_drops, "TABLE", schedule.read(EVENTS / "team_duty_mission_drops.json")),
+        (team_duty_drops, "_table_directory", root.resolve()),
         (score_match_delivery.store, "static", root / "client"),
         (score_match_delivery.store, "catalog", root / "score_match_presentation.json"),
     ):

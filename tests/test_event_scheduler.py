@@ -158,7 +158,7 @@ class ScheduleValidationTest(unittest.TestCase):
     def test_default_empty_schedule_and_none_config(self) -> None:
         empty = schedule.load(EVENTS / "schedule.json")
         self.assertEqual(empty.events, ())
-        with unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "dir", ""):
+        with unittest.mock.patch.object(config.CONFIG_DATA.static_assets, "base_dir", ""):
             self.assertIs(schedule.current(), schedule.EMPTY)
 
     def test_window_time_order_validation(self) -> None:

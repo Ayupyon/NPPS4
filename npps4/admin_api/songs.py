@@ -1,12 +1,10 @@
-"""Authenticated song catalog editing and static asset synchronization."""
+"""Authenticated song catalog editing and local staged assets."""
 
 import asyncio
-import collections.abc
-import datetime
 import hashlib
 import ipaddress
+import json
 import mimetypes
-import os
 import pathlib
 import re
 import socket
@@ -22,10 +20,11 @@ import honkypy
 import httpx
 import pydantic
 
-from . import github_repo, preview_audio, song_store, song_validation
+from . import preview_audio, song_store, song_validation
 from .. import idoltype, util
 from ..config import config
 from ..download import n4dlapi
+from ..static_assets import compiler_support, overlay_store, previews
 from ..system import random_chart, song_catalog
 
 from typing import Annotated, Any, Literal
@@ -35,9 +34,6 @@ Status = Literal["enabled", "disabled", "archived", "all"]
 PAGE = Annotated[int, fastapi.Query(ge=1)]
 PAGE_SIZE = Annotated[int, fastapi.Query(ge=1, le=100)]
 TRACK_ID = Annotated[int, fastapi.Path(gt=0, lt=2**63)]
-ROTATIONS = "songs/global/rotations.json"
-TEMPLATES = "songs/global/reward_templates.json"
-TRACK_DOCUMENT = re.compile(r"songs/tracks/[0-9]{5,}/track\.json")
 PREVIEW_LIMIT = 30 * 1024**2
 PREVIEW_REDIRECT_LIMIT = 3
 MAX_PREVIEW_ASSET_BYTES = 20 * 1024**2
@@ -63,143 +59,6 @@ class SongRoute(fastapi.routing.APIRoute):
 def require_csrf(request: fastapi.Request) -> None:
     if request.headers.get("X-Requested-With") != "XMLHttpRequest":
         raise fastapi.HTTPException(403, "Missing or invalid CSRF header")
-
-
-def track_folder(track_id: int) -> str:
-    return f"songs/tracks/{track_id:05d}"
-
-
-async def checked_head(repo: github_repo.GitHubRepository, expected: str | None = None) -> str:
-    head, _ = await repo.get_head_commit()
-    if expected is not None and head != expected:
-        raise fastapi.HTTPException(409, "GitHub branch HEAD moved. Reload and retry.")
-    return head
-
-
-async def read_track(repo: github_repo.GitHubRepository, track_id: int, ref: str) -> Json:
-    return await repo.get_file_json(f"{track_folder(track_id)}/track.json", ref)
-
-
-async def read_templates(repo: github_repo.GitHubRepository, ref: str | None = None) -> dict[str, Json]:
-    if repo.configured:
-        try:
-            return await repo.get_file_json(TEMPLATES, ref)
-        except fastapi.HTTPException as error:
-            if error.status_code not in (404, 502, 503):
-                raise
-    return await asyncio.to_thread(song_store.templates)
-
-
-async def repository_tree(repo: github_repo.GitHubRepository, head: str) -> dict[str, Json]:
-    tree = await repo.get_tree(await repo.get_commit_tree_sha(head))
-    return {item["path"]: item for item in tree if item["type"] == "blob"}
-
-
-class RepositoryTracks:
-    """Cache source documents by blob SHA and read each edit at one revision."""
-
-    def __init__(self):
-        self.documents: dict[tuple[str, str], Json] = {}
-
-    async def read_documents(
-        self, repo: github_repo.GitHubRepository, head: str, tree: dict[str, Json], paths: list[str]
-    ) -> dict[str, Json]:
-        semaphore = asyncio.Semaphore(8)
-
-        async def fetch(path: str) -> Json:
-            key = (repo.repo, tree[path]["sha"])
-            if key not in self.documents:
-                async with semaphore:
-                    self.documents[key] = await repo.get_file_json(path, head)
-            return self.documents[key]
-
-        return dict(zip(paths, await asyncio.gather(*(fetch(path) for path in paths)), strict=True))
-
-    async def check_assets(
-        self,
-        repo: github_repo.GitHubRepository,
-        head: str,
-        tree: dict[str, Json],
-        track: Json,
-        upserts: dict[str, bytes],
-    ) -> None:
-        overrides = track["asset_overrides"]
-        if not overrides:
-            return
-        folder = track_folder(track["live_track_id"])
-        owners = {
-            path.split("/assets/", 1)[0] + "/track.json"
-            for path in tree
-            if path.startswith("songs/tracks/") and "/assets/" in path and not path.startswith(folder + "/")
-        }
-        documents = await self.read_documents(repo, head, tree, sorted(owners & tree.keys()))
-        for path, document in documents.items():
-            for virtual, filename in document["asset_overrides"].items():
-                if virtual not in overrides:
-                    continue
-                source = f"{folder}/assets/{overrides[virtual]}"
-                previous = path.removesuffix("track.json") + f"assets/{filename}"
-                digest = git_blob_sha(upserts[source]) if source in upserts else tree[source]["sha"]
-                if previous in tree and digest != tree[previous]["sha"]:
-                    raise fastapi.HTTPException(
-                        409, f"{virtual} is overridden by another track with different contents"
-                    )
-
-    async def rotation_targets(
-        self, repo: github_repo.GitHubRepository, head: str, track_paths: set[str], target_ids: set[int]
-    ) -> dict[int, bool]:
-        """Resolve special entries and their disabled status at the commit being edited."""
-        tree = await repository_tree(repo, head)
-        known_paths = sorted(track_paths & tree.keys())
-        known = await self.read_documents(repo, head, tree, known_paths)
-        targets = _rotation_target_status(known.values(), target_ids)
-        if unresolved := target_ids - targets.keys():
-            other_paths = sorted(path for path in tree if path not in track_paths and TRACK_DOCUMENT.fullmatch(path))
-            other = await self.read_documents(repo, head, tree, other_paths)
-            targets.update(_rotation_target_status(other.values(), unresolved))
-        return targets
-
-    async def used_ids(
-        self, repo: github_repo.GitHubRepository, head: str, tree: dict[str, Json], exclude_track: int | None
-    ) -> dict[str, set[int]]:
-        result = await asyncio.to_thread(song_store.local_identities, exclude_track)
-        excluded = f"{track_folder(exclude_track)}/track.json" if exclude_track is not None else None
-        active = song_catalog.get_metadata().revision
-        installed = {}
-        if active and active != head:
-            try:
-                installed = await repository_tree(repo, active)
-            except fastapi.HTTPException as error:
-                if error.status_code != 404:
-                    raise
-        if active != head:
-            paths = [
-                path
-                for path, blob in tree.items()
-                if path != excluded
-                and TRACK_DOCUMENT.fullmatch(path)
-                and installed.get(path, {}).get("sha") != blob["sha"]
-            ]
-            for document in (await self.read_documents(repo, head, tree, paths)).values():
-                for name, values in song_store.track_identities(document).items():
-                    result[name].update(values)
-        static_tables = "songs/global/static_tables.json"
-        if (
-            static_tables in tree
-            and active != head
-            and installed.get(static_tables, {}).get("sha") != tree[static_tables]["sha"]
-        ):
-            static = await repo.get_file_json(static_tables, head)
-            for reward in static["live_goal_reward_m"]:
-                result["live_goal_reward_id"].add(reward["live_goal_reward_id"])
-                result["live_difficulty_id"].add(reward["live_difficulty_id"])
-        # Directory IDs remain reserved even if the local compiled database lags.
-        result["live_track_id"].update(
-            int(path.split("/")[2]) for path in tree if path != excluded and TRACK_DOCUMENT.fullmatch(path)
-        )
-        if len(self.documents) > 2048:
-            self.documents.clear()
-        return result
 
 
 class IdAllocator:
@@ -272,52 +131,6 @@ def prepare_track(track: song_validation.Track, allocator: IdAllocator, template
     return track.model_dump(by_alias=True, exclude={"settings"}) | {"live_track_id": track_id, "settings": settings}
 
 
-def _chart_paths(settings: list[Json], paths: set[str], custom: bool) -> set[str]:
-    referenced = set()
-    for setting in settings:
-        names = {song_validation.chart_name(setting["notes_setting_asset"])}
-        if setting.get("notes_setting_asset_en") is not None:
-            names.add(song_validation.chart_name(setting.get("notes_setting_asset_en")))
-        declared = {song_validation.chart_name(name) for name in setting.get("missing_beatmaps", [])}
-        missing = names - paths
-        if missing != declared or len(declared) != len(setting.get("missing_beatmaps", [])) or (custom and missing):
-            raise fastapi.HTTPException(
-                422, f"Missing charts or invalid missing_beatmaps declaration: {sorted(missing | declared)}"
-            )
-        referenced.update(names - missing)
-    return referenced
-
-
-def _check_asset_overrides(overrides: dict[str, str], files: set[str]) -> None:
-    for virtual, source in overrides.items():
-        if not song_validation.safe_path(virtual).startswith(("assets/", "en/assets/")):
-            raise fastapi.HTTPException(422, f"Invalid client asset path {virtual!r}")
-        relative = song_validation.asset_path(f"assets/{source}")
-        if relative not in files or song_validation.asset_extension(virtual) != song_validation.asset_extension(source):
-            raise fastapi.HTTPException(422, f"Missing or mismatched asset override {source!r} for {virtual!r}")
-
-
-def special_entry_ids(track: Json) -> set[int]:
-    return {
-        entry["live_difficulty_id"]
-        for setting in track["settings"]
-        for entry in setting["entries"]
-        if entry["mode"] == "special"
-    }
-
-
-def _rotation_target_status(documents: collections.abc.Iterable[Json], target_ids: set[int]) -> dict[int, bool]:
-    targets = {}
-    for document in documents:
-        track_disabled = document["archived"] or not document["enabled"]
-        for setting in document["settings"]:
-            for entry in setting["entries"]:
-                entry_id = entry["live_difficulty_id"]
-                if entry["mode"] == "special" and entry_id in target_ids:
-                    targets[entry_id] = track_disabled or not entry["enabled"]
-    return targets
-
-
 def _normalize_placeholder_charts(track: Json, uploads: dict[str, list[Any]]) -> dict[str, list[Any]]:
     prefix = "Live_cnew_"
     renamed = {}
@@ -331,135 +144,6 @@ def _normalize_placeholder_charts(track: Json, uploads: dict[str, list[Any]]) ->
     if uploads.keys() & set(renamed.values()):
         raise fastapi.HTTPException(422, "An allocated chart filename already exists in chart uploads")
     return {renamed.get(name, name): notes for name, notes in uploads.items()}
-
-
-def git_blob_sha(content: bytes) -> str:
-    return hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
-
-
-def technical_only_charts(track: Json) -> set[str]:
-    """Keep shared assets editable through the ordinary settings that own them."""
-    protected: set[str] = set()
-    visible: set[str] = set()
-    for row in track["settings"]:
-        target = protected if row["difficulty"] == 5 else visible
-        for field in ("notes_setting_asset", "notes_setting_asset_en"):
-            if name := row.get(field):
-                target.add(name)
-    return protected - visible
-
-
-def validate_random_chart(setting: Json, parsed: dict[str, list[song_validation.CheckedNote]]) -> None:
-    variant = setting.get("random_chart")
-    if not variant or not variant["enabled"]:
-        return
-    if setting["lane_count"] != 9 or setting["swing_flag"]:
-        raise fastapi.HTTPException(422, "Random v2 requires a nine-lane non-swing chart")
-    for name in {setting["notes_setting_asset"], setting.get("notes_setting_asset_en")} - {None}:
-        error = random_chart.compatibility_error(
-            [note.model_dump() for note in parsed.get(name, [])], random_chart.Algorithm(variant["algorithm"])
-        )
-        if error:
-            raise fastapi.HTTPException(422, f"{name}: {error}")
-
-
-async def prepare_files(
-    repo: github_repo.GitHubRepository, head: str, tree: dict[str, Json], track: Json, edit: song_validation.SongEdit
-) -> tuple[dict[str, bytes], list[str], list[str]]:
-    """Check the post-commit files and prepare one atomic tree change."""
-    folder = track_folder(track["live_track_id"])
-    existing = {path.removeprefix(folder + "/") for path in tree if path.startswith(folder + "/")}
-    charts = {song_validation.chart_name(name): notes for name, notes in edit.chart_uploads.items()}
-    assets = await asyncio.to_thread(song_validation.decode_assets, edit.asset_uploads)
-    uploads = {f"charts/{name}" for name in charts} | set(assets)
-    deletes = {f"charts/{song_validation.chart_name(name)}" for name in edit.chart_deletes}
-    for setting in track["settings"]:
-        if setting["difficulty"] == 5:
-            for key in ("notes_setting_asset", "notes_setting_asset_en"):
-                if name := setting.get(key):
-                    deletes.discard(f"charts/{name}")
-    deletes.update(song_validation.asset_path(name) for name in edit.asset_deletes)
-    if uploads & deletes or deletes - existing:
-        raise fastapi.HTTPException(422, "A deleted file must exist and cannot also be uploaded")
-    final_files = (existing - deletes) | uploads
-    _check_asset_overrides(track["asset_overrides"], final_files)
-    available = {name.removeprefix("charts/") for name in final_files if name.startswith("charts/")}
-    custom = track["origin"] == "custom"
-    referenced = _chart_paths(track["settings"], available, custom)
-    parsed = {}
-    warnings = []
-    upserts = {f"{folder}/{name}": content for name, content in assets.items()}
-    for name in sorted(referenced | charts.keys()):
-        notes = charts[name] if name in charts else await repo.get_file_json(f"{folder}/charts/{name}", head)
-        try:
-            parsed[name] = song_validation.parse_notes(notes)
-        except pydantic.ValidationError as error:
-            raise fastapi.HTTPException(422, f"{name}: {song_validation.validation_detail(error)}") from error
-        if name in charts:
-            try:
-                content = song_validation.encode(notes)
-            except (ValueError, UnicodeError) as error:
-                raise fastapi.HTTPException(422, f"{name}: chart contains an invalid JSON value") from error
-            digest = git_blob_sha(content)
-            if any(
-                path != f"{folder}/charts/{name}"
-                and (path.endswith(f"/charts/{name}") or path == f"songs/extra_beatmaps/{name}")
-                and item["sha"] != digest
-                for path, item in tree.items()
-            ):
-                raise fastapi.HTTPException(409, f"{name} is used by another track with different contents")
-            upserts[f"{folder}/charts/{name}"] = content
-
-    for setting in track["settings"]:
-        validate_random_chart(setting, parsed)
-        names = {setting["notes_setting_asset"], setting.get("notes_setting_asset_en")} - {None}
-        for name in sorted(names):
-            if name not in parsed:
-                warnings.append(f"Official reference beatmap missing: {name}")
-                continue
-            notes = parsed[name]
-            if setting["s_rank_combo"] > len(notes):
-                message = f"{name} has {len(notes)} notes for s_rank_combo {setting['s_rank_combo']}"
-                if custom:
-                    raise fastapi.HTTPException(422, message)
-                warnings.append(message)
-            entries = [entry for entry in setting["entries"] if entry["mode"] != "free"]
-            for entry in entries:
-                warnings.extend(
-                    f"{name}: {warning}"
-                    for warning in song_validation.marathon_warnings(
-                        notes, entry["capital_value"], setting["ac_flag"], entry["capital_type"]
-                    )
-                )
-            if not entries and (setting["ac_flag"] or any(note.speed != 1 for note in notes)):
-                warnings.extend(
-                    f"{name}: {warning}"
-                    for warning in song_validation.marathon_warnings(notes, None, setting["ac_flag"])
-                    if "LP cost" not in warning
-                )
-    upserts[f"{folder}/track.json"] = song_validation.encode(track)
-    return upserts, [f"{folder}/{name}" for name in sorted(deletes)], list(dict.fromkeys(warnings))
-
-
-def _trigger_sync() -> Json:
-    target = config.get_static_assets_github().sync_trigger_file
-    if not target:
-        raise fastapi.HTTPException(503, "Static assets sync trigger file is not configured")
-    path = pathlib.Path(config.ROOT_DIR) / target
-    now = datetime.datetime.now(datetime.UTC)
-    timestamp = now.isoformat(timespec="seconds").replace("+00:00", "Z")
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
-            temporary = pathlib.Path(file.name)
-            file.write(now.isoformat() + "\n")
-        os.replace(temporary, path)
-    except OSError as error:
-        raise fastapi.HTTPException(503, "Could not write the static assets sync trigger file") from error
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
-    return {"triggered": True, "trigger_file": str(path), "triggered_at": timestamp}
 
 
 def _preview_media_type(path: str) -> str:
@@ -674,43 +358,6 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
     """Create routes to be mounted inside the application's admin router."""
     router = fastapi.APIRouter(route_class=SongRoute)
     mutate = [fastapi.Depends(require_csrf)]
-    index = RepositoryTracks()
-
-    @router.get("/assets/sync-status")
-    async def sync_status() -> Json:
-        repo = github_repo.GitHubRepository()
-        metadata = song_catalog.get_metadata()
-        sha = message = workflow = error = None
-        if repo.configured:
-            try:
-                sha, message = await repo.get_head_commit()
-                run = await repo.get_latest_workflow_run()
-                if run is not None:
-                    workflow = {
-                        key: run.get(key) for key in ("status", "conclusion", "html_url", "updated_at", "head_sha")
-                    }
-            except fastapi.HTTPException as upstream:
-                error = upstream.detail
-        else:
-            error = "Static assets GitHub repository is not configured"
-        return {
-            "catalog_configured": config.get_static_assets_directory() is not None,
-            "github_configured": repo.configured,
-            "github_repo": repo.repo or None,
-            "github_branch": repo.branch,
-            "active_revision": metadata.revision or None,
-            "active_built_at": metadata.built_at or None,
-            "active_track_count": metadata.track_count,
-            "github_head_sha": sha,
-            "github_head_message": message,
-            "in_sync": bool(sha and sha == metadata.revision),
-            "latest_workflow": workflow,
-            "error": error,
-        }
-
-    @router.post("/assets/sync-now", dependencies=mutate)
-    def sync_now() -> Json:
-        return _trigger_sync()
 
     @router.get("/songs")
     def list_songs(
@@ -723,6 +370,7 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
         page: PAGE = 1,
         page_size: PAGE_SIZE = 25,
     ) -> Json:
+        revision = overlay_store.OverlayStore().get_meta("staged_revision")
         items = song_store.list_tracks()
         query = q.strip().casefold() if q else ""
         filtered = []
@@ -750,11 +398,12 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
             "page": page,
             "page_size": page_size,
             "items": filtered[start : start + page_size],
+            "revision": revision,
         }
 
     @router.get("/songs/reward-templates")
     async def reward_templates() -> Json:
-        return {"templates": song_store.template_summaries(await read_templates(github_repo.GitHubRepository()))}
+        return {"templates": song_store.template_summaries(await asyncio.to_thread(song_store.templates))}
 
     @router.post("/songs/validate-beatmap", dependencies=mutate)
     def validate_beatmap(body: song_validation.BeatmapRequest) -> Json:
@@ -778,24 +427,34 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
     @router.get("/songs/preview-asset")
     async def preview_asset(request: fastapi.Request, path: str) -> fastapi.Response:
         try:
-            github_repo.validate_path(path)
+            compiler_support.relative_path(path)
             if not path.startswith(("assets/sound/", "assets/image/live/", "en/assets/image/live/")):
                 raise ValueError("Asset path is outside the preview allowlist")
         except ValueError as error:
             raise fastapi.HTTPException(400, str(error)) from error
         headers = {"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"}
         media_type = _preview_media_type(path)
+        store = overlay_store.OverlayStore()
+        for item in store.list_entries("songs", "track"):
+            document, sources, references = compiler_support.entry_document(item)
+            if path in document.get("asset_overrides", {}):
+                try:
+                    digest = compiler_support.blob_digest(document["asset_overrides"][path], sources, references)
+                    content = compiler_support.verified_blob(digest, store.get_blob)
+                except ValueError as error:
+                    raise fastapi.HTTPException(503, "Stored song asset is invalid") from error
+                return fastapi.Response(content, media_type=media_type, headers=headers | {"X-Asset-Source": "overlay"})
         asset = song_catalog.get_asset_override(path)
         if asset and (local := song_catalog.resolve_public_file(f"songs/{asset.path}")):
             return fastapi.responses.FileResponse(
                 local, media_type=media_type, headers=headers | {"X-Asset-Source": "static-catalog"}
             )
-        preview = song_catalog.get_official_preview(path)
+        preview = previews.resolve_preview(path)
         if preview is not None:
             return fastapi.responses.FileResponse(
                 preview.path,
                 media_type=preview.content_type,
-                headers=headers | {"X-Asset-Source": "official-preview", "Cache-Control": "private, max-age=86400"},
+                headers=headers | {"X-Asset-Source": preview.source},
             )
         entry = song_catalog.get_official_audio_index_entry(path)
         if entry is not None and (audio := await _indexed_audio_response(path, entry, media_type, headers)) is not None:
@@ -805,197 +464,329 @@ def create_router(main_path: pathlib.Path | None) -> fastapi.APIRouter:
         )
 
     @router.get("/songs/rotations")
-    async def get_rotations() -> Json:
-        repo = github_repo.GitHubRepository()
-        if repo.configured:
-            sha = await checked_head(repo)
-            rotations = await repo.get_file_json(ROTATIONS, sha)
-        else:
-            sha = song_catalog.get_metadata().revision or None
-            rotations = await asyncio.to_thread(song_store.rotations)
-        special_entries = await asyncio.to_thread(song_store.special_entries)
+    def get_rotations() -> Json:
+        store = overlay_store.OverlayStore()
         now = int(util.time())
         return {
-            "base_commit_sha": sha,
-            "rotations": rotations,
-            "special_entries": special_entries,
+            "revision": store.get_meta("staged_revision"),
+            "rotations": song_store.rotations(),
+            "special_entries": song_store.special_entries(),
             "game_day_offset_minutes": config.CONFIG_DATA.gameplay.game_day_offset_minutes,
             "current_game_day": util.get_days_since_unix(now),
             "server_timestamp": now,
         }
 
     @router.put("/songs/rotations", dependencies=mutate)
-    async def put_rotations(body: song_validation.RotationEdit) -> Json:
-        repo = github_repo.GitHubRepository()
-        repo.require_write_access()
-        head = await checked_head(repo, body.base_commit_sha)
-
-        def installed_targets() -> dict[int, int] | None:
-            path = song_store.live_path()
-            if not path.is_file():
-                return None
-            with song_store.read_database(path) as database:
-                return dict(
-                    database.execute(
-                        "SELECT live_difficulty_id, live_track_id "
-                        "FROM special_live_m JOIN live_setting_m USING (live_setting_id)"
-                    ).fetchall()
-                )
-
+    def put_rotations(body: song_validation.RotationEdit):
+        store = overlay_store.OverlayStore()
+        current = store.get_meta("staged_revision")
+        if body.expected_revision != current:
+            return fastapi.responses.JSONResponse(
+                status_code=409,
+                content={
+                    "detail": "Staged revision has changed",
+                    "current_revision": current,
+                },
+            )
         keys = {(row.rotation_group_id, row.base_date) for row in body.rotations}
         if len(keys) != len(body.rotations):
             raise fastapi.HTTPException(422, "Duplicate rotation group and base date")
-        existing = await asyncio.to_thread(installed_targets)
+        targets = {entry["live_difficulty_id"]: entry for entry in song_store.special_entries()}
         target_ids = {row.live_difficulty_id for row in body.rotations}
-        metadata = song_catalog.get_metadata()
-        disabled = target_ids & metadata.disabled_difficulty_ids
-        owners = existing or {}
-        missing = target_ids - owners.keys()
-        if target_ids and (existing is None or metadata.revision != head):
-            # An older database may omit new entries or contain entries removed on GitHub.
-            paths = {f"{track_folder(owners[target])}/track.json" for target in target_ids & owners.keys()}
-            remote = await index.rotation_targets(repo, head, paths, target_ids)
-            missing = target_ids - remote.keys()
-            disabled.update(entry_id for entry_id, is_disabled in remote.items() if is_disabled)
+        missing = target_ids - targets.keys()
         if missing:
             raise fastapi.HTTPException(422, f"Rotations reference missing special entries: {sorted(missing)}")
-        warnings = [f"Rotation target {i} is disabled" for i in sorted(disabled)]
-        content = song_validation.encode([row.model_dump() for row in body.rotations])
-        sha = await repo.atomic_commit(head, body.commit_message, {ROTATIONS: content}, [])
-        return {"commit_sha": sha, "warnings": warnings}
+        warnings = [
+            f"Rotation target {identity} is disabled"
+            for identity in sorted(target_ids)
+            if targets[identity]["disabled"]
+        ]
+        try:
+            revision = store.apply_mutations(
+                body.expected_revision,
+                upserts=[
+                    {
+                        "domain": "songs",
+                        "kind": "rotation",
+                        "entry_key": "schedule",
+                        "payload": {"rotations": [row.model_dump() for row in body.rotations]},
+                        "blob_refs": [],
+                        "gameplay_affecting": True,
+                    }
+                ],
+            )
+        except overlay_store.ConflictError as error:
+            return fastapi.responses.JSONResponse(
+                status_code=409,
+                content={
+                    "detail": str(error),
+                    "current_revision": error.current_revision,
+                },
+            )
+        previews.rebuild_staged_previews(
+            store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+        )
+        return {"revision": revision, "warnings": warnings}
 
     @router.get("/songs/{track_id}")
-    async def detail(track_id: TRACK_ID) -> Json:
-        repo = github_repo.GitHubRepository()
-        if repo.configured:
-            sha = await checked_head(repo)
-            track = await read_track(repo, track_id, sha)
-            rotations = await repo.get_file_json(ROTATIONS, sha)
-        else:
-            sha = song_catalog.get_metadata().revision or None
-            track = await asyncio.to_thread(song_store.local_track, track_id)
-            rotations = await asyncio.to_thread(song_store.rotations)
-        refs = await asyncio.to_thread(song_store.references, track, rotations, main_path)
-        track = track | {"settings": [row for row in track["settings"] if row["difficulty"] != 5]}
-        return {"base_commit_sha": sha, "track": track, "references": refs}
+    def detail(track_id: TRACK_ID) -> Json:
+        revision = overlay_store.OverlayStore().get_meta("staged_revision")
+        track = song_store.local_track(track_id)
+        references = song_store.references(track, song_store.rotations(), main_path)
+        return {
+            "revision": revision,
+            "track": track,
+            "references": references,
+        }
 
     @router.get("/songs/{track_id}/charts/{filename}")
-    async def chart(track_id: TRACK_ID, filename: str) -> Any:
+    def chart(track_id: TRACK_ID, filename: str) -> Any:
         name = song_validation.chart_name(filename, 400)
-        repo = github_repo.GitHubRepository()
-        if repo.configured:
-            head = await checked_head(repo)
-            track = await read_track(repo, track_id, head)
-            if name in technical_only_charts(track):
-                raise fastapi.HTTPException(404, "Chart not found")
-            return await repo.get_file_json(f"{track_folder(track_id)}/charts/{name}", head)
-
-        def local_chart() -> Any:
-            track = song_store.local_track(track_id)
-            if any(
-                name in (setting["notes_setting_asset"], setting.get("notes_setting_asset_en"))
-                for setting in track["settings"]
-            ):
-                root = (song_store.RESOURCES / "beatmaps").resolve()
-                path = song_catalog.get_beatmap_path(name) or (root / name).resolve()
-                if path.is_file() and (path.is_relative_to(root) or path == song_catalog.get_beatmap_path(name)):
-                    return song_store.read_json(path)
+        track = song_store.local_track(track_id)
+        if not any(
+            name in (setting["notes_setting_asset"], setting.get("notes_setting_asset_en"))
+            for setting in track["settings"]
+        ):
             raise fastapi.HTTPException(404, "Chart not found")
-
-        return await asyncio.to_thread(local_chart)
-
-    async def save(body: song_validation.SongEdit, track_id: int | None = None) -> Json:
-        repo = github_repo.GitHubRepository()
-        repo.require_write_access()
-        if track_id is not None and not body.base_commit_sha:
-            raise fastapi.HTTPException(422, "base_commit_sha is required")
-        head = await checked_head(repo, body.base_commit_sha)
-        previous = await read_track(repo, track_id, head) if track_id is not None else None
-        if previous is not None:
-            if body.track.live_track_id != track_id or body.track.origin != previous["origin"]:
-                raise fastapi.HTTPException(409, "Track ID and origin cannot change")
+        store = overlay_store.OverlayStore()
+        entry = store.get_entry("songs", "track", str(track_id))
+        if entry is not None:
+            chart_sources = entry["payload"].get("charts", {})
+            if name in chart_sources:
+                try:
+                    digest = compiler_support.blob_digest(chart_sources[name], {}, set(entry["blob_refs"]))
+                    return json.loads(compiler_support.verified_blob(digest, store.get_blob))
+                except ValueError as error:
+                    raise fastapi.HTTPException(503, "Stored chart is invalid") from error
+        standalone = store.get_entry("songs", "beatmap", name)
+        if standalone is not None:
+            try:
+                value = standalone["payload"].get("sha256", standalone["payload"].get("blob"))
+                digest = compiler_support.blob_digest(value, {}, set(standalone["blob_refs"]))
+                return json.loads(compiler_support.verified_blob(digest, store.get_blob))
+            except ValueError as error:
+                raise fastapi.HTTPException(503, "Stored chart is invalid") from error
+        base = config.get_base_assets_directory()
+        if base is not None:
+            target = song_catalog._module_file(base.resolve(), ["songs", "beatmaps", name])
         else:
-            body.track.origin = "custom"
-        tree = await repository_tree(repo, head)
-        used = await index.used_ids(repo, head, tree, track_id)
-        protected = [row for row in previous["settings"] if row["difficulty"] == 5] if previous else []
-        if protected:
-            if body.chart_uploads.keys() & technical_only_charts(previous):
-                raise fastapi.HTTPException(409, "Cannot replace a protected TECH beatmap")
-            reserved = song_store.track_identities({"live_track_id": track_id, "settings": protected})
-            for field, values in reserved.items():
-                if field != "live_track_id":
+            target = song_catalog._module_file(song_store.RESOURCES.resolve(), ["beatmaps", name])
+        if target is not None:
+            return song_store.read_json(target)
+        raise fastapi.HTTPException(404, "Chart not found")
+
+    def conflict(error: overlay_store.ConflictError):
+        return fastapi.responses.JSONResponse(
+            status_code=409,
+            content={
+                "detail": str(error),
+                "current_revision": error.current_revision,
+            },
+        )
+
+    def require_revision(store: overlay_store.OverlayStore, expected: int) -> None:
+        current = store.get_meta("staged_revision")
+        if expected != current:
+            raise overlay_store.ConflictError("Staged revision has changed", current_revision=current)
+
+    def validate_candidate(store: overlay_store.OverlayStore, candidate: Json, blobs: dict[str, bytes]) -> None:
+        from ..static_assets import compile_songs
+
+        base = config.get_base_assets_directory()
+        if base is None or not (base / "songs/live.db_").is_file():
+            raise fastapi.HTTPException(503, "Base song catalog is unavailable")
+        entries = [
+            entry
+            for entry in store.list_entries("songs")
+            if not (entry["kind"] == candidate["kind"] and entry["entry_key"] == candidate["entry_key"])
+        ] + [candidate]
+        compiled = config.get_compiled_assets_directory()
+        compiled.mkdir(parents=True, exist_ok=True)
+        try:
+            with tempfile.TemporaryDirectory(prefix=".song-validation-", dir=compiled) as temporary:
+                compile_songs.compile_songs(
+                    base,
+                    pathlib.Path(temporary) / "songs",
+                    entries,
+                    lambda digest: blobs.get(digest) or store.get_blob(digest),
+                    "staged",
+                )
+        except (ValueError, OSError, KeyError, TypeError, pydantic.ValidationError) as error:
+            raise fastapi.HTTPException(422, f"Song validation failed: {error}") from error
+
+    def technical_charts() -> set[str]:
+        with song_store.read_database(song_store.live_path()) as database:
+            groups = song_store._settings(database, include_technical=True)
+        return {
+            setting[field]
+            for settings in groups.values()
+            for setting in settings
+            if setting["difficulty"] == 5
+            for field in ("notes_setting_asset", "notes_setting_asset_en")
+            if setting.get(field)
+        }
+
+    def save(body: song_validation.SongEdit, track_id: int | None = None):
+        store = overlay_store.OverlayStore()
+        try:
+            require_revision(store, body.expected_revision)
+            previous = song_store.local_track(track_id) if track_id is not None else None
+            if previous is not None:
+                if body.track.live_track_id != track_id or body.track.origin != previous["origin"]:
+                    raise fastapi.HTTPException(409, "Track ID and origin cannot change")
+            else:
+                body.track.origin = "custom"
+            used = song_store.local_identities(track_id)
+            for entry in store.list_entries("songs", "track"):
+                if entry["entry_key"] == str(track_id):
+                    continue
+                document = entry["payload"].get("document", entry["payload"])
+                for field, values in song_store.track_identities(document).items():
                     used[field].update(values)
-        allocator = IdAllocator(used, body.track, body.track.origin == "custom")
-        template_rows = await repo.get_file_json(TEMPLATES, head)
-        track = prepare_track(body.track, allocator, template_rows)
-        for index_in_track, row in enumerate(previous["settings"] if previous else []):
-            if row["difficulty"] == 5:
-                track["settings"].insert(index_in_track, row)
-        if protected and body.chart_uploads.keys() & technical_only_charts(track):
-            raise fastapi.HTTPException(409, "Cannot replace a protected TECH beatmap")
-        if track_id is None and not body.track.live_track_id:
-            body = body.model_copy(update={"chart_uploads": _normalize_placeholder_charts(track, body.chart_uploads)})
-        if previous is not None:
-            current = song_store.track_identities(track)
-            removed = {key: values - current[key] for key, values in song_store.track_identities(previous).items()}
-            previous_special = special_entry_ids(previous)
-            removed_special = previous_special - special_entry_ids(track)
-            if any(removed.values()) or removed_special:
-                rotations = await repo.get_file_json(ROTATIONS, head)
-                if any(row["live_difficulty_id"] in removed_special for row in rotations):
-                    raise fastapi.HTTPException(409, "Track is referenced by B-Side rotations")
+            protected = technical_charts()
+            if protected & (set(body.chart_uploads) | set(body.chart_deletes)):
+                raise fastapi.HTTPException(409, "Cannot change a protected TECH beatmap")
+            track = prepare_track(
+                body.track, IdAllocator(used, body.track, body.track.origin == "custom"), song_store.templates()
+            )
+            if track_id is None and not body.track.live_track_id:
+                body = body.model_copy(
+                    update={"chart_uploads": _normalize_placeholder_charts(track, body.chart_uploads)}
+                )
+            if previous is not None:
+                current = song_store.track_identities(track)
+                removed = {key: values - current[key] for key, values in song_store.track_identities(previous).items()}
                 if any(removed.values()):
-                    refs = await asyncio.to_thread(
-                        song_store.references, previous | {"origin": "custom"}, rotations, main_path, removed
+                    references = song_store.references(
+                        previous | {"origin": "custom"}, song_store.rotations(), main_path, removed
                     )
-                    if not refs["can_hard_delete"]:
-                        raise fastapi.HTTPException(409, refs["hard_delete_block_reason"])
-        upserts, deletes, warnings = await prepare_files(repo, head, tree, track, body)
-        await index.check_assets(repo, head, tree, track, upserts)
-        sha = await repo.atomic_commit(head, body.commit_message, upserts, deletes)
-        return {"live_track_id": track["live_track_id"], "commit_sha": sha, "warnings": warnings}
+                    if not references["can_hard_delete"]:
+                        raise fastapi.HTTPException(409, references["hard_delete_block_reason"])
+            prior = store.get_entry("songs", "track", str(track["live_track_id"]))
+            charts = dict(prior["payload"].get("charts", {})) if prior else {}
+            for name in body.chart_deletes:
+                name = song_validation.chart_name(name)
+                if name not in charts:
+                    raise fastapi.HTTPException(422, f"Unknown staged chart: {name}")
+                del charts[name]
+            blobs = {}
+            for name, notes in body.chart_uploads.items():
+                name = song_validation.chart_name(name)
+                try:
+                    song_validation.parse_notes(notes)
+                    content = song_validation.encode(notes)
+                except (ValueError, pydantic.ValidationError) as error:
+                    raise fastapi.HTTPException(422, f"Invalid beatmap {name}: {error}") from error
+                with song_store.read_database(song_store.live_path()) as database:
+                    shared = database.execute(
+                        "SELECT 1 FROM live_setting_m WHERE live_track_id != ? "
+                        "AND (notes_setting_asset = ? OR notes_setting_asset_en = ?) LIMIT 1",
+                        (track["live_track_id"], name, name),
+                    ).fetchone()
+                base = config.get_base_assets_directory()
+                original = base / "songs/beatmaps" / name if base is not None else None
+                if shared and original is not None and original.is_file() and original.read_bytes() != content:
+                    raise fastapi.HTTPException(409, f"Beatmap is shared by another track: {name}")
+                digest = hashlib.sha256(content).hexdigest()
+                charts[name] = digest
+                blobs[digest] = content
+            uploads = song_validation.decode_assets(body.asset_uploads)
+            asset_blobs = dict(prior["payload"].get("asset_blobs", {})) if prior else {}
+            deleted_assets = {song_validation.asset_path(name) for name in body.asset_deletes}
+            if deleted_assets - asset_blobs.keys() or deleted_assets & uploads.keys():
+                raise fastapi.HTTPException(422, "Deleted assets must exist and cannot also be uploaded")
+            deleted_digests = {asset_blobs[name] for name in deleted_assets}
+            for name in deleted_assets:
+                del asset_blobs[name]
+            for name, content in uploads.items():
+                digest = hashlib.sha256(content).hexdigest()
+                asset_blobs[name] = digest
+                blobs[digest] = content
+            for virtual, name in track["asset_overrides"].items():
+                compiler_support.relative_path(virtual)
+                content = uploads.get(f"assets/{name}", uploads.get(name))
+                if content is None:
+                    digest = asset_blobs.get(f"assets/{name}", asset_blobs.get(name, name))
+                    content = blobs.get(digest) or store.get_blob(digest)
+                if content is None:
+                    raise fastapi.HTTPException(422, f"Missing song asset: {virtual}")
+                digest = hashlib.sha256(content).hexdigest()
+                track["asset_overrides"][virtual] = digest
+                blobs[digest] = content
+            if deleted_digests & set(track["asset_overrides"].values()):
+                raise fastapi.HTTPException(422, "A deleted asset is still referenced by the track")
+            references = sorted(set(charts.values()) | set(track["asset_overrides"].values()))
+            asset_blobs = {name: digest for name, digest in asset_blobs.items() if digest in references}
+            candidate = {
+                "domain": "songs",
+                "kind": "track",
+                "entry_key": str(track["live_track_id"]),
+                "payload": {"document": track, "charts": charts, "asset_blobs": asset_blobs},
+                "blob_refs": references,
+                "gameplay_affecting": True,
+            }
+            validate_candidate(store, candidate, blobs)
+            revision = store.apply_mutations(body.expected_revision, upserts=[candidate], blobs=blobs)
+            previews.rebuild_staged_previews(
+                store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+            )
+            return {"live_track_id": track["live_track_id"], "revision": revision, "track": track, "warnings": []}
+        except overlay_store.ConflictError as error:
+            return conflict(error)
 
     @router.post("/songs", status_code=201, dependencies=mutate)
-    async def create(body: song_validation.SongEdit) -> Json:
-        return await save(body)
+    def create(body: song_validation.SongEdit):
+        return save(body)
 
     @router.put("/songs/{track_id}", dependencies=mutate)
-    async def update(track_id: TRACK_ID, body: song_validation.SongEdit) -> Json:
-        return await save(body, track_id)
+    def update(track_id: TRACK_ID, body: song_validation.SongEdit):
+        return save(body, track_id)
 
     @router.patch("/songs/{track_id}/status", dependencies=mutate)
-    async def set_status(track_id: TRACK_ID, body: song_validation.StatusEdit) -> Json:
-        repo = github_repo.GitHubRepository()
-        repo.require_write_access()
-        head = await checked_head(repo, body.base_commit_sha)
-        track = await read_track(repo, track_id, head)
-        status = body.model_dump(exclude={"base_commit_sha"})
-        sha = await repo.atomic_commit(
-            head,
-            f"chore(songs): update track {track_id} status",
-            {f"{track_folder(track_id)}/track.json": song_validation.encode(track | status)},
-            [],
-        )
-        return {"live_track_id": track_id, **status, "commit_sha": sha}
+    def set_status(track_id: TRACK_ID, body: song_validation.StatusEdit):
+        store = overlay_store.OverlayStore()
+        try:
+            require_revision(store, body.expected_revision)
+            track = song_store.local_track(track_id) | {"enabled": body.enabled, "archived": body.archived}
+            entry = store.get_entry("songs", "track", str(track_id))
+            payload = dict(entry["payload"]) if entry else {"document": track, "charts": {}}
+            payload["document"] = track
+            candidate = {
+                "domain": "songs",
+                "kind": "track",
+                "entry_key": str(track_id),
+                "payload": payload,
+                "blob_refs": entry["blob_refs"] if entry else [],
+                "gameplay_affecting": True,
+            }
+            validate_candidate(store, candidate, {})
+            revision = store.apply_mutations(body.expected_revision, upserts=[candidate])
+            previews.rebuild_staged_previews(
+                store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+            )
+            return {"live_track_id": track_id, "enabled": body.enabled, "archived": body.archived, "revision": revision}
+        except overlay_store.ConflictError as error:
+            return conflict(error)
 
     @router.delete("/songs/{track_id}", dependencies=mutate)
-    async def delete(track_id: TRACK_ID) -> Json:
-        repo = github_repo.GitHubRepository()
-        repo.require_write_access()
-        head = await checked_head(repo)
-        track = await read_track(repo, track_id, head)
-        if any(row["difficulty"] == 5 for row in track["settings"]):
-            raise fastapi.HTTPException(409, "Track contains protected TECH settings")
-        if track["origin"] != "custom":
-            raise fastapi.HTTPException(409, "Official track cannot be hard-deleted")
-        rotations = await repo.get_file_json(ROTATIONS, head)
-        refs = await asyncio.to_thread(song_store.references, track, rotations, main_path)
-        if not refs["can_hard_delete"]:
-            raise fastapi.HTTPException(409, refs["hard_delete_block_reason"])
-        tree = await repository_tree(repo, head)
-        paths = sorted(path for path in tree if path.startswith(f"{track_folder(track_id)}/"))
-        sha = await repo.atomic_commit(head, f"chore(songs): delete custom track {track_id}", {}, paths)
-        return {"deleted": True, "live_track_id": track_id, "commit_sha": sha}
+    def delete(track_id: TRACK_ID, expected_revision: int = fastapi.Query(ge=0)):
+        store = overlay_store.OverlayStore()
+        try:
+            require_revision(store, expected_revision)
+            track = song_store.local_track(track_id)
+            if track["origin"] != "custom":
+                raise fastapi.HTTPException(409, "Official track cannot be hard-deleted")
+            references = song_store.references(track, song_store.rotations(), main_path)
+            if not references["can_hard_delete"]:
+                raise fastapi.HTTPException(409, references["hard_delete_block_reason"])
+            if store.get_entry("songs", "track", str(track_id)) is None:
+                raise fastapi.HTTPException(404, "Staged custom song not found")
+            revision = store.apply_mutations(expected_revision, deletes=[("songs", "track", str(track_id))])
+            previews.rebuild_staged_previews(
+                store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+            )
+            return {"deleted": True, "live_track_id": track_id, "revision": revision}
+        except overlay_store.ConflictError as error:
+            return conflict(error)
 
     return router

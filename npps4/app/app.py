@@ -13,7 +13,7 @@ from .. import errhand
 from .. import util
 from .. import version
 from ..config import config
-from ..system import item_catalog, song_catalog
+from ..system import item_catalog, song_catalog, unit_catalog
 
 core = fastapi.FastAPI(title="NPPS4", version="%d.%d.%d" % version.NPPS4_VERSION, docs_url="/main.php/api")
 main = fastapi.APIRouter(prefix="/main.php")
@@ -35,13 +35,15 @@ def todo_main_page():
     return fastapi.responses.RedirectResponse("/main.php/api")
 
 
-_event_root = config.event_directory().resolve()
-_event_revision = _event_root.parent.name if _event_root.parent.is_dir() else "empty"
-
-
 @core.get("/event-health", include_in_schema=False)
 def event_health():
-    return {"revision": _event_revision}
+    current = config.get_compiled_assets_directory() / "current"
+    base = config.get_base_assets_directory()
+    if current.is_dir():
+        return {"revision": current.resolve().name}
+    if base is not None and base.is_dir():
+        return {"revision": base.resolve().name}
+    return {"revision": "empty"}
 
 
 @core.middleware("http")
@@ -53,12 +55,18 @@ async def release_gate(request: fastapi.Request, call_next):
 
 @core.get("/game-assets/{asset_path:path}", name="static_asset_file")
 def static_asset_file(asset_path: str) -> fastapi.responses.FileResponse:
-    path = song_catalog.resolve_public_file(asset_path) or item_catalog.resolve_public_file(asset_path)
+    path = (
+        song_catalog.resolve_public_file(asset_path)
+        or item_catalog.resolve_public_file(asset_path)
+        or unit_catalog.resolve_public_file(asset_path)
+    )
     if asset_path.startswith("events/client/"):
-        candidate = (_event_root.parent / asset_path).resolve()
+        event_root = config.event_directory().resolve()
+        parts = song_catalog._relative_parts(asset_path.removeprefix("events/"))
+        candidate = song_catalog._module_file(event_root, parts) if parts else None
         if (
-            candidate.is_relative_to(_event_root / "client")
-            and candidate.is_file()
+            candidate
+            and candidate.is_relative_to(event_root / "client")
             and candidate.suffix in (".zip", ".texb", ".imag")
         ):
             path = candidate

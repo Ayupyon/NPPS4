@@ -441,7 +441,9 @@ async def bond_page(c: MFContext, snapshot: dict, earned: dict) -> dict:
                 unit_owning_user_id=card["id"],
                 position=live_card["position"],
                 level=live_card["level"],
-                level_limit_id=card["level_limit_id"],
+                level_limit_id=unit.resolve_unit_level_limit_id(
+                    card["unit_id"], card["level_limit_id"], info.rarity, context=c
+                ),
                 display_rank=live_card["display_rank"],
                 unit_skill_level=live_card["unit_skill_level"],
                 is_rank_max=live_card["is_rank_max"],

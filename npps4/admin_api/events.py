@@ -1,8 +1,6 @@
 """Shared event authoring. Saving a configuration never changes the running schedule."""
 
-import asyncio
 import base64
-import contextlib
 import datetime
 import hashlib
 import json
@@ -14,14 +12,23 @@ import threading
 import time
 
 import fastapi
+import fastapi.responses
 import pydantic
 
+from . import (
+    catalog_store,
+    custom_members,
+    event_release,
+    item_store,
+    item_validation,
+    song_store,
+    song_validation,
+    songs,
+)
 from ..config import config
-from . import event_release, github_repo, item_store, item_validation, members, song_store, song_validation, songs
 
 from typing import Annotated, Literal
 
-PATH = "events/config.json"
 KINDS = ("marathon", "score_match", "medley_festival", "team_duty", "challenge_festival", "adventure_stroll")
 VARIANTS = {"sr": 0, "two_sr": 1, "ur": 3, "two_sr_transfer": 4, "seven_sr": 7, "three_ur": 8, "no_card": 9}
 GROUPS = ((0, 1, 2), (0, 1, 3), (0, 1, 2), (0, 1, 2, 4), (0, 1), (0, 1, 2, 5))
@@ -90,7 +97,7 @@ class Document(Model):
 
 
 class Mutation(Model):
-    base_commit_sha: str = pydantic.Field(min_length=1, max_length=64)
+    expected_revision: int = pydantic.Field(ge=0)
 
 
 class SaveTemplate(Mutation):
@@ -100,7 +107,6 @@ class SaveTemplate(Mutation):
 class SaveEvent(Mutation):
     id: EventID
     event: Event
-    expected_revision: int | None = pydantic.Field(default=None, gt=0)
     images: list[str | None] = pydantic.Field(min_length=2, max_length=2)
 
 
@@ -113,64 +119,22 @@ def assets(identity: str) -> list[str]:
     return [f"events/definitions/{identity}/assets/{name}.png" for name in ("banner", "background")]
 
 
-@contextlib.contextmanager
-def required_resource(repo: github_repo.GitHubRepository, path: str):
-    try:
-        yield
-    except fastapi.HTTPException as error:
-        if error.status_code != 404:
-            raise
-        raise fastapi.HTTPException(
-            503, f"Cannot read {repo.repo} ({repo.branch}) / {path}. Check the static branch and access."
-        ) from error
-
-
-async def read_config(repo: github_repo.GitHubRepository, path: str, head: str):
-    with required_resource(repo, path):
-        return await repo.get_file_json(path, head)
-
-
-def index_file(doc):
-    doc.definitions = sorted(doc.events)
-    return song_validation.encode(doc.model_dump(exclude_none=True) | {"events": {}})
-
-
-async def read_definition(repo, head, key):
-    base = f"events/definitions/{key}"
-    event, songs_data, rows, options = await asyncio.gather(
-        *(read_config(repo, f"{base}/{name}.json", head) for name in ("event", "songs", "rewards", "rules"))
-    )
-    timing = event.pop("schedule")
-    times = [
-        datetime.datetime.fromisoformat(timing[name]).astimezone(event_release.SHANGHAI).strftime("%Y-%m-%dT%H:%M")
-        for name in ("start_at", "end_at", "settle_until", "close_at")
-    ]
-    return StoredEvent.model_validate(event | options | dict(times=times, songs=songs_data, rows=rows))
-
-
-async def load(repo: github_repo.GitHubRepository, head: str) -> Document:
-    try:
-        doc = Document.model_validate(await read_config(repo, PATH, head))
-        for key in doc.definitions:
-            doc.events[key] = await read_definition(repo, head, key)
-    except pydantic.ValidationError as error:
-        raise fastapi.HTTPException(502, "Invalid event configuration") from error
-    check(all(key == t.id for key, t in doc.templates.items()), "Invalid template key")
-    check(all(e.art == assets(key) for key, e in doc.events.items()), "Invalid event artwork path")
-    return doc
-
-
-async def references(repo: github_repo.GitHubRepository, head: str) -> dict:
-    prizes, *sources = await asyncio.gather(
-        *(read_config(repo, f"events/rewards/{kind}.json", head) for kind in ("prizes", *KINDS))
-    )
-    schedules = {}
-    for k, source in enumerate(sources):
-        check(source["kind"] == KINDS[k] and source["schema_version"] == 1, "Invalid schedule header")
-        for row in source["schedules"]:
-            variant = VARIANTS[row["scenario"]]
-            schedules[f"{k}-{variant}"] = row
-    return {"jpRewards": schedules, "prizes": prizes}
+def definition_files(identity: str, event: StoredEvent) -> dict[str, bytes]:
+    """Serialize a saved event without changing its revision or artwork."""
+    summary = event.model_dump(exclude_none=True, exclude={"songs", "rows", "rules", "preset", "times"})
+    summary["schedule"] = {
+        field: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).isoformat()
+        for field, timestamp in event_release.timeline(event).items()
+    }
+    parts = {
+        "event": summary,
+        "songs": event.songs,
+        "rewards": event.rows,
+        "rules": {"preset": event.preset, "rules": event.rules},
+    }
+    return {
+        f"events/definitions/{identity}/{part}.json": song_validation.encode(value) for part, value in parts.items()
+    }
 
 
 def active_items() -> set[str]:
@@ -264,7 +228,10 @@ def validate_event(event: Event, units: dict, refs: dict) -> set[str]:
     else:
         check(len(event.focus) >= 2 if event.multi else len(event.focus) == 1, "Invalid focus count")
     cards = [*event.focus, *event.additional.values()]
-    check(len(set(cards)) == len(cards) and all(str(i) in units for i in cards), "Unknown or duplicate member")
+    check(
+        len(set(cards)) == len(cards) and all(i != 3989 and str(i) in units for i in cards),
+        "Unknown or duplicate member",
+    )
     for slot, i in event.additional.items():
         if slot.startswith("a"):
             check(units[str(i)][1] == ("SR" if slot in ("a2", "a3") else "SSR"), "Invalid bonus rarity")
@@ -275,6 +242,24 @@ def validate_event(event: Event, units: dict, refs: dict) -> set[str]:
     check(datetime.datetime(1970, 1, 1, 8) <= times[0] < times[1] <= times[2] <= times[3], "Invalid event timeline")
     check(event.k != 3 or times[3] - times[1] == datetime.timedelta(days=1), "Invalid close time")
     return {f"u{i}" for i in cards}
+
+
+def selected_units() -> dict:
+    from ..static_assets import overlay_store
+
+    rules, _ = custom_members.load_rules()
+    units = dict(rules.units)
+    custom = custom_members.stored_members(overlay_store.OverlayStore())
+    units.update({key: [record["sid"], record["rarity"]] for key, record in custom.items()})
+    return units
+
+
+def validate_prize_bindings(event: Event, items: set[str], prizes: list) -> None:
+    """Card mappings must refer to the cards selected for this event."""
+    selected = {f"u{identity}" for identity in (*event.focus, *event.additional.values())}
+    for prize, binding in event.prize_bindings.items():
+        check(prize.isdecimal() and int(prize) < len(prizes), "Invalid prize mapping")
+        check(binding in items or binding in selected, "Reward mapping must use a selected card or active item")
 
 
 def check_policy(event: Event, doc: Document, refs: dict) -> None:
@@ -294,18 +279,6 @@ def check_policy(event: Event, doc: Document, refs: dict) -> None:
             check(policy.variant == latest.variant and policy.name == latest.name, "Template reference mismatch")
     else:
         check(policy.id.startswith("jp-") and policy.v == 1, "Unknown applied template")
-
-
-async def read_art(repo: github_repo.GitHubRepository, path: str, head: str) -> bytes:
-    with required_resource(repo, path):
-        content = await repo.get_file_bytes(path, head)
-    if content[16:24] != struct.pack(">II", 1380, 640):
-        raise fastapi.HTTPException(502, "Invalid stored event image dimensions")
-    try:
-        await asyncio.to_thread(item_validation.validate_png, content)
-    except (ValueError, struct.error) as error:
-        raise fastapi.HTTPException(502, "Invalid stored event image") from error
-    return content
 
 
 def template_slots(t: Template, doc: Document, refs: dict) -> set[str]:
@@ -336,225 +309,413 @@ def stop_local(identity, now):
     path = config.event_stops()
     path.parent.mkdir(parents=True, exist_ok=True)
     with _stop_lock:
-        stops = json.loads(path.read_bytes()) if path.is_file() else {}
+        if path.is_file():
+            try:
+                stops = json.loads(path.read_bytes())
+            except ValueError as error:
+                raise OSError(f"Corrupt event stop file {path.name}: {error}") from error
+            if not isinstance(stops, dict):
+                raise OSError(f"Corrupt event stop file {path.name}: expected a JSON object")
+        else:
+            stops = {}
         stops[identity] = now
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as staged:
-            staged.write(song_validation.encode(stops))
-        file = pathlib.Path(staged.name)
-        file.chmod(0o644)
-        file.replace(path)
+        file = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as staged:
+                file = pathlib.Path(staged.name)
+                staged.write(song_validation.encode(stops))
+            file.chmod(0o644)
+            file.replace(path)
+        except BaseException:
+            if file is not None:
+                file.unlink(missing_ok=True)
+            raise
 
 
 def create_router() -> fastapi.APIRouter:
+    from . import overlays
+    from ..static_assets import compiler_support, overlay_store, previews
+
     router = fastapi.APIRouter(prefix="/events", route_class=songs.SongRoute)
     mutate = [fastapi.Depends(songs.require_csrf)]
 
-    @router.get("/deployment")
-    async def deployment():
-        repo = github_repo.GitHubRepository()
-        head = await songs.checked_head(repo)
-        schedule = await read_config(repo, event_release.SCHEDULE, head)
-        root = config.get_static_assets_directory()
-        installed = {}
-        status = {}
-        if root:
-            path = root / "events/installed.json"
-            if path.is_file():
-                installed = json.loads(path.read_bytes())["entries"]
-            status_path = root.parent / "event-status.json"
-            if status_path.is_file():
-                status = json.loads(status_path.read_bytes())
-                if status["state"] in ("checking", "failed"):
-                    installed = {}
-        workflow = {}
-        try:
-            run = await repo.get_latest_workflow_run()
-            if run and run["head_sha"] == head:
-                workflow = {key: run.get(key) for key in ("status", "conclusion", "html_url", "head_sha")}
-        except fastapi.HTTPException:
-            workflow = {"status": "unavailable"}
-        return dict(
-            base_commit_sha=head, entries=schedule["entries"], installed=installed, status=status, workflow=workflow
+    def conflict(error: overlay_store.ConflictError):
+        return fastapi.responses.JSONResponse(
+            status_code=409,
+            content={
+                "detail": str(error),
+                "current_revision": error.current_revision,
+            },
         )
 
+    def require_revision(store: overlay_store.OverlayStore, expected: int) -> None:
+        current = store.get_meta("staged_revision")
+        if expected != current:
+            raise overlay_store.ConflictError("Staged revision has changed", current_revision=current)
+
+    def rebuild(store: overlay_store.OverlayStore) -> None:
+        previews.rebuild_staged_previews(
+            store, config.get_base_assets_directory(), config.get_compiled_assets_directory()
+        )
+
+    def context() -> tuple[dict, Document, dict]:
+        local = catalog_store.event_summaries()
+        references = local["reward_references"]
+        schedules = {}
+        for kind, value in references.items():
+            if kind in KINDS and isinstance(value, dict):
+                for row in value.get("schedules", []):
+                    schedules[f"{KINDS.index(kind)}-{VARIANTS[row['scenario']]}"] = row
+        templates = {}
+        for identity in local["templates"]:
+            raw = catalog_store.event_template_detail(identity)
+            if raw is None:
+                raise fastapi.HTTPException(503, "Base event template is unavailable")
+            try:
+                templates[identity] = Template.model_validate(raw)
+            except ValueError as error:
+                raise fastapi.HTTPException(503, "Invalid event template") from error
+        document = Document(schema_version=1, base_client_version="59.4", templates=templates, events={})
+        return local, document, {"jpRewards": schedules, "prizes": references["prizes"]}
+
+    def source_entry(store: overlay_store.OverlayStore, identity: str) -> dict:
+        for kind in ("event", "definition", "custom"):
+            entry = store.get_entry("events", kind, identity)
+            if entry is not None:
+                return entry
+        raise fastapi.HTTPException(404, "Unknown event")
+
+    def source_art(store: overlay_store.OverlayStore, entry: dict) -> dict[str, bytes]:
+        document, sources, references = compiler_support.entry_document(entry)
+        art = document.get("art", document.get("artwork", {}))
+        try:
+            return {
+                role: compiler_support.verified_blob(
+                    compiler_support.blob_digest(art.get(role, sources.get(role)), sources, references), store.get_blob
+                )
+                for role in ("banner", "background")
+            }
+        except (AttributeError, ValueError) as error:
+            raise fastapi.HTTPException(503, "Stored event artwork is unavailable or invalid") from error
+
+    def publication_index(store: overlay_store.OverlayStore) -> dict:
+        base = config.get_base_assets_directory()
+        try:
+            installed = json.loads((base / "events/installed.json").read_bytes()) if base is not None else None
+            if not isinstance(installed, dict) or not isinstance(installed.get("entries"), dict):
+                raise ValueError("Invalid installed index")
+        except (OSError, ValueError, TypeError) as error:
+            raise fastapi.HTTPException(503, "Base event installation index is unavailable") from error
+        entries = dict(installed["entries"])
+        for entry in store.list_entries("events", "publication"):
+            entries[entry["entry_key"]] = entry["payload"].get("document", entry["payload"])
+        return {"entries": entries, "next_event_id": store.get_meta("next_event_id")}
+
+    def preview_runtime(
+        store: overlay_store.OverlayStore,
+        identity: str,
+        event: StoredEvent,
+        publication: dict,
+        preset: dict,
+        tracks: list[dict],
+        artwork: dict[str, bytes],
+    ) -> tuple[dict, dict]:
+        from ..static_assets import compile_songs
+
+        base = config.get_base_assets_directory()
+        if base is None:
+            raise fastapi.HTTPException(503, "Base song catalog is unavailable")
+        compiled = config.get_compiled_assets_directory()
+        compiled.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".event-preview-", dir=compiled) as temporary:
+            directory = base / "songs"
+            entries = store.list_entries("songs")
+            if entries:
+                directory = pathlib.Path(temporary) / "songs"
+                compile_songs.compile_songs(base, directory, entries, store.get_blob, "preview")
+            return event_release.compile_snapshot(
+                identity,
+                event,
+                publication,
+                preset,
+                tracks,
+                artwork,
+                live_database=directory / "live.db_",
+                beatmaps_dir=directory / "beatmaps",
+                temporary_root=pathlib.Path(temporary),
+            )
+
+    @router.get("/deployment")
+    def deployment():
+        store = overlay_store.OverlayStore()
+        state = overlays.status(store)
+        entries = publication_index(store)["entries"]
+        installed = {}
+        directory = config.get_active_module_directory("events")
+        if directory is not None:
+            try:
+                installed = json.loads((directory / "installed.json").read_bytes())["entries"]
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+        return {
+            key: state[key]
+            for key in (
+                "revision",
+                "applied_revision",
+                "applied_generation",
+                "pending_apply",
+                "apply_status",
+                "dirty_domains",
+            )
+        } | {"entries": entries, "installed": installed}
+
     @router.get("/presets/{kind}")
-    async def preset(kind: str):
+    def preset(kind: str):
         check(kind in event_release.KINDS, "Unsupported preset")
-        repo = github_repo.GitHubRepository()
-        return await read_config(repo, f"events/presets/{kind}/default.json", await songs.checked_head(repo))
+        presets = catalog_store.event_summaries()["presets"]
+        if kind not in presets:
+            raise fastapi.HTTPException(503, "Base event preset is unavailable")
+        return presets[kind]
+
+    @router.get("")
+    def list_events() -> dict:
+        revision = overlay_store.OverlayStore().get_meta("staged_revision")
+        local, _, refs = context()
+        return {
+            "revision": revision,
+            "document": {
+                "schema_version": 1,
+                "base_client_version": "59.4",
+                "templates": local["templates"],
+                "events": {item["id"]: item for item in local["events"]},
+            },
+            "events": local["events"],
+            "templates": local["templates"],
+            "presets": local["presets"],
+            "reward_references": local["reward_references"],
+            "jpRewards": refs["jpRewards"],
+            "prizes": refs["prizes"],
+        }
+
+    @router.get("/templates/{identity}")
+    def template_detail(identity: TemplateID) -> dict:
+        revision = overlay_store.OverlayStore().get_meta("staged_revision")
+        catalog_store.event_summaries()
+        template = catalog_store.event_template_detail(identity)
+        if template is None:
+            raise fastapi.HTTPException(404, "Unknown reward template")
+        try:
+            document = Template.model_validate(template).model_dump()
+        except pydantic.ValidationError as error:
+            raise fastapi.HTTPException(503, "Invalid reward template") from error
+        return {"revision": revision, "document": document}
+
+    @router.get("/{identity}")
+    def detail(identity: EventID) -> dict:
+        revision = overlay_store.OverlayStore().get_meta("staged_revision")
+        catalog_store.event_summaries()
+        return {
+            "revision": revision,
+            "document": catalog_store.event_detail(identity),
+        }
+
+    @router.get("/{identity}/images")
+    def images(identity: EventID) -> dict:
+        store = overlay_store.OverlayStore()
+        artwork = source_art(store, source_entry(store, identity))
+        return {"images": [base64.b64encode(artwork[role]).decode("ascii") for role in ("banner", "background")]}
+
+    @router.put("/templates", dependencies=mutate)
+    def save_template(body: SaveTemplate):
+        store = overlay_store.OverlayStore()
+        try:
+            require_revision(store, body.expected_revision)
+            _, document, refs = context()
+            template = body.template
+            validate_rows(template, active_items(), refs["prizes"], template_slots(template, document, refs))
+            payload = template.model_dump()
+            revision = store.apply_mutations(
+                body.expected_revision,
+                upserts=[
+                    {
+                        "domain": "events",
+                        "kind": "template",
+                        "entry_key": template.id,
+                        "payload": payload,
+                        "blob_refs": [],
+                        "gameplay_affecting": False,
+                    }
+                ],
+            )
+            rebuild(store)
+            return {"revision": revision, "document": payload}
+        except overlay_store.ConflictError as error:
+            return conflict(error)
+
+    @router.put("", dependencies=mutate)
+    def save_event(body: SaveEvent):
+        store = overlay_store.OverlayStore()
+        try:
+            require_revision(store, body.expected_revision)
+            local, document, refs = context()
+            event = body.event
+            items, tracks, units = active_items(), song_store.event_tracks(), selected_units()
+            check_policy(event, document, refs)
+            validate_songs(event, tracks)
+            validate_prize_bindings(event, items, refs["prizes"])
+            validate_rows(event, items, refs["prizes"], validate_event(event, units, refs))
+            previous = store.get_entry("events", "event", body.id)
+            previous_document = previous["payload"].get("document", previous["payload"]) if previous else None
+            previous_art = source_art(store, previous) if previous else {}
+            artwork, blobs = {}, {}
+            for role, encoded in zip(("banner", "background"), body.images, strict=True):
+                if encoded is None:
+                    check(role in previous_art, "New events require both images")
+                    content = previous_art[role]
+                else:
+                    content = item_validation.decode_png(encoded)
+                    check(content[16:24] == struct.pack(">II", 1380, 640), "Event PNG must be 1380 x 640")
+                try:
+                    previews.validate_image_bytes(content)
+                except ValueError as error:
+                    raise fastapi.HTTPException(422, f"Invalid event {role} image: {error}") from error
+                digest = hashlib.sha256(content).hexdigest()
+                artwork[role] = digest
+                blobs[digest] = content
+            previous_kind = previous_document.get("k") if previous_document else None
+            preset = previous_document.get("preset") if previous_document and previous_kind == event.k else None
+            if preset is None and event.k < len(event_release.KINDS):
+                preset = local["presets"].get(KINDS[event.k])
+                if preset is None:
+                    raise fastapi.HTTPException(503, "Base event preset is unavailable")
+            payload = event.model_dump() | {
+                "art": artwork,
+                "revision": previous_document.get("revision", 0) + 1 if previous_document else 1,
+                "preset": preset,
+            }
+            revision = store.apply_mutations(
+                body.expected_revision,
+                upserts=[
+                    {
+                        "domain": "events",
+                        "kind": "event",
+                        "entry_key": body.id,
+                        "payload": payload,
+                        "blob_refs": sorted(set(artwork.values())),
+                        "gameplay_affecting": False,
+                    }
+                ],
+                blobs=blobs,
+            )
+            rebuild(store)
+            return {
+                "revision": revision,
+                "id": body.id,
+                "document": catalog_store._staged_event(body.id, payload).model_dump(exclude_none=True),
+            }
+        except overlay_store.ConflictError as error:
+            return conflict(error)
 
     @router.post("/{identity}/{action}", dependencies=mutate)
-    async def lifecycle(
+    def lifecycle(
         identity: EventID,
         action: Literal["preview", "publish", "withdraw", "terminate", "archive", "delete"],
         body: Mutation,
     ):
-        repo = github_repo.GitHubRepository()
-        if action != "preview":
-            repo.require_write_access()
-        head = await songs.checked_head(repo, body.base_commit_sha)
-        doc = await load(repo, head)
-        event = doc.events.get(identity)
-        if event is None:
-            raise fastapi.HTTPException(404, "Unknown event")
-        schedule = await read_config(repo, event_release.SCHEDULE, head)
-        previous = schedule["entries"].get(identity)
-        now = int(time.time())
-        files = {}
-        deletes = []
-        snapshot = {}
+        store = overlay_store.OverlayStore()
         try:
+            require_revision(store, body.expected_revision)
+            entry = source_entry(store, identity)
+            payload = entry["payload"].get("document", entry["payload"])
+            event = catalog_store._staged_event(identity, payload)
+            schedule = publication_index(store)
+            previous = schedule["entries"].get(identity)
+            now = int(time.time())
             if action == "delete":
-                check(previous is None, "Published events must be archived")
-                del doc.events[identity]
-                files[PATH] = index_file(doc)
-                deletes = assets(identity) + [
-                    f"events/definitions/{identity}/{part}.json" for part in ("event", "songs", "rewards", "rules")
-                ]
-            elif action in ("publish", "preview"):
-                entry = event_release.reserve(schedule, identity, event, now)
-                refs, items, tracks, units = await asyncio.gather(
-                    references(repo, head),
-                    asyncio.to_thread(active_items),
-                    asyncio.to_thread(song_store.event_tracks),
-                    read_config(repo, members.RULES, head),
+                if previous is not None and previous.get("state") != "archived":
+                    raise fastapi.HTTPException(409, "Published events must be archived before deletion")
+                revision = store.apply_mutations(
+                    body.expected_revision,
+                    deletes=[
+                        ("events", entry["kind"], identity),
+                        ("events", "publication", identity),
+                    ],
                 )
-                for prize, binding in event.prize_bindings.items():
-                    check(prize.isdecimal() and int(prize) < len(refs["prizes"]), "Invalid prize mapping")
-                    check(
-                        binding in items or (binding.startswith("u") and binding[1:] in units["units"]),
-                        "Unknown reward binding",
+                rebuild(store)
+                return {"revision": revision, "deleted": True, "id": identity}
+            try:
+                if action in ("preview", "publish"):
+                    local, document, refs = context()
+                    items, tracks, units = active_items(), song_store.event_tracks(), selected_units()
+                    validate_prize_bindings(event, items, refs["prizes"])
+                    validate_songs(event, tracks)
+                    validate_rows(event, items, refs["prizes"], validate_event(event, units, refs))
+                    check_policy(event, document, refs)
+                    publication = event_release.reserve(schedule, identity, event, now)
+                    preset = event.preset or local["presets"].get(KINDS[event.k])
+                    runtime, rules = preview_runtime(
+                        store, identity, event, publication, preset, tracks, source_art(store, entry)
                     )
-                validate_songs(event, tracks)
-                validate_rows(event, items, refs["prizes"], validate_event(event, units["units"], refs))
-                source = event.preset or await read_config(repo, f"events/presets/{entry['kind']}/default.json", head)
-                snapshot = {
-                    "assets/" + path.split("/")[-1]: await read_art(repo, path, head) for path in assets(identity)
-                }
-                runtime, rules = await asyncio.to_thread(
-                    event_release.compile_snapshot, identity, event, entry, source, tracks, snapshot
+                    if action == "preview":
+                        return {
+                            "revision": body.expected_revision,
+                            "entry": publication,
+                            "previous": previous,
+                            "runtime": runtime,
+                            "rules": rules,
+                        }
+                    publication["snapshot"] = {"document": payload}
+                    refs_for_publication = entry["blob_refs"]
+                else:
+                    if previous is None:
+                        raise ValueError("No published revision")
+                    publication = dict(previous)
+                    if action == "terminate" and previous.get("state") == "published" and previous.get("terminated"):
+                        stop_at = publication["end_at"]
+                        try:
+                            stop_local(identity, stop_at)
+                        except OSError as error:
+                            raise fastapi.HTTPException(
+                                503,
+                                f"Event termination is already saved in overlays.sqlite at revision "
+                                f"{body.expected_revision}, but failed to write {config.event_stops().name}: {error}",
+                            ) from error
+                        return {"revision": body.expected_revision, "id": identity, "publication": publication}
+                    event_release.transitions(publication, action, now)
+                    old = store.get_entry("events", "publication", identity)
+                    refs_for_publication = old["blob_refs"] if old else []
+                publication["updated_at"] = now
+                revision = store.apply_mutations(
+                    body.expected_revision,
+                    upserts=[
+                        {
+                            "domain": "events",
+                            "kind": "publication",
+                            "entry_key": identity,
+                            "payload": publication,
+                            "blob_refs": refs_for_publication,
+                            "gameplay_affecting": True,
+                        }
+                    ],
+                    extra_meta={"next_event_id": schedule["next_event_id"]},
                 )
-                snapshot.update(
-                    {"runtime.json": song_validation.encode(runtime), "rules.json": song_validation.encode(rules)}
-                )
-                if action == "preview":
-                    return dict(entry=entry, previous=previous, runtime=runtime, rules=rules)
-            else:
-                entry = previous
-                if action == "terminate" and entry:
-                    prefix = f"events/published/{identity}/{entry['revision']}"
-                    for name, digest in entry["hashes"].items():
-                        data = await repo.get_file_bytes(f"{prefix}/{name}", head)
-                        check(hashlib.sha256(data).hexdigest() == digest, "Snapshot mismatch")
-                        snapshot[name] = data
-                event_release.transitions(entry, action, now)
-                if action == "terminate":
-                    runtime = json.loads(snapshot["runtime.json"])
-                    runtime.get("schedule", runtime).update(end_at=now, settle_until=entry["settle_until"])
-                    snapshot["runtime.json"] = song_validation.encode(runtime)
-            if snapshot:
-                entry["hashes"] = {name: hashlib.sha256(data).hexdigest() for name, data in snapshot.items()}
-                files.update(
-                    {f"events/published/{identity}/{entry['revision']}/{name}": data for name, data in snapshot.items()}
-                )
-            if action != "delete":
-                entry["updated_at"] = now
-                files[event_release.SCHEDULE] = song_validation.encode(schedule)
-        except (ValueError, KeyError, TypeError, IndexError) as error:
-            raise fastapi.HTTPException(422, str(error)) from error
-        commit = await repo.atomic_commit(head, f"feat(events): {action} {identity}", files, deletes)
-        if action == "terminate":
-            await asyncio.to_thread(stop_local, identity, now)
-        return dict(base_commit_sha=commit)
-
-    @router.get("")
-    async def list_events() -> dict:
-        repo = github_repo.GitHubRepository()
-        head = await songs.checked_head(repo)
-        doc = await load(repo, head)
-        refs, tracks = await asyncio.gather(references(repo, head), asyncio.to_thread(song_store.event_tracks))
-        return (
-            members.storage_snapshot(repo, head, PATH, doc.model_dump(exclude_none=True))
-            | refs
-            | {"tracks": tracks, "write_configured": bool(repo.token)}
-        )
-
-    @router.get("/{identity}/images")
-    async def images(identity: EventID, base_commit_sha: str) -> dict:
-        repo = github_repo.GitHubRepository()
-        head = await songs.checked_head(repo, base_commit_sha)
-        doc = await load(repo, head)
-        if identity not in doc.events:
-            raise fastapi.HTTPException(404, "Unknown event")
-        files = await asyncio.gather(*(read_art(repo, path, head) for path in assets(identity)))
-        return {"images": [base64.b64encode(content).decode("ascii") for content in files]}
-
-    @router.put("/templates", dependencies=mutate)
-    async def save_template(body: SaveTemplate) -> dict:
-        return await save(body)
-
-    @router.put("", dependencies=mutate)
-    async def save_event(body: SaveEvent) -> dict:
-        return await save(body)
-
-    async def save(body: SaveTemplate | SaveEvent) -> dict:
-        repo = github_repo.GitHubRepository()
-        repo.require_write_access()
-        head = await songs.checked_head(repo, body.base_commit_sha)
-        doc = await load(repo, head)
-        refs, items = await asyncio.gather(references(repo, head), asyncio.to_thread(active_items))
-        files: dict[str, bytes] = {}
-        if isinstance(body, SaveTemplate):
-            template = body.template
-            validate_rows(template, items, refs["prizes"], template_slots(template, doc, refs))
-            doc.templates[template.id] = template
-            files[f"events/templates/{template.id}.json"] = song_validation.encode(template.model_dump())
-            message = f"feat(events): save reward template {template.id}"
-        else:
-            event = body.event
-            previous = doc.events.get(body.id)
-            if body.expected_revision != (previous.revision if previous else None):
-                raise fastapi.HTTPException(409, "Event revision changed. Reopen the saved event.")
-            check_policy(event, doc, refs)
-            rules, tracks = await asyncio.gather(
-                read_config(repo, members.RULES, head), asyncio.to_thread(song_store.event_tracks)
-            )
-            validate_songs(event, tracks)
-            validate_rows(event, items, refs["prizes"], validate_event(event, rules["units"], refs))
-            paths = assets(body.id)
-            for path, encoded in zip(paths, body.images, strict=True):
-                if encoded is None:
-                    check(previous is not None, "New events require both images")
-                    # Only reuse the server-selected file at the verified revision.
-                    await read_art(repo, path, head)
-                    continue
-                png = await asyncio.to_thread(item_validation.decode_png, encoded)
-                check(struct.unpack_from(">II", png, 16) == (1380, 640), "Event PNG must be 1380 x 640")
-                files[path] = png
-            preset = previous.preset if previous and previous.k == event.k else None
-            if preset is None and event.k < 5:
-                preset = await read_config(repo, f"events/presets/{KINDS[event.k]}/default.json", head)
-            doc.events[body.id] = StoredEvent(
-                preset=preset, **event.model_dump(), art=paths, revision=previous.revision + 1 if previous else 1
-            )
-            saved = doc.events[body.id]
-            directory = f"events/definitions/{body.id}"
-            summary = saved.model_dump(exclude_none=True, exclude={"songs", "rows", "rules", "preset", "times"})
-            summary["schedule"] = {
-                k: datetime.datetime.fromtimestamp(v, datetime.UTC).isoformat()
-                for k, v in event_release.timeline(saved).items()
-            }
-            for part, value in {
-                "event": summary,
-                "songs": saved.songs,
-                "rewards": saved.rows,
-                "rules": {"preset": preset, "rules": saved.rules},
-            }.items():
-                files[f"{directory}/{part}.json"] = song_validation.encode(value)
-            message = f"feat(events): save event {body.id}"
-        files[PATH] = index_file(doc)
-        document = doc.model_dump(exclude_none=True)
-        commit = await repo.atomic_commit(head, message, files, [])
-        return members.storage_snapshot(repo, commit, PATH, document)
+            except (ValueError, KeyError, TypeError, IndexError) as error:
+                if isinstance(error, overlay_store.ConflictError):
+                    raise
+                raise fastapi.HTTPException(422, str(error)) from error
+            if action == "terminate":
+                try:
+                    stop_local(identity, publication["end_at"])
+                except OSError as error:
+                    raise fastapi.HTTPException(
+                        503,
+                        f"Event termination was saved in overlays.sqlite at revision {revision}, "
+                        f"but failed to write {config.event_stops().name}; retry terminate with "
+                        f"expected_revision={revision}: {error}",
+                    ) from error
+            rebuild(store)
+            return {"revision": revision, "id": identity, "publication": publication}
+        except overlay_store.ConflictError as error:
+            return conflict(error)
 
     return router

@@ -14,7 +14,7 @@ import fastapi
 import fastapi.middleware.cors
 import fastapi.responses
 
-from . import auth, custom_members, events, items, members, songs
+from . import auth, catalog_routes, custom_members, events, items, members, overlays, songs
 from ..config import data
 from ..system import online_monitor
 
@@ -105,7 +105,7 @@ def create_app(
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
-        expose_headers=["Content-Disposition", "Retry-After", "X-Asset-Source"],
+        expose_headers=["Content-Disposition", "ETag", "Retry-After", "X-Asset-Source"],
     )
     public = fastapi.APIRouter(prefix="/api/v1")
     protected = fastapi.APIRouter(prefix="/api/v1", dependencies=[fastapi.Depends(admin.authenticate)])
@@ -168,9 +168,11 @@ def create_app(
 
     protected.include_router(songs.create_router(source))
     protected.include_router(items.create_router(source))
+    protected.include_router(catalog_routes.create_router())
     protected.include_router(members.create_router())
     protected.include_router(events.create_router())
-    protected.include_router(custom_members.create_router())
+    protected.include_router(custom_members.create_router(source))
+    protected.include_router(overlays.create_router())
     application.include_router(public)
     application.include_router(protected)
     return application

@@ -61,7 +61,7 @@ async def to_profile_unit_info(
         exp=unit_full_data.exp,
         next_exp=real_max_exp,
         level=unit_full_data.level,
-        level_limit_id=unit_data.level_limit_id,
+        level_limit_id=unit_full_data.level_limit_id,
         max_level=unit_data.max_level,
         rank=unit_data.rank,
         max_rank=unit_full_data.max_rank,

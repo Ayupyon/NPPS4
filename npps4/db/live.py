@@ -1,3 +1,5 @@
+import functools
+
 import sqlalchemy
 import sqlalchemy.ext.asyncio
 import sqlalchemy.orm
@@ -360,14 +362,19 @@ class SpecialLiveRotation(common.GameDBBase):
     base_date: sqlalchemy.orm.Mapped[str] = sqlalchemy.orm.mapped_column(primary_key=True)
 
 
-engine = sqlalchemy.ext.asyncio.create_async_engine(
-    f"sqlite+aiosqlite:///file:{download.get_db_path('live')}?mode=ro&uri=true",
-    poolclass=sqlalchemy.pool.NullPool,
-    connect_args={"check_same_thread": False},
-)
-sessionmaker = sqlalchemy.ext.asyncio.async_sessionmaker(engine)
+@functools.lru_cache(maxsize=8)
+def _sessionmaker_for_path(path: str):
+    engine = sqlalchemy.ext.asyncio.create_async_engine(
+        f"sqlite+aiosqlite:///file:{path}?mode=ro&uri=true",
+        poolclass=sqlalchemy.pool.NullPool,
+        connect_args={"check_same_thread": False},
+    )
+    return sqlalchemy.ext.asyncio.async_sessionmaker(engine)
 
 
 def get_sessionmaker():
-    global sessionmaker
-    return sessionmaker
+    return _sessionmaker_for_path(download.get_db_path("live"))
+
+
+def get_session():
+    return get_sessionmaker()()

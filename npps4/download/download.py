@@ -10,7 +10,7 @@ from . import master_overlay
 from . import none as none_backend
 from .. import idoltype
 from ..config import config, cfgtype
-from ..system import item_catalog, song_catalog
+from ..system import item_catalog, song_catalog, unit_catalog
 
 from typing import Callable
 
@@ -54,6 +54,8 @@ def get_db_path(name: str):
         return database.as_posix()
     if name == "item" and (database := item_catalog.get_item_db_path()) is not None:
         return database.as_posix()
+    if name == "unit" and (database := unit_catalog.get_unit_db_path()) is not None:
+        return database.as_posix()
     source = CURRENT_BACKEND.get_db_path(name)
     if name == "live" and get_server_version() == (59, 4):
         return master_overlay.prepare_live_database(
@@ -70,7 +72,9 @@ async def get_update_files(
     global CURRENT_BACKEND
     assert CURRENT_BACKEND is not None
     if CURRENT_BACKEND is none_backend and (
-        song_catalog.get_live_db_update_package() is not None or item_catalog.get_item_db_update_package() is not None
+        song_catalog.get_live_db_path() is not None
+        or item_catalog.get_item_db_path() is not None
+        or unit_catalog.get_unit_db_path() is not None
     ):
         return []
     return await CURRENT_BACKEND.get_update_files(request, platform, from_client_version)
@@ -119,7 +123,12 @@ async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformTyp
     global CURRENT_BACKEND
     assert CURRENT_BACKEND is not None
     event_assets_enabled = event_presentation.protocol_version() is not None
-    if not event_assets_enabled and song_catalog.get_live_db_path() is None and item_catalog.get_item_db_path() is None:
+    if (
+        not event_assets_enabled
+        and song_catalog.get_live_db_path() is None
+        and item_catalog.get_item_db_path() is None
+        and unit_catalog.get_unit_db_path() is None
+    ):
         return await CURRENT_BACKEND.get_raw_files(request, platform, files)
 
     published: dict[int, dltype.BaseInfo] = {}
@@ -128,6 +137,13 @@ async def get_raw_files(request: fastapi.Request, platform: idoltype.PlatformTyp
 
     store = event_presentation.get_store(pathlib.Path(config.ROOT_DIR)) if event_assets_enabled else None
     for index, filename in enumerate(files):
+        if override := unit_catalog.get_asset_override(filename):
+            published[index] = dltype.BaseInfo(
+                url=unit_catalog.public_file_url(request, f"units/{override.path}"),
+                size=override.size,
+                checksums=dltype.Checksum(md5=override.md5, sha256=override.sha256),
+            )
+            continue
         if override := item_catalog.get_asset_override(filename):
             published[index] = dltype.BaseInfo(
                 url=item_catalog.public_file_url(request, f"items/{override.path}"),

@@ -20,6 +20,7 @@ from ..game import subscenario
 from ..game import unit
 from ..game import user
 from ..system import lila
+from ..system import unit as system_unit
 from ..system import unit_model
 
 from typing import Any, Literal
@@ -164,7 +165,7 @@ async def convert(request: fastapi.Request, request_data: ConvertRequest) -> Con
                     skill_exp=unit_data.unit_skill_exp,
                     max_level=unit_data.max_level,
                     love=unit_data.love,
-                    level_limit_id=unit_data.level_limit_id,
+                    level_limit_id=system_unit.resolve_unit_level_limit_id(unit_data.unit_id, unit_data.level_limit_id),
                     removable_skill_capacity=unit_data.unit_removable_skill_capacity,
                     removable_skills=[],
                 )

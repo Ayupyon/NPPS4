@@ -97,15 +97,42 @@ def validate_manifest(manifest: Manifest) -> None:
 
 
 class Store:
-    def __init__(self, root: pathlib.Path):
-        self.catalog = config.event_directory() / "event_presentation.json"
-        self.static = config.event_directory() / "client"
+    def __init__(self, root: pathlib.Path, catalog_name: str = "event_presentation.json"):
+        self.catalog_name = catalog_name
+        self._catalog_override: pathlib.Path | None = None
+        self._static_override: pathlib.Path | None = None
         self.last_catalog: Manifest | None = None
+        self.last_catalog_path: pathlib.Path | None = None
         self.file_cache: set[tuple[pathlib.Path, int, int, int, str, str]] = set()
 
+    @property
+    def catalog(self) -> pathlib.Path:
+        return self._catalog_override or config.event_directory() / self.catalog_name
+
+    @catalog.setter
+    def catalog(self, path: pathlib.Path) -> None:
+        self._catalog_override = path
+
+    @catalog.deleter
+    def catalog(self) -> None:
+        self._catalog_override = None
+
+    @property
+    def static(self) -> pathlib.Path:
+        return self._static_override or config.event_directory() / "client"
+
+    @static.setter
+    def static(self, path: pathlib.Path) -> None:
+        self._static_override = path
+
+    @static.deleter
+    def static(self) -> None:
+        self._static_override = None
+
     def read_catalog(self) -> Manifest:
+        catalog_path = self.catalog.resolve()
         try:
-            catalog = json_file(self.catalog)
+            catalog = json_file(catalog_path)
             if (
                 catalog.get("schema_version") != 1
                 or not isinstance(catalog.get("bindings"), dict)
@@ -121,9 +148,10 @@ class Store:
                 if not PERIOD.fullmatch(key) or revision not in catalog["releases"]:
                     raise ValueError("Invalid catalog binding")
             self.last_catalog = catalog
+            self.last_catalog_path = catalog_path
             return catalog
         except (OSError, ValueError, TypeError, KeyError):
-            if self.last_catalog is not None:
+            if self.last_catalog is not None and self.last_catalog_path == catalog_path:
                 return self.last_catalog
             raise ValueError("Event presentation catalog rejected") from None
 

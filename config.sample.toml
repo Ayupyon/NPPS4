@@ -85,14 +85,10 @@ url = "sqlite+aiosqlite:///data/main.sqlite3"
 #          You MUST provide the server the database file it needs in
 #          `<data directory>/db` folder, otherwise the server will refuse to
 #          start!
-# "n4dlapi" - NPPS4 Download API (recommended). This is the recommended
-#             backend with standarized API. A reference implementation to
-#             host your own NPPS4 Download API is available at here:
-#             https://github.com/DarkEnergyProcessor/NPPS4-DLAPI
-#             Currently, NPPS4 requires NPPS4 Download API server that
-#             implements version 1 of the protocol.
+# "n4dlapi" - NPPS4 Download API (recommended), using version 1 of the
+#             protocol. See the NPPS4 Download API documentation.
 # "internal" - Locally mirrored game data according to folder structure
-#              written in https://github.com/DarkEnergyProcessor/NPPS4-DLAPI.
+#              described in the NPPS4 Download API documentation.
 # "custom" - Use custom Python script to provide downloader.
 #            Please see "external/custom_downloader.py" on how to implement
 #            your own download backend provider.
@@ -114,8 +110,7 @@ client_version = "59.4"
 [download.n4dlapi]
 # NPPS4 Download API protocol is an RESTful-based HTTP protocol on how to
 # retrieve SIF-related files.
-# More information can be found in here:
-# https://github.com/DarkEnergyProcessor/NPPS4-DLAPI
+# See the NPPS4 Download API documentation for more information.
 
 # Where's the NPPS4 Download API is hosted?
 # This option accepts URL path without trailing slashes. For example, if your
@@ -149,19 +144,27 @@ archive_root = "archive-root"
 file = "external/custom_downloader.py"
 
 [static_assets]
-# Directory containing the installed static asset modules. Relative paths start at the server root.
-dir = ""
+# Layered static assets configuration. Deprecated `dir` and `[static_assets.github]` fail fast at startup.
+# Immutable baseline release (`v*-resources` from `NPPS4-base-assets`). Relative paths start at the server root.
+# Startup does not auto-fetch releases: run `python -m npps4.static_assets.fetch resources --tag <tag> --dest <cache-dir>`
+# beforehand and point `base_dir` to `<cache-dir>/current`.
+# Leaving `base_dir` empty falls back to `[download]` for gameplay; Admin API catalog/overlay endpoints return HTTP 503.
+base_dir = ""
+# Standalone WAL-mode SQLite overlay store (decoupled from [database].url); missing/empty serves pure base_dir.
+overlay_db = "data/overlays.sqlite"
+# Disposable compiled generations, staged-previews/, and apply-status.json.
+# Keep on the same filesystem as base_dir so unchanged files can be hardlinked.
+compiled_dir = "data/compiled"
+# Optional two-line reload token (`line 2: assets-revision=<generation>`) and health URL (`{"revision": "<generation>"}`).
+restart_token_file = ""
+npps4_health_url = ""
+# Retained applied_snapshots count for discard/rollback.
+max_applied_snapshots = 10
 # Optional public URL prefix, such as "/game-assets" when using Caddy.
 public_asset_base_url = ""
 preview_audio_cache_dir = "data/preview-audio-cache"
 # In MiB. Set to 0 to serve extracted audio from memory.
 preview_audio_cache_max_mb = 64
-
-[static_assets.github]
-repo = ""
-branch = "main"
-token_env = "STATIC_ASSETS_GITHUB_TOKEN"
-sync_trigger_file = ""
 
 [game]
 # Leave a script path empty to use the built-in implementation.
@@ -197,7 +200,7 @@ live_unit_drop = ""
 live_box_drop = ""
 
 [gameplay]
-# The event schedule is installed under static_assets.dir/events.
+# The event schedule is loaded from the active events module.
 # Gameplay-related configuration
 
 # Fixed offset in minutes added to UTC to determine the game date.
