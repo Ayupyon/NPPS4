@@ -19,7 +19,12 @@ class CIUnitTestRunnerTests(unittest.TestCase):
         smoke.prepare_config.assert_called_once()
         args, kwargs = run.call_args
         self.assertEqual(args[0][:3], [sys.executable, "-m", "unittest"])
-        for name in ("tests.test_release_fetcher", "tests.test_overlay_store", "tests.test_overlays_api"):
+        for name in (
+            "tests.test_release_fetcher",
+            "tests.test_overlay_store",
+            "tests.test_overlays_api",
+            "tests.test_medley_snapshot_artwork",
+        ):
             self.assertIn(name, args[0])
         self.assertEqual(kwargs["env"], {"NPPS4_CONFIG": "/isolated/config.toml"})
         self.assertTrue(kwargs["check"])

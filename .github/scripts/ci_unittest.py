@@ -16,6 +16,7 @@ MODULES = (
     "tests.test_overlay_store",
     "tests.test_overlay_previews",
     "tests.test_overlay_compiler",
+    "tests.test_medley_snapshot_artwork",
     "tests.test_overlay_admin_end_to_end",
     "tests.test_overlays_api",
 )
