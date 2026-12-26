@@ -79,7 +79,7 @@ docker buildx imagetools inspect "$SERVER_IMAGE"
 docker pull "$SERVER_IMAGE"
 ```
 
-Choose a compatible `web-management` release independently. Back up the player database and export the overlay database before switching. Keep the previous verified image and web version together for recovery. Overlay rollback affects catalog data only. The existing `deploy` watchers still target older channels. Migration to tag-based cache initialization is planned for the next deployment stage.
+Choose a compatible `web-management` release independently. Back up the player database and export the overlay database before switching. Keep the previous verified image and web version together for recovery. Overlay rollback affects catalog data only. For `deploy` versions with `assets-init`, configure the exact server image, resource tag and web tag before starting. When migrating from a polling deployment, stop the old stack first and follow the deployment guide to prevent earlier services from replacing local files.
 
 Starting Up
 -----
