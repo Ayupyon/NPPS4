@@ -99,25 +99,15 @@ class CompilerTests(unittest.TestCase):
 
     def test_apply_single_module_and_rollback_to_empty_baseline(self) -> None:
         compiled = self.root / "compiled"
-        token = self.root / "restart.token"
-        token.write_text("configuration-fingerprint\nassets-revision=old\n")
-        first = compiler.apply_overlays(
-            self.store, 0, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        first = compiler.apply_overlays(self.store, 0, base_dir=self.base, compiled_dir=compiled, health_url="")
         release = (compiled / "current").resolve()
         self.assertEqual(json.loads((release / "manifest.json").read_bytes())["modules"], {})
-        self.assertEqual(token.read_text(), "configuration-fingerprint\nassets-revision=old\n")
         entry, blobs = self.custom_item()
         self.store.apply_mutations(0, upserts=[entry], blobs=blobs)
-        second = compiler.apply_overlays(
-            self.store, 1, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        second = compiler.apply_overlays(self.store, 1, base_dir=self.base, compiled_dir=compiled, health_url="")
         release = (compiled / "current").resolve()
         self.assertEqual(set(json.loads((release / "manifest.json").read_bytes())["modules"]), {"items"})
         self.assertEqual(second["modules"], ["items"])
-        self.assertEqual(
-            token.read_text().splitlines(), ["configuration-fingerprint", f"assets-revision={second['generation']}"]
-        )
         self.assertFalse(any(path.is_symlink() for path in release.rglob("*")))
         restored = compiler.rollback_overlays(
             self.store,
@@ -125,7 +115,6 @@ class CompilerTests(unittest.TestCase):
             first["snapshot_id"],
             base_dir=self.base,
             compiled_dir=compiled,
-            restart_token_file=token,
             health_url="",
         )
         self.assertEqual(restored["revision"], 2)
@@ -135,43 +124,32 @@ class CompilerTests(unittest.TestCase):
 
     def test_health_failure_restores_release_and_clears_gate(self) -> None:
         compiled = self.root / "compiled"
-        token = self.root / "restart.token"
-        token.write_text("configuration-fingerprint\nassets-revision=\n")
-        first = compiler.apply_overlays(
-            self.store, 0, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        compiler.apply_overlays(self.store, 0, base_dir=self.base, compiled_dir=compiled, health_url="")
         prior = (compiled / "current").resolve()
         entry, blobs = self.custom_item()
         self.store.apply_mutations(0, upserts=[entry], blobs=blobs)
         response = unittest.mock.Mock(status_code=503)
+        response.json.return_value = {"revision": "new", "error": "SongCatalogError: corrupt"}
         with unittest.mock.patch.object(compiler.httpx, "get", return_value=response):
-            with self.assertRaisesRegex(compiler.ApplyError, "Health check failed"):
+            with self.assertRaisesRegex(compiler.ApplyError, "Health check failed.*corrupt"):
                 compiler.apply_overlays(
                     self.store,
                     1,
                     base_dir=self.base,
                     compiled_dir=compiled,
-                    restart_token_file=token,
                     health_url="http://invalid.test/health",
                     health_timeout=0.01,
                     health_interval=0.005,
                 )
         self.assertEqual((compiled / "current").resolve(), prior)
-        self.assertEqual(
-            token.read_text().splitlines(), ["configuration-fingerprint", f"assets-revision={first['generation']}"]
-        )
         self.assertEqual(json.loads((compiled / "apply-status.json").read_bytes())["state"], "rolled_back")
         self.assertTrue(self.store.get_status()["pending_apply"])
         with unittest.mock.patch.object(npps4.config.config, "get_compiled_assets_directory", return_value=compiled):
             self.assertFalse(npps4.config.config.release_pending())
 
-    def test_failed_validation_preserves_pointers_token_and_staged_changes(self) -> None:
+    def test_failed_validation_preserves_pointers_and_staged_changes(self) -> None:
         compiled = self.root / "compiled"
-        token = self.root / "restart.token"
-        token.write_text("fingerprint\nassets-revision=old\n")
-        compiler.apply_overlays(
-            self.store, 0, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        compiler.apply_overlays(self.store, 0, base_dir=self.base, compiled_dir=compiled, health_url="")
         prior = (compiled / "current").resolve()
         metadata = json.loads((self.base / "items/catalog_meta.json").read_bytes())
         document = metadata["documents"]["general"]["2"]
@@ -179,21 +157,16 @@ class CompilerTests(unittest.TestCase):
         entry = {"domain": "items", "kind": "general", "entry_key": "2", "payload": document, "blob_refs": []}
         self.store.apply_mutations(0, upserts=[entry])
         with self.assertRaisesRegex(compiler.ApplyError, "protected currency"):
-            compiler.apply_overlays(
-                self.store, 1, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-            )
+            compiler.apply_overlays(self.store, 1, base_dir=self.base, compiled_dir=compiled, health_url="")
         self.assertEqual((compiled / "current").resolve(), prior)
         self.assertFalse((compiled / ".previous-1").exists())
-        self.assertEqual(token.read_text(), "fingerprint\nassets-revision=old\n")
         self.assertTrue(self.store.get_status()["pending_apply"])
         self.assertEqual(compiler.discard_overlays(self.store, 1, base_dir=self.base, compiled_dir=compiled), 2)
         self.assertFalse(self.store.get_status()["pending_apply"])
 
-    def test_admin_only_apply_omits_unit_module_and_restart(self) -> None:
+    def test_admin_only_apply_omits_unit_module_and_health_check(self) -> None:
         self.create_admin_unit_catalog()
         compiled = self.root / "compiled"
-        token = self.root / "restart.token"
-        token.write_text("fingerprint\nassets-revision=old\n")
         entry = {
             "domain": "units",
             "kind": "override",
@@ -203,12 +176,17 @@ class CompilerTests(unittest.TestCase):
             "gameplay_affecting": False,
         }
         self.store.apply_mutations(0, upserts=[entry])
-        result = compiler.apply_overlays(
-            self.store, 1, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        with unittest.mock.patch.object(compiler.httpx, "get") as get_mock:
+            result = compiler.apply_overlays(
+                self.store,
+                1,
+                base_dir=self.base,
+                compiled_dir=compiled,
+                health_url="http://health.test/event-health",
+            )
+        get_mock.assert_not_called()
         self.assertFalse(result["gameplay_changed"])
         self.assertEqual(result["modules"], [])
-        self.assertEqual(token.read_text(), "fingerprint\nassets-revision=old\n")
 
     def test_symlinked_compiled_root_and_lock_are_rejected(self) -> None:
         target = self.root / "actual"
@@ -417,24 +395,26 @@ class CompilerTests(unittest.TestCase):
             "blob_refs": [digest],
         }
         self.store.apply_mutations(0, upserts=[entry], blobs={digest: image})
-        compiled, token = self.root / "compiled", self.root / "restart.token"
-        token.write_text("fingerprint\nassets-revision=old\n")
-        first = compiler.apply_overlays(
-            self.store, 1, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        compiled = self.root / "compiled"
+        first = compiler.apply_overlays(self.store, 1, base_dir=self.base, compiled_dir=compiled, health_url="")
         first_unit = (compiled / "current/units").resolve()
         before = {path.name: path.read_bytes() for path in (first_unit / "client/update").iterdir()}
         changed = copy.deepcopy(document)
         changed["frames"]["main"]["x"] = 0.8
         self.store.apply_mutations(1, upserts=[entry | {"payload": changed}])
-        second = compiler.apply_overlays(
-            self.store, 2, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        with unittest.mock.patch.object(compiler.httpx, "get") as get_mock:
+            second = compiler.apply_overlays(
+                self.store,
+                2,
+                base_dir=self.base,
+                compiled_dir=compiled,
+                health_url="http://health.test/event-health",
+            )
+        get_mock.assert_not_called()
         after = {path.name: path.read_bytes() for path in (compiled / "current/units/client/update").iterdir()}
         self.assertTrue(first["gameplay_changed"])
         self.assertFalse(second["gameplay_changed"])
         self.assertEqual(before, after)
-        self.assertEqual(token.read_text().splitlines(), ["fingerprint", f"assets-revision={first['generation']}"])
 
     @unittest.skipUnless((RELEASE / "songs-bundle.zip").is_file(), "real song release unavailable")
     def test_real_song_chart_rotation_assets_and_live_package(self) -> None:
@@ -727,16 +707,19 @@ class CompilerTests(unittest.TestCase):
             self.assertEqual(npps4.system.item_catalog.get_item_db_path(), (base / "items/item.db_").resolve())
             self.assertEqual(npps4.system.song_catalog.get_live_db_path(), (base / "songs/live.db_").resolve())
         self.assertFalse(store.get_status()["pending_apply"])
-        token = self.root / "restart.token"
-        token.write_text("fingerprint\nassets-revision=keep\n")
         draft_event = event | {"payload": event["payload"] | {"songs": [["0", "t1"]]}}
         store.apply_mutations(2, upserts=[draft_event], blobs={art_digest: event_art})
-        draft_only = compiler.apply_overlays(
-            store, 3, base_dir=base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        with unittest.mock.patch.object(compiler.httpx, "get") as get_mock:
+            draft_only = compiler.apply_overlays(
+                store,
+                3,
+                base_dir=base,
+                compiled_dir=compiled,
+                health_url="http://health.test/event-health",
+            )
+        get_mock.assert_not_called()
         self.assertEqual(draft_only["modules"], ["events"])
         self.assertFalse(draft_only["gameplay_changed"])
-        self.assertEqual(token.read_text(), "fingerprint\nassets-revision=keep\n")
 
     def test_event_artwork_encrypts_and_matches_runtime_manifest(self) -> None:
         image = PIL.Image.new("RGBA", (1380, 640), (20, 40, 80, 255))
@@ -775,92 +758,45 @@ class CompilerTests(unittest.TestCase):
         store.static = self.root / "events/client"
         self.assertEqual(store.release(revision, catalogs)["revision"], revision)
 
-    def test_token_validation_and_rollback_clear_gate(self) -> None:
+    def test_post_swap_cache_refresh_and_health_rollback_clear_gate(self) -> None:
         compiled = self.root / "compiled"
-        token = self.root / "restart.token"
-        token.write_text("fingerprint\nassets-revision=old\n")
-        first = compiler.apply_overlays(
-            self.store, 0, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        compiler.apply_overlays(self.store, 0, base_dir=self.base, compiled_dir=compiled, health_url="")
         prior = (compiled / "current").resolve()
         entry, blobs = self.custom_item()
         self.store.apply_mutations(0, upserts=[entry], blobs=blobs)
 
-        # Empty restart token must fail before writing "checking" or swapping current.
-        token.write_text("")
-        with self.assertRaisesRegex(compiler.ApplyError, "configuration fingerprint"):
-            compiler.apply_overlays(
-                self.store, 1, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-            )
-        self.assertEqual((compiled / "current").resolve(), prior)
-        self.assertEqual(json.loads((compiled / "apply-status.json").read_bytes())["state"], "active")
-
-        # Post-swap token write error must still clear caches, mark rolled_back, and remove staging dir.
-        token.write_text("fingerprint\nassets-revision=old\n")
         with (
-            unittest.mock.patch.object(compiler, "_update_token", side_effect=OSError("disk full")) as update_token,
+            unittest.mock.patch.object(compiler, "_clear_caches", side_effect=OSError("cache error")) as clear_mock,
+        ):
+            with self.assertRaisesRegex(compiler.ApplyError, "cache error"):
+                compiler.apply_overlays(self.store, 1, base_dir=self.base, compiled_dir=compiled, health_url="")
+        # Called once post-swap and once during rollback.
+        self.assertEqual(clear_mock.call_count, 2)
+        self.assertEqual((compiled / "current").resolve(), prior)
+        self.assertEqual(json.loads((compiled / "apply-status.json").read_bytes())["state"], "rolled_back")
+        self.assertEqual([path.resolve() for path in (compiled / "releases").iterdir()], [prior])
+        with unittest.mock.patch.object(npps4.config.config, "get_compiled_assets_directory", return_value=compiled):
+            self.assertFalse(npps4.config.config.release_pending())
+
+        with (
             unittest.mock.patch.object(npps4.system.score_match, "refresh_shared_rules") as refresh_sm,
             unittest.mock.patch.object(npps4.system.team_duty_drops, "refresh_table") as refresh_duty,
+            unittest.mock.patch.object(npps4.system.event_song_goal.load_catalog, "cache_clear") as clear_goals,
+            unittest.mock.patch.object(npps4.system.event_charts, "_cached_revisions", {"stale": (0, 0, 0, 0, 0, {})}),
         ):
-            with self.assertRaisesRegex(compiler.ApplyError, "disk full"):
-                compiler.apply_overlays(
-                    self.store, 1, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-                )
-        self.assertEqual(update_token.call_count, 1)
-        self.assertGreaterEqual(refresh_sm.call_count, 2)
-        self.assertGreaterEqual(refresh_duty.call_count, 2)
-        self.assertEqual((compiled / "current").resolve(), prior)
-        self.assertEqual(json.loads((compiled / "apply-status.json").read_bytes())["state"], "rolled_back")
-        self.assertEqual([path.resolve() for path in (compiled / "releases").iterdir()], [prior])
-        with unittest.mock.patch.object(npps4.config.config, "get_compiled_assets_directory", return_value=compiled):
-            self.assertFalse(npps4.config.config.release_pending())
-
-        # Token restoration failure during health rollback must still clear apply-status.json.
-        original_update = compiler._update_token
-        calls = 0
-
-        def fail_on_restore(path: pathlib.Path, generation: str | None) -> None:
-            nonlocal calls
-            calls += 1
-            if calls == 2:
-                raise OSError("restore failed")
-            original_update(path, generation)
-
-        response = unittest.mock.Mock(status_code=503)
-        with (
-            unittest.mock.patch.object(compiler, "_update_token", side_effect=fail_on_restore),
-            unittest.mock.patch.object(compiler.httpx, "get", return_value=response),
-        ):
-            with self.assertRaisesRegex(compiler.ApplyError, "restore failed"):
-                compiler.apply_overlays(
-                    self.store,
-                    1,
-                    base_dir=self.base,
-                    compiled_dir=compiled,
-                    restart_token_file=token,
-                    health_url="http://invalid.test/health",
-                    health_timeout=0.01,
-                    health_interval=0.005,
-                )
-        self.assertEqual((compiled / "current").resolve(), prior)
-        self.assertEqual(json.loads((compiled / "apply-status.json").read_bytes())["state"], "rolled_back")
-        self.assertEqual([path.resolve() for path in (compiled / "releases").iterdir()], [prior])
-        with unittest.mock.patch.object(npps4.config.config, "get_compiled_assets_directory", return_value=compiled):
-            self.assertFalse(npps4.config.config.release_pending())
+            compiler._clear_caches()
+            self.assertEqual(npps4.system.event_charts._cached_revisions, {})
+        self.assertEqual(refresh_sm.call_count, 1)
+        self.assertEqual(refresh_duty.call_count, 1)
+        self.assertEqual(clear_goals.call_count, 1)
 
     def test_failed_rollback_preserves_staged_entries_and_blobs(self) -> None:
         compiled = self.root / "compiled"
-        token = self.root / "restart.token"
-        token.write_text("fingerprint\nassets-revision=\n")
-        first = compiler.apply_overlays(
-            self.store, 0, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        first = compiler.apply_overlays(self.store, 0, base_dir=self.base, compiled_dir=compiled, health_url="")
         entry, blobs = self.custom_item()
         digest = next(iter(blobs))
         self.store.apply_mutations(0, upserts=[entry], blobs=blobs)
-        second = compiler.apply_overlays(
-            self.store, 1, base_dir=self.base, compiled_dir=compiled, restart_token_file=token, health_url=""
-        )
+        second = compiler.apply_overlays(self.store, 1, base_dir=self.base, compiled_dir=compiled, health_url="")
         prior = (compiled / "current").resolve()
 
         # Invalid health timing must be rejected before touching the store.
@@ -871,7 +807,6 @@ class CompilerTests(unittest.TestCase):
                 first["snapshot_id"],
                 base_dir=self.base,
                 compiled_dir=compiled,
-                restart_token_file=token,
                 health_timeout=-1.0,
             )
 
@@ -897,6 +832,7 @@ class CompilerTests(unittest.TestCase):
         self.store.apply_mutations(1, upserts=[extra_entry], blobs={extra_digest: extra_image})
 
         response = unittest.mock.Mock(status_code=503)
+        response.json.return_value = {"revision": "new", "error": "UnitCatalogError: broken"}
         with unittest.mock.patch.object(compiler.httpx, "get", return_value=response):
             with self.assertRaisesRegex(compiler.ApplyError, "Health check failed"):
                 compiler.rollback_overlays(
@@ -905,7 +841,6 @@ class CompilerTests(unittest.TestCase):
                     first["snapshot_id"],
                     base_dir=self.base,
                     compiled_dir=compiled,
-                    restart_token_file=token,
                     health_url="http://invalid.test/health",
                     health_timeout=0.01,
                     health_interval=0.005,

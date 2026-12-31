@@ -90,7 +90,6 @@ class StaticAssets(pydantic.BaseModel):
     base_dir: str = ""
     overlay_db: str = "data/overlays.sqlite"
     compiled_dir: str = "data/compiled"
-    restart_token_file: str = ""
     npps4_health_url: str = ""
     max_applied_snapshots: pydantic.PositiveInt = 10
     public_asset_base_url: str = ""

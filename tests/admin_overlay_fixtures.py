@@ -69,7 +69,6 @@ class LocalAdminCase(unittest.TestCase):
             ("get_base_assets_directory", self.base),
             ("get_compiled_assets_directory", self.compiled),
             ("get_overlay_db_path", self.database),
-            ("get_restart_token_file", None),
             ("get_npps4_health_url", ""),
             ("event_stops", self.stop_path),
         ):

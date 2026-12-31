@@ -49,10 +49,10 @@ class ConfigurationTest(unittest.TestCase):
             (assets.overlay_db, assets.compiled_dir, assets.max_applied_snapshots),
             ("data/overlays.sqlite", "data/compiled", 10),
         )
-        self.assertEqual((assets.base_dir, assets.restart_token_file, assets.npps4_health_url), ("", "", ""))
+        self.assertEqual((assets.base_dir, assets.npps4_health_url), ("", ""))
         assets = self.settings(
             '[static_assets]\nbase_dir="base"\noverlay_db="overlay"\ncompiled_dir="compiled"\n'
-            'restart_token_file="restart"\nnpps4_health_url="http://localhost/health"\n'
+            'npps4_health_url="http://localhost/health"\n'
             'max_applied_snapshots=3\npublic_asset_base_url="/assets"\n'
             'preview_audio_cache_dir="cache"\npreview_audio_cache_max_mb=0\n'
         ).static_assets
@@ -62,7 +62,6 @@ class ConfigurationTest(unittest.TestCase):
                 "base_dir": "base",
                 "overlay_db": "overlay",
                 "compiled_dir": "compiled",
-                "restart_token_file": "restart",
                 "npps4_health_url": "http://localhost/health",
                 "max_applied_snapshots": 3,
                 "public_asset_base_url": "/assets",
@@ -70,13 +69,17 @@ class ConfigurationTest(unittest.TestCase):
                 "preview_audio_cache_max_mb": 0,
             },
         )
+        # Legacy restart_token_file keys in existing config.toml remain silently ignored.
+        legacy = self.settings(
+            '[static_assets]\nbase_dir="base"\nrestart_token_file="/runtime/restart.token"\n'
+        ).static_assets
+        self.assertEqual(legacy.base_dir, "base")
 
     def test_environment_overrides_every_static_field(self) -> None:
         overrides = {
             "BASE_DIR": "base",
             "OVERLAY_DB": "overlays",
             "COMPILED_DIR": "compiled",
-            "RESTART_TOKEN_FILE": "restart",
             "NPPS4_HEALTH_URL": "http://localhost/health",
             "MAX_APPLIED_SNAPSHOTS": "7",
             "PUBLIC_ASSET_BASE_URL": "/assets",
@@ -89,7 +92,6 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(assets.base_dir, "base")
         self.assertEqual(assets.overlay_db, "overlays")
         self.assertEqual(assets.compiled_dir, "compiled")
-        self.assertEqual(assets.restart_token_file, "restart")
         self.assertEqual(assets.npps4_health_url, "http://localhost/health")
         self.assertEqual(assets.max_applied_snapshots, 7)
         self.assertEqual(assets.public_asset_base_url, "/assets")
@@ -140,7 +142,6 @@ class ConfigurationTest(unittest.TestCase):
                 "base_dir": "base",
                 "overlay_db": "overlays.db",
                 "compiled_dir": "compiled",
-                "restart_token_file": "restart",
                 "npps4_health_url": "http://localhost/health",
                 "max_applied_snapshots": 4,
             }
@@ -153,7 +154,6 @@ class ConfigurationTest(unittest.TestCase):
             self.assertEqual(config.get_base_assets_directory(), base)
             self.assertEqual(config.get_overlay_db_path(), self.root / "overlays.db")
             self.assertEqual(config.get_compiled_assets_directory(), compiled)
-            self.assertEqual(config.get_restart_token_file(), self.root / "restart")
             self.assertEqual(config.get_npps4_health_url(), "http://localhost/health")
             self.assertEqual(config.get_max_applied_snapshots(), 4)
             self.assertEqual(config.get_active_module_directory("events"), base / "events")

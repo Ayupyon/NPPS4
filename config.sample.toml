@@ -155,8 +155,7 @@ overlay_db = "data/overlays.sqlite"
 # Disposable compiled generations, staged-previews/, and apply-status.json.
 # Keep on the same filesystem as base_dir so unchanged files can be hardlinked.
 compiled_dir = "data/compiled"
-# Optional two-line reload token (`line 2: assets-revision=<generation>`) and health URL (`{"revision": "<generation>"}`).
-restart_token_file = ""
+# Optional health URL polled after gameplay-domain apply (expects HTTP 200 JSON `{"revision": "<generation>"}`).
 npps4_health_url = ""
 # Retained applied_snapshots count for discard/rollback.
 max_applied_snapshots = 10

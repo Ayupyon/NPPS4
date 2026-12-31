@@ -23,9 +23,7 @@ CONFIG_DATA = data.ConfigData.model_validate({})
 
 try:
     with open(os.path.join(ROOT_DIR, CONFIG_DATA.main.server_private_key), "rb") as f:
-        key_password = os.environ.get("NPPS_KEY_PASSWORD", CONFIG_DATA.main.server_private_key_password)
-        if key_password == "":
-            key_password = None
+        key_password = os.environ.get("NPPS_KEY_PASSWORD") or CONFIG_DATA.main.server_private_key_password or None
 
         _SERVER_KEY = Cryptodome.PublicKey.RSA.import_key(f.read(), key_password)
 except IOError as e:
@@ -67,11 +65,6 @@ def get_active_module_directory(module: str) -> pathlib.Path | None:
         if root is not None and (root / module).is_dir():
             return root / module
     return None
-
-
-def get_restart_token_file() -> pathlib.Path | None:
-    filename = CONFIG_DATA.static_assets.restart_token_file
-    return pathlib.Path(ROOT_DIR) / filename if filename else None
 
 
 def get_npps4_health_url() -> str:

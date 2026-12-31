@@ -10,26 +10,31 @@ from ..config import config
 from typing import Any
 
 type Data = dict[str, Any]
-_cached_revisions: dict[pathlib.Path, tuple[int, int, int, Data]] = {}
+_cached_revisions: dict[pathlib.Path, tuple[int, int, int, int, int, Data]] = {}
 
 
 def revisions(periods: list[Data]) -> tuple[dict[str, Data], dict[tuple[str, int], Data]]:
     available: dict[str, Data] = {}
     reserved: dict[tuple[str, int], Data] = {}
     base_ids = {song["id"] for period in periods for song in period["songs"]}
-    root = config.event_directory() / "event-extra-charts/revisions"
+    root = (config.event_directory() / "event-extra-charts/revisions").resolve()
+    if not root.is_dir():
+        return available, reserved
     for path in sorted(root.glob("*.json")):
         if not re.fullmatch("[0-9a-f]{32}", path.stem):
             continue
-        stat = path.stat()
-        stamp = (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
-        cached = _cached_revisions.get(path)
-        if cached is None or cached[:3] != stamp:
+        resolved = path.resolve(strict=True)
+        if resolved.stem != path.stem:
+            raise ValueError("Invalid extra chart revision symlink")
+        stat = resolved.stat()
+        stamp = (stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
+        cached = _cached_revisions.get(resolved)
+        if cached is None or cached[:5] != stamp:
             if stat.st_size > 32768:
                 raise ValueError("Invalid extra chart revision")
-            revision = json.loads(path.read_bytes())
+            revision = json.loads(resolved.read_bytes())
             canonical = json.dumps(revision, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-            if hashlib.sha256(canonical).hexdigest()[:32] != path.stem:
+            if hashlib.sha256(canonical).hexdigest()[:32] != resolved.stem:
                 raise ValueError("Invalid extra chart revision")
             if revision.get("schema_version") != 1 or revision.get("rule_origin") != "private-server-extension":
                 raise ValueError("Invalid extra chart origin")
@@ -46,9 +51,11 @@ def revisions(periods: list[Data]) -> tuple[dict[str, Data], dict[tuple[str, int
                 if not 90000 <= song["id"] <= 99999 or song["id"] in seen:
                     raise ValueError("Extra chart ID collision")
                 seen.add(song["id"])
-            _cached_revisions[path] = (*stamp, revision)
+            if len(_cached_revisions) >= 256:
+                _cached_revisions.clear()
+            _cached_revisions[resolved] = (*stamp, revision)
         else:
-            revision = cached[3]
+            revision = cached[5]
 
         for song in revision["songs"]:
             identity = (revision["period_key"], song["id"])

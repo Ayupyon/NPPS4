@@ -1,5 +1,6 @@
 """Read the installed static songs module and resolve its client files."""
 
+import contextlib
 import dataclasses
 import functools
 import hashlib
@@ -7,6 +8,7 @@ import json
 import os
 import pathlib
 import re
+import sqlite3
 import stat
 import urllib.parse
 
@@ -220,6 +222,56 @@ def get_live_db_path() -> pathlib.Path | None:
         return database
     except (OSError, ValueError) as error:
         raise SongCatalogError(f"Invalid installed songs bundle at {songs}: {error}") from error
+
+
+@functools.lru_cache(maxsize=8)
+def _check_live_database(
+    path: pathlib.Path, device: int, inode: int, modified_ns: int, changed_ns: int, size: int
+) -> bool:
+    if size < 16:
+        raise ValueError("live.db_ is empty or truncated")
+    with path.open("rb") as stream:
+        if stream.read(16) != b"SQLite format 3\0":
+            raise ValueError("live.db_ has an invalid SQLite header")
+    with contextlib.closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as connection:
+        if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise ValueError("live.db_ integrity check failed")
+    return True
+
+
+def validate_active_bundle(database: pathlib.Path | None = None) -> pathlib.Path | None:
+    """Strictly verify the active songs SQLite database and metadata files."""
+    live_db = database if database is not None else get_live_db_path()
+    if live_db is None:
+        return None
+    try:
+        resolved = live_db.resolve(strict=True)
+        db_stat = resolved.stat()
+        _check_live_database(
+            resolved,
+            db_stat.st_dev,
+            db_stat.st_ino,
+            db_stat.st_mtime_ns,
+            db_stat.st_ctime_ns,
+            db_stat.st_size,
+        )
+        directory = resolved.parent
+        for model, filename in ((CatalogMetadata, "catalog_meta.json"), (AssetManifest, "assets_manifest.json")):
+            path = _module_file(directory, [filename])
+            if path is None:
+                raise ValueError(f"missing or unsafe {filename}")
+            stat_result = path.stat()
+            _read_model(
+                model,
+                path,
+                stat_result.st_dev,
+                stat_result.st_ino,
+                stat_result.st_mtime_ns,
+                stat_result.st_size,
+            )
+        return resolved
+    except (OSError, RuntimeError, TypeError, ValueError, sqlite3.Error) as error:
+        raise SongCatalogError(f"Invalid installed songs bundle at {live_db.parent}: {error}") from error
 
 
 def _songs_directory() -> pathlib.Path | None:

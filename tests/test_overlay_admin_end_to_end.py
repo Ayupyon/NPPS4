@@ -67,7 +67,6 @@ class OverlayAdminEndToEndTest(unittest.TestCase):
             ("get_base_assets_directory", base),
             ("get_compiled_assets_directory", compiled),
             ("get_overlay_db_path", database),
-            ("get_restart_token_file", None),
             ("get_npps4_health_url", ""),
         ):
             self.enterContext(unittest.mock.patch.object(config, name, return_value=value))
