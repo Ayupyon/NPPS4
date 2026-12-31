@@ -301,14 +301,28 @@ Configure layered `[static_assets]` settings in `config.toml` (see [`config.samp
 - `base_dir`: Path to the installed `<cache-dir>/current` directory of an immutable `v*-resources` release from `NPPS4-base-assets`. Relative paths start at the server root. Starting `main.py` or `npps4.run.admin_api` does **not** automatically fetch releases over the network. Leaving `base_dir` empty lets `npps4` gameplay fall back to `[download]`, while Admin API catalog and overlay management returns HTTP `503`.
 - `overlay_db`: Standalone local WAL-mode SQLite file for staged edits, canonical source `blobs`, and applied snapshots (default `"data/overlays.sqlite"`). It is decoupled from `[database].url` even when the main player database uses PostgreSQL. A missing or empty `overlays.sqlite` serves unmodified `base_dir` without manual initialization.
 - `compiled_dir`: Disposable directory for compiled generations (`current` and `.previous-1`), `staged-previews/`, and `apply-status.json` (default `"data/compiled"`). Keep `base_dir` and `compiled_dir` on the same filesystem so unchanged immutable files can be hardlinked instead of copied.
-- `restart_token_file`: Optional path to the two-line reload token updated when gameplay-affecting domains change on apply (default `""`). Line 1 preserves the existing config fingerprint; line 2 writes `assets-revision=<generation>`.
-- `npps4_health_url`: Optional URL polled after activation (expects JSON `{"revision": "<generation>"}`; default `""`). Failures trigger automatic rollback to `.previous-1`.
+- `npps4_health_url`: Optional URL polled after gameplay-domain activation (expects HTTP `200` JSON `{"revision": "<generation>"}`; default `""`). `/event-health` actively validates the active generation across `units`, `items`, `songs`, and `events` (returning HTTP `503` with an error summary on failure). Failures trigger automatic rollback to `.previous-1`. Legacy `restart_token_file` keys in existing `config.toml` files are ignored.
 - `max_applied_snapshots`: Maximum number of retained `applied_snapshots` for discard/rollback (default `10`).
 - `public_asset_base_url`: Optional public URL prefix, such as `"/game-assets"` when fronted by Caddy (default `""`).
 - `preview_audio_cache_dir`: Directory for the bounded LRU cache of decrypted official audio previews (default `"data/preview-audio-cache"`, relative to the server root).
 - `preview_audio_cache_max_mb`: Maximum on-disk audio cache size in MiB (default `64`; set to `0` to serve extracted audio from memory without disk caching).
 
 Deprecated `static_assets.dir` and `[static_assets.github]` keys (in TOML or `NPPS4_CONFIG_STATIC_ASSETS_*` environment variables) fail fast at startup with migration guidance pointing to `base_dir`, `overlay_db`, and `compiled_dir`.
+
+### Building and exporting container images
+
+Use `scripts/build_image.py` (Python 3.11+ pure standard library, no push or registry login logic) as the single build entry point for both local staging exports and `.github/workflows/ci-docker.yml`:
+
+```sh
+# Build, run container smoke tests, and atomically export dist/npps4-staging.tar.gz
+python3 scripts/build_image.py --output dist/npps4-staging.tar.gz --smoke-test
+
+# Load a single-platform image locally and run smoke tests
+python3 scripts/build_image.py --load --tag npps4:smoke --platform linux/amd64 --smoke-test
+
+# Export and verify a multi-platform OCI layout directory (used by tag-release CI)
+python3 scripts/build_image.py --oci-dir build/oci --digest-file build/oci.digest --platform linux/amd64,linux/arm64
+```
 
 ### Fetching releases and validating configuration
 
@@ -355,7 +369,7 @@ The standalone Admin API (`npps4.admin_api.app`) persists all edits across `unit
 
 Every catalog mutation checks a global monotonic integer `expected_revision` (in the request body for writes, or as `?expected_revision=` for `DELETE` endpoints) and returns HTTP `409` with `current_revision` on conflict. Edits remain staged until explicitly applied; `GET /api/v1/previews/{path}?variant=thumb|medium|card|full` serves in-memory-cached dual-layer manifests (`compiled_dir/staged-previews/` over `base_dir/previews/`) with `ETag` and `Cache-Control: private, max-age=300` (`If-None-Match` -> `304`).
 
-- **Global Apply & backup**: `GET /api/v1/overlays/status`, `POST /api/v1/overlays/apply`, `POST /api/v1/overlays/discard`, `POST /api/v1/overlays/rollback` (optional `snapshot_id`), `GET /api/v1/overlays/export` (consistent snapshot streamed via the SQLite Online Backup API as `application/vnd.sqlite3`). During apply/health checks, `compiled_dir/apply-status.json` gates `config.release_pending()`. Admin-only edits update caches and previews without writing `restart_token_file`.
+- **Global Apply & backup**: `GET /api/v1/overlays/status`, `POST /api/v1/overlays/apply`, `POST /api/v1/overlays/discard`, `POST /api/v1/overlays/rollback` (optional `snapshot_id`), `GET /api/v1/overlays/export` (consistent snapshot streamed via the SQLite Online Backup API as `application/vnd.sqlite3`). During apply/health checks, `compiled_dir/apply-status.json` gates `config.release_pending()`. All four domains hot-switch dynamically in `npps4` without process restart; admin-only edits skip `npps4_health_url` polling.
 - **Previews**: `GET /api/v1/previews/{path}`
 - **Members**: `GET /api/v1/members/catalog`, `GET /api/v1/members/catalog/{unit_id}`, `GET /api/v1/members/overrides`, `GET /api/v1/members/{unit_id}/overrides`, `PUT /api/v1/members/{unit_id}/overrides`, `GET /api/v1/members/custom`, `GET /api/v1/members/custom/{id}`, `GET /api/v1/members/custom/{id}/art/{slot}` (optional `?cropped=true`), `POST /api/v1/members/custom`, `PUT /api/v1/members/custom/{id}`, `DELETE /api/v1/members/custom/{unit_id}` (returns `409` if owned by players or referenced by events).
   - Gameplay overrides on native placeholder `3989` are rejected. Shared-skill edits include the source and complete confirmed group.
