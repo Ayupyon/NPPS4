@@ -907,18 +907,29 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             available, _ = event_charts.revisions([{"songs": []}])
             self.assertEqual(next(iter(available.values()))["songs"][0]["cost"], 200)
 
-            (second / "events/schedule.json").write_text("{invalid", encoding="utf-8")
+            third = compiled / "releases/third"
+            (third / "events").mkdir(parents=True)
+            (third / "events/schedule.json").write_text("{invalid", encoding="utf-8")
+            swap = compiled / "next"
+            swap.symlink_to(third, target_is_directory=True)
+            swap.replace(link)
             bad = await client.get("/event-health")
             self.assertEqual(bad.status_code, 503)
-            self.assertEqual(bad.json()["revision"], "second")
+            self.assertEqual(bad.json()["revision"], "third")
             self.assertIn("error", bad.json())
-            (second / "events/schedule.json").write_text(
+
+            fourth = compiled / "releases/fourth"
+            (fourth / "events").mkdir(parents=True)
+            (fourth / "events/schedule.json").write_text(
                 json.dumps({"schema_version": 1, "events": []}), encoding="utf-8"
             )
-
-            songs_dir = second / "songs"
+            songs_dir = fourth / "songs"
             songs_dir.mkdir()
             (songs_dir / "live.db_").write_bytes(b"not a sqlite database")
+            swap = compiled / "next"
+            swap.symlink_to(fourth, target_is_directory=True)
+            swap.replace(link)
             bad_db = await client.get("/event-health")
             self.assertEqual(bad_db.status_code, 503)
+            self.assertEqual(bad_db.json()["revision"], "fourth")
             self.assertIn("SongCatalogError", bad_db.json()["error"])

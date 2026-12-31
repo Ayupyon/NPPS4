@@ -765,9 +765,7 @@ class CompilerTests(unittest.TestCase):
         entry, blobs = self.custom_item()
         self.store.apply_mutations(0, upserts=[entry], blobs=blobs)
 
-        with (
-            unittest.mock.patch.object(compiler, "_clear_caches", side_effect=OSError("cache error")) as clear_mock,
-        ):
+        with unittest.mock.patch.object(compiler, "_clear_caches", side_effect=OSError("cache error")) as clear_mock:
             with self.assertRaisesRegex(compiler.ApplyError, "cache error"):
                 compiler.apply_overlays(self.store, 1, base_dir=self.base, compiled_dir=compiled, health_url="")
         # Called once post-swap and once during rollback.

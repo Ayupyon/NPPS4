@@ -430,11 +430,16 @@ def _apply_locked(
             result_revision = committed["staged_revision"]
         _status(compiled, "active", generation, result_revision)
     except Exception as error:
+        rollback_error: str | None = None
         if swapped:
             _swap(current, prior)
             _swap(previous, old_previous)
-            _clear_caches()
-            _status(compiled, "rolled_back", generation, target_revision, str(error))
+            try:
+                _clear_caches()
+            except Exception as cache_error:
+                rollback_error = str(cache_error)
+            message = str(error) if rollback_error is None else f"{error}; cache rollback failed: {rollback_error}"
+            _status(compiled, "rolled_back", generation, target_revision, message)
         else:
             _swap(previous, old_previous)
             _status(compiled, "rolled_back", generation, target_revision, str(error))
@@ -442,7 +447,8 @@ def _apply_locked(
             shutil.rmtree(stage)
         if isinstance(error, overlay_store.ConflictError):
             raise
-        raise ApplyError(f"Activation rolled back: {error}") from error
+        message = str(error) if rollback_error is None else f"{error}; cache rollback failed: {rollback_error}"
+        raise ApplyError(f"Activation rolled back: {message}") from error
     retained = {stage.resolve()}
     if prior is not None:
         retained.add(prior.resolve())

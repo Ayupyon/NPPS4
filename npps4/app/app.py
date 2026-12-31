@@ -62,26 +62,27 @@ def event_health():
         unit_catalog.get_bundle()
         item_catalog.validate_active_bundle()
         song_catalog.validate_active_bundle()
-        schedule.current()
-        score_match.refresh_shared_rules()
-        team_duty_drops.refresh_table()
 
         event_dir = config.event_directory()
-        if (event_dir / "event_presentation.json").exists() or (event_dir / "event_presentation.json").is_symlink():
-            event_presentation.get_store(pathlib.Path(config.ROOT_DIR)).read_catalog(strict=True)
-        if (event_dir / "score_match_presentation.json").exists() or (
-            event_dir / "score_match_presentation.json"
-        ).is_symlink():
-            score_match_delivery.store.read_catalog(strict=True)
-        goals_path = event_dir / "event_song_goals.json"
-        if goals_path.exists() or goals_path.is_symlink():
-            event_song_goal.load_catalog(goals_path.resolve(strict=True))
-        extra_charts_path = event_dir / "event_extra_charts.json"
-        if extra_charts_path.exists() or extra_charts_path.is_symlink():
-            bindings = json.loads(extra_charts_path.resolve(strict=True).read_bytes())
-            if not isinstance(bindings, dict) or bindings.get("schema_version") != 1:
-                raise ValueError("Invalid event_extra_charts.json schema")
-            event_charts.revisions([])
+        if event_dir is not None:
+            schedule.current()
+            score_match.refresh_shared_rules()
+            team_duty_drops.refresh_table()
+            if (event_dir / "event_presentation.json").exists() or (event_dir / "event_presentation.json").is_symlink():
+                event_presentation.get_store(pathlib.Path(config.ROOT_DIR)).read_catalog(strict=True)
+            if (event_dir / "score_match_presentation.json").exists() or (
+                event_dir / "score_match_presentation.json"
+            ).is_symlink():
+                score_match_delivery.store.read_catalog(strict=True)
+            goals_path = event_dir / "event_song_goals.json"
+            if goals_path.exists() or goals_path.is_symlink():
+                event_song_goal.load_catalog(goals_path.resolve(strict=True))
+            extra_charts_path = event_dir / "event_extra_charts.json"
+            if extra_charts_path.exists() or extra_charts_path.is_symlink():
+                bindings = json.loads(extra_charts_path.resolve(strict=True).read_bytes())
+                if not isinstance(bindings, dict) or bindings.get("schema_version") != 1:
+                    raise ValueError("Invalid event_extra_charts.json schema")
+                event_charts.revisions([])
     except Exception as error:
         return fastapi.responses.JSONResponse(
             status_code=503,
