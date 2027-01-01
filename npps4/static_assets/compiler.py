@@ -134,7 +134,7 @@ def _wait_for_health(url: str, generation: str, timeout: float, interval: float)
     error = "health endpoint did not report the active generation"
     while True:
         try:
-            response = httpx.get(url, timeout=min(2.0, max(0.1, timeout)), follow_redirects=False)
+            response = httpx.get(url, timeout=min(2.0, max(0.1, timeout)), follow_redirects=False, trust_env=False)
             if response.status_code == 200 and response.json().get("revision") == generation:
                 return
             detail = ""
