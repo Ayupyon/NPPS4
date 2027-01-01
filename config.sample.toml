@@ -144,7 +144,7 @@ archive_root = "archive-root"
 file = "external/custom_downloader.py"
 
 [static_assets]
-# Layered static assets configuration. Deprecated `dir` and `[static_assets.github]` fail fast at startup.
+# Layered static assets configuration.
 # Immutable baseline release (`v*-resources` from `NPPS4-base-assets`). Relative paths start at the server root.
 # Startup does not auto-fetch releases: run `python -m npps4.static_assets.fetch resources --tag <tag> --dest <cache-dir>`
 # beforehand and point `base_dir` to `<cache-dir>/current`.
