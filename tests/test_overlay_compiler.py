@@ -3,11 +3,14 @@
 import contextlib
 import copy
 import hashlib
+import http.server
 import io
 import json
+import os
 import pathlib
 import sqlite3
 import tempfile
+import threading
 import unittest
 import unittest.mock
 import zipfile
@@ -130,7 +133,7 @@ class CompilerTests(unittest.TestCase):
         self.store.apply_mutations(0, upserts=[entry], blobs=blobs)
         response = unittest.mock.Mock(status_code=503)
         response.json.return_value = {"revision": "new", "error": "SongCatalogError: corrupt"}
-        with unittest.mock.patch.object(compiler.httpx, "get", return_value=response):
+        with unittest.mock.patch.object(compiler.httpx, "get", return_value=response) as get_mock:
             with self.assertRaisesRegex(compiler.ApplyError, "Health check failed.*corrupt"):
                 compiler.apply_overlays(
                     self.store,
@@ -141,11 +144,50 @@ class CompilerTests(unittest.TestCase):
                     health_timeout=0.01,
                     health_interval=0.005,
                 )
+        self.assertIs(get_mock.call_args.kwargs.get("trust_env"), False)
         self.assertEqual((compiled / "current").resolve(), prior)
         self.assertEqual(json.loads((compiled / "apply-status.json").read_bytes())["state"], "rolled_back")
         self.assertTrue(self.store.get_status()["pending_apply"])
         with unittest.mock.patch.object(npps4.config.config, "get_compiled_assets_directory", return_value=compiled):
             self.assertFalse(npps4.config.config.release_pending())
+
+    def test_health_check_ignores_environment_proxy(self) -> None:
+        received_paths: list[str] = []
+
+        class HealthHandler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                received_paths.append(self.path)
+                body = json.dumps({"revision": "gen-proxy-test"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *args: object) -> None:
+                pass
+
+        proxy_env = {
+            "HTTP_PROXY": "http://127.0.0.1:1",
+            "http_proxy": "http://127.0.0.1:1",
+            "HTTPS_PROXY": "http://127.0.0.1:1",
+            "https_proxy": "http://127.0.0.1:1",
+            "ALL_PROXY": "http://127.0.0.1:1",
+            "all_proxy": "http://127.0.0.1:1",
+            "NO_PROXY": "",
+            "no_proxy": "",
+        }
+        with http.server.HTTPServer(("127.0.0.1", 0), HealthHandler) as server:
+            port = server.server_address[1]
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with unittest.mock.patch.dict(os.environ, proxy_env):
+                    compiler._wait_for_health(f"http://127.0.0.1:{port}/event-health", "gen-proxy-test", 2.0, 0.05)
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+        self.assertEqual(received_paths, ["/event-health"])
 
     def test_failed_validation_preserves_pointers_and_staged_changes(self) -> None:
         compiled = self.root / "compiled"
