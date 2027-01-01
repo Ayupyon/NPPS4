@@ -293,6 +293,8 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             backend.get_db_path.assert_not_called()
 
             manifest.write_text(json.dumps({"modules": {"units": {}}}))
+            stat = manifest.stat()
+            os.utime(manifest, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
             (generation / "units").mkdir()
             self.assertEqual(song_catalog.get_live_db_path(), self.database)
 
@@ -304,6 +306,8 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             backend.get_db_path.assert_not_called()
 
             base_manifest.write_text(json.dumps({"modules": {"units": {}}}))
+            stat = base_manifest.stat()
+            os.utime(base_manifest, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
             self.assertEqual(download.get_db_path("live"), "legacy-live.db_")
             backend.get_db_path.assert_called_once_with("live")
 
