@@ -328,6 +328,8 @@ class PreviewTests(unittest.TestCase):
             self.assertEqual(file_digest.call_count, 2)
         path = base / second["file"]
         path.write_bytes(b"x" * second["size"])
+        stat = path.stat()
+        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
         self.assertIsNone(self.resolver.resolve(name))
 
     def test_symlinked_preview_blob_is_rejected(self) -> None:

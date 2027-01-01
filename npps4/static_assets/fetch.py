@@ -690,7 +690,7 @@ def validate_config(config_path: pathlib.Path | None = None) -> None:
 
     configuration = FileConfig()
     key_path = _ROOT_DIR / configuration.main.server_private_key
-    password = os.environ.get("NPPS_KEY_PASSWORD", configuration.main.server_private_key_password) or None
+    password = os.environ.get("NPPS_KEY_PASSWORD") or configuration.main.server_private_key_password or None
     key = Cryptodome.PublicKey.RSA.import_key(key_path.read_bytes(), passphrase=password)
     if not key.has_private():
         raise ValueError("Configured RSA key is not a private key")

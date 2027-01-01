@@ -446,6 +446,24 @@ def get_asset_manifest() -> song_catalog.AssetManifest:
     return _load_model(song_catalog.AssetManifest, "assets_manifest.json") or song_catalog.AssetManifest(assets={})
 
 
+def validate_active_bundle() -> pathlib.Path | None:
+    """Strictly verify the active items database, metadata, and asset manifest."""
+    database = get_item_db_path()
+    if database is None:
+        return None
+    directory = database.parent
+    try:
+        for model, filename in (
+            (CatalogMetadata, "catalog_meta.json"),
+            (song_catalog.AssetManifest, "assets_manifest.json"),
+        ):
+            path = _item_file(directory, filename)
+            _read_item_model(model, path, _signature(path))
+        return database
+    except (OSError, RuntimeError, TypeError, ValueError, sqlite3.Error) as error:
+        raise ItemCatalogError(f"Invalid installed items bundle at {directory}: {error}") from error
+
+
 def resolve_public_file(rel_path: str) -> pathlib.Path | None:
     parts = song_catalog._relative_parts(rel_path)
     if parts is None or len(parts) < 3 or parts[0] != "items":

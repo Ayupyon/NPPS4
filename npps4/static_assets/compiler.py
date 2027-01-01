@@ -20,7 +20,16 @@ import httpx
 from . import compile_events, compile_items, compile_songs, compile_units, compiler_support, overlay_store, previews
 from ..config import config
 from ..download import event_presentation
-from ..system import item_catalog, score_match, song_catalog, team_duty_drops, unit_catalog
+from ..system import (
+    event_charts,
+    event_song_goal,
+    item_catalog,
+    score_match,
+    score_match_delivery,
+    song_catalog,
+    team_duty_drops,
+    unit_catalog,
+)
 from ..system.events import schedule
 
 from typing import Any
@@ -120,26 +129,6 @@ def _status(compiled: pathlib.Path, state: str, generation: str, revision: int, 
     _atomic_file(compiled / "apply-status.json", compiler_support.json_bytes(payload))
 
 
-def _validate_token(path: pathlib.Path) -> list[str]:
-    if path.is_symlink():
-        raise ApplyError("Restart token must not be a symlink")
-    if not path.is_file():
-        raise ApplyError("Restart token file must already contain a configuration fingerprint")
-    try:
-        lines = path.read_text().splitlines()
-    except OSError as error:
-        raise ApplyError(f"Restart token file is not readable: {error}") from error
-    if not lines or not lines[0]:
-        raise ApplyError("Restart token is missing its configuration fingerprint")
-    return lines
-
-
-def _update_token(path: pathlib.Path, generation: str | None) -> None:
-    lines = _validate_token(path)
-    lines = [lines[0], f"assets-revision={generation or ''}", *lines[2:]]
-    _atomic_file(path, ("\n".join(lines) + "\n").encode())
-
-
 def _wait_for_health(url: str, generation: str, timeout: float, interval: float) -> None:
     deadline = time.monotonic() + timeout
     error = "health endpoint did not report the active generation"
@@ -148,7 +137,15 @@ def _wait_for_health(url: str, generation: str, timeout: float, interval: float)
             response = httpx.get(url, timeout=min(2.0, max(0.1, timeout)), follow_redirects=False)
             if response.status_code == 200 and response.json().get("revision") == generation:
                 return
-            error = f"health endpoint returned status {response.status_code} without the expected revision"
+            detail = ""
+            if response.status_code != 200:
+                try:
+                    payload = response.json()
+                    if isinstance(payload, dict) and payload.get("error"):
+                        detail = f": {payload['error']}"
+                except (ValueError, TypeError):
+                    pass
+            error = f"health endpoint returned status {response.status_code} without the expected revision{detail}"
         except (httpx.HTTPError, ValueError, TypeError, AttributeError) as exception:
             error = str(exception)
         remaining = deadline - time.monotonic()
@@ -163,11 +160,16 @@ def _clear_caches() -> None:
         item_catalog,
         song_catalog,
         event_presentation,
+        event_song_goal,
         schedule,
     ):
         for value in vars(module).values():
             if getattr(value, "__module__", None) == module.__name__ and callable(getattr(value, "cache_clear", None)):
                 value.cache_clear()
+    event_charts._cached_revisions.clear()
+    score_match_delivery.store.last_catalog = None
+    score_match_delivery.store.last_catalog_path = None
+    score_match_delivery.store.file_cache.clear()
     score_match.refresh_shared_rules()
     team_duty_drops.refresh_table()
     previews.clear_caches()
@@ -376,7 +378,6 @@ def _apply_locked(
     base: pathlib.Path,
     compiled: pathlib.Path,
     releases: pathlib.Path,
-    token: pathlib.Path | None,
     health_url: str,
     health_timeout: float,
     health_interval: float,
@@ -403,24 +404,13 @@ def _apply_locked(
         raise
     except Exception as error:
         raise ApplyError(f"Overlay compilation failed: {error}") from error
-    if gameplay_changed and token is not None:
-        try:
-            _validate_token(token)
-        except Exception:
-            if stage.exists():
-                shutil.rmtree(stage)
-            raise
     swapped = False
-    token_updated = False
     try:
         _status(compiled, "checking", generation, target_revision)
         _swap(previous, prior)
         _swap(current, stage)
         swapped = True
         _clear_caches()
-        if gameplay_changed and token is not None:
-            _update_token(token, generation)
-            token_updated = True
         if gameplay_changed and health_url:
             _wait_for_health(health_url, generation, health_timeout, health_interval)
         if rollback_snapshot_id is None:
@@ -444,13 +434,11 @@ def _apply_locked(
         if swapped:
             _swap(current, prior)
             _swap(previous, old_previous)
-            if token_updated and token is not None:
-                try:
-                    _update_token(token, prior.name if prior is not None else None)
-                except Exception as token_error:
-                    rollback_error = str(token_error)
-            _clear_caches()
-            message = str(error) if rollback_error is None else f"{error}; token rollback failed: {rollback_error}"
+            try:
+                _clear_caches()
+            except Exception as cache_error:
+                rollback_error = str(cache_error)
+            message = str(error) if rollback_error is None else f"{error}; cache rollback failed: {rollback_error}"
             _status(compiled, "rolled_back", generation, target_revision, message)
         else:
             _swap(previous, old_previous)
@@ -459,7 +447,7 @@ def _apply_locked(
             shutil.rmtree(stage)
         if isinstance(error, overlay_store.ConflictError):
             raise
-        message = str(error) if rollback_error is None else f"{error}; token rollback failed: {rollback_error}"
+        message = str(error) if rollback_error is None else f"{error}; cache rollback failed: {rollback_error}"
         raise ApplyError(f"Activation rolled back: {message}") from error
     retained = {stage.resolve()}
     if prior is not None:
@@ -480,7 +468,6 @@ def apply_overlays(
     *,
     base_dir: pathlib.Path | None = None,
     compiled_dir: pathlib.Path | None = None,
-    restart_token_file: pathlib.Path | None = None,
     health_url: str | None = None,
     health_timeout: float = 30.0,
     health_interval: float = 0.25,
@@ -489,14 +476,11 @@ def apply_overlays(
     if base is None or not base.is_dir():
         raise ApplyError("An installed base assets directory is required")
     compiled = pathlib.Path(compiled_dir) if compiled_dir is not None else config.get_compiled_assets_directory()
-    token = pathlib.Path(restart_token_file) if restart_token_file is not None else config.get_restart_token_file()
     url = health_url if health_url is not None else config.get_npps4_health_url()
     if health_timeout < 0 or health_interval <= 0:
         raise ValueError("Invalid health polling timing")
     with _apply_lock(compiled) as releases:
-        return _apply_locked(
-            store, expected_revision, base, compiled, releases, token, url, health_timeout, health_interval
-        )
+        return _apply_locked(store, expected_revision, base, compiled, releases, url, health_timeout, health_interval)
 
 
 def discard_overlays(
@@ -521,7 +505,6 @@ def rollback_overlays(
     *,
     base_dir: pathlib.Path | None = None,
     compiled_dir: pathlib.Path | None = None,
-    restart_token_file: pathlib.Path | None = None,
     health_url: str | None = None,
     health_timeout: float = 30.0,
     health_interval: float = 0.25,
@@ -532,7 +515,6 @@ def rollback_overlays(
     if base is None or not base.is_dir():
         raise ApplyError("An installed base assets directory is required")
     compiled = pathlib.Path(compiled_dir) if compiled_dir is not None else config.get_compiled_assets_directory()
-    token = pathlib.Path(restart_token_file) if restart_token_file is not None else config.get_restart_token_file()
     url = health_url if health_url is not None else config.get_npps4_health_url()
     with _apply_lock(compiled) as releases:
         current_revision = store.get_meta("staged_revision")
@@ -548,7 +530,6 @@ def rollback_overlays(
             base,
             compiled,
             releases,
-            token,
             url,
             health_timeout,
             health_interval,

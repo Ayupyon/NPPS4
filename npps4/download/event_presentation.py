@@ -129,7 +129,7 @@ class Store:
     def static(self) -> None:
         self._static_override = None
 
-    def read_catalog(self) -> Manifest:
+    def read_catalog(self, *, strict: bool = False) -> Manifest:
         catalog_path = self.catalog.resolve()
         try:
             catalog = json_file(catalog_path)
@@ -151,7 +151,7 @@ class Store:
             self.last_catalog_path = catalog_path
             return catalog
         except (OSError, ValueError, TypeError, KeyError):
-            if self.last_catalog is not None and self.last_catalog_path == catalog_path:
+            if not strict and self.last_catalog is not None and self.last_catalog_path == catalog_path:
                 return self.last_catalog
             raise ValueError("Event presentation catalog rejected") from None
 

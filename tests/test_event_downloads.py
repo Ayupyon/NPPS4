@@ -333,6 +333,9 @@ class DownloadUrlSchemeTest(unittest.IsolatedAsyncioTestCase):
                         catalog.write_bytes(b"invalid")
                         with self.assertRaises(ValueError):
                             store.read_catalog()
+                        bad_health = await client.get("/event-health")
+                        self.assertEqual(bad_health.status_code, 503)
+                        self.assertIn("error", bad_health.json())
                         catalog.write_bytes(original)
                     self.assertEqual((await client.get("/event-health")).json(), {"revision": directory.name})
                     self.assertEqual(

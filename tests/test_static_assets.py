@@ -293,6 +293,8 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             backend.get_db_path.assert_not_called()
 
             manifest.write_text(json.dumps({"modules": {"units": {}}}))
+            stat = manifest.stat()
+            os.utime(manifest, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
             (generation / "units").mkdir()
             self.assertEqual(song_catalog.get_live_db_path(), self.database)
 
@@ -304,6 +306,8 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             backend.get_db_path.assert_not_called()
 
             base_manifest.write_text(json.dumps({"modules": {"units": {}}}))
+            stat = base_manifest.stat()
+            os.utime(base_manifest, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
             self.assertEqual(download.get_db_path("live"), "legacy-live.db_")
             backend.get_db_path.assert_called_once_with("live")
 
@@ -381,7 +385,11 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(config.event_directory().resolve(), (base / "events").resolve())
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app.core), base_url="https://test") as client:
             self.assertEqual((await client.get("/game-assets/events/client/package.zip")).content, b"base event")
-            self.assertEqual((await client.get("/event-health")).json(), {"revision": "unit-only"})
+            # Empty compiled/units fails active validation, whereas a corrupt live.db_ also returns 503.
+            response = await client.get("/event-health")
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json()["revision"], "unit-only")
+            self.assertIn("UnitCatalogError", response.json()["error"])
 
         stat = manifest.stat()
         replacement = generation / "replacement.json"
@@ -835,3 +843,97 @@ class StaticAssetsTest(unittest.IsolatedAsyncioTestCase):
             stored = await context.db.main.get(main.DestinyRandomLive, context.token.user_id)
             self.assertIsNotNone(stored)
             self.assertEqual((stored.chart_id, stored.token), (203, replacement.token))
+
+    async def test_event_health_and_hot_switch_caches(self) -> None:
+        import sqlite3
+        from npps4.system import event_charts, event_song_goal
+
+        with sqlite3.connect(self.database) as connection:
+            connection.execute("CREATE TABLE meta (id INTEGER PRIMARY KEY)")
+            connection.commit()
+
+        compiled = pathlib.Path(config.CONFIG_DATA.static_assets.compiled_dir)
+        first = compiled / "releases/first"
+        second = compiled / "releases/second"
+        for release, reward_id, amount in ((first, 1, 100), (second, 2, 200)):
+            events_dir = release / "events"
+            revisions_dir = events_dir / "event-extra-charts/revisions"
+            revisions_dir.mkdir(parents=True)
+            goals = {
+                "schema_version": 1,
+                "songs": {
+                    "101": {
+                        "setting_id": 101,
+                        "goals": [
+                            {
+                                "live_goal_type": goal_type,
+                                "rank": rank,
+                                "live_goal_reward_id": reward_id * 100 + goal_type * 10 + rank,
+                                "add_type": 3001,
+                                "item_id": 3,
+                                "amount": amount,
+                                "item_category_id": 3,
+                            }
+                            for goal_type in (1, 2, 3)
+                            for rank in (1, 2, 3, 4)
+                        ],
+                    }
+                },
+            }
+            (events_dir / "event_song_goals.json").write_text(json.dumps(goals), encoding="utf-8")
+            extra_doc = {
+                "schema_version": 1,
+                "rule_origin": "private-server-extension",
+                "period_key": "p1",
+                "event_id": 1,
+                "songs": [{"id": 90001, "setting_id": 101, "cost": amount, "base_point": 60}],
+            }
+            canonical = json.dumps(extra_doc, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+            stem = hashlib.sha256(canonical).hexdigest()[:32]
+            (revisions_dir / f"{stem}.json").write_bytes(canonical)
+            (events_dir / "schedule.json").write_text(json.dumps({"schema_version": 1, "events": []}), encoding="utf-8")
+
+        link = compiled / "current"
+        link.symlink_to(first, target_is_directory=True)
+        event_song_goal.load_catalog.cache_clear()
+        event_charts._cached_revisions.clear()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app.core), base_url="https://test") as client:
+            self.assertEqual((await client.get("/event-health")).status_code, 200)
+            self.assertEqual(event_song_goal.definition({"id": 101, "setting_id": 101})["goals"][0]["amount"], 100)
+            available, _ = event_charts.revisions([{"songs": []}])
+            self.assertEqual(next(iter(available.values()))["songs"][0]["cost"], 100)
+
+            swap = compiled / "next"
+            swap.symlink_to(second, target_is_directory=True)
+            swap.replace(link)
+            self.assertEqual((await client.get("/event-health")).status_code, 200)
+            self.assertEqual(event_song_goal.definition({"id": 101, "setting_id": 101})["goals"][0]["amount"], 200)
+            available, _ = event_charts.revisions([{"songs": []}])
+            self.assertEqual(next(iter(available.values()))["songs"][0]["cost"], 200)
+
+            third = compiled / "releases/third"
+            (third / "events").mkdir(parents=True)
+            (third / "events/schedule.json").write_text("{invalid", encoding="utf-8")
+            swap = compiled / "next"
+            swap.symlink_to(third, target_is_directory=True)
+            swap.replace(link)
+            bad = await client.get("/event-health")
+            self.assertEqual(bad.status_code, 503)
+            self.assertEqual(bad.json()["revision"], "third")
+            self.assertIn("error", bad.json())
+
+            fourth = compiled / "releases/fourth"
+            (fourth / "events").mkdir(parents=True)
+            (fourth / "events/schedule.json").write_text(
+                json.dumps({"schema_version": 1, "events": []}), encoding="utf-8"
+            )
+            songs_dir = fourth / "songs"
+            songs_dir.mkdir()
+            (songs_dir / "live.db_").write_bytes(b"not a sqlite database")
+            swap = compiled / "next"
+            swap.symlink_to(fourth, target_is_directory=True)
+            swap.replace(link)
+            bad_db = await client.get("/event-health")
+            self.assertEqual(bad_db.status_code, 503)
+            self.assertEqual(bad_db.json()["revision"], "fourth")
+            self.assertIn("SongCatalogError", bad_db.json()["error"])

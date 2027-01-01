@@ -59,22 +59,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64
-          load: true
-          push: false
-          build-args: PYTHON_VERSION=${{ env.PYTHON_VERSION }}
-          tags: npps4:smoke
-          cache-from: type=gha
-      - name: Smoke-test the runtime image
+      - uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - name: Build and smoke-test the runtime image
         run: |
-          smoke_config="$(mktemp -d)"
-          docker run --rm \
-            --mount "type=bind,source=$smoke_config,target=/config" \
-            --mount "type=bind,source=$GITHUB_WORKSPACE/.github/scripts,target=/app/.github/scripts,readonly" \
-            npps4:smoke /opt/venv/bin/python /app/.github/scripts/smoke_startup.py --container
+          python3 scripts/build_image.py \
+            --load \
+            --tag npps4:smoke \
+            --platform linux/amd64 \
+            --python-version "${{ env.PYTHON_VERSION }}" \
+            --cache-from type=gha \
+            --smoke-test
 
   publish:
     needs: build-and-smoke-test
@@ -97,25 +91,15 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           version: v0.39.1
-      - name: Build the version image without publishing
-        id: image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          outputs: type=oci,dest=${{ runner.temp }}/server-oci,tar=false
-          build-args: PYTHON_VERSION=${{ env.PYTHON_VERSION }}
-          cache-from: type=gha
-      - name: Verify both image platforms
-        env:
-          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+      - uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - name: Build and verify the version image without publishing
         run: |
-          set -euo pipefail
-          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          docker buildx imagetools inspect --raw "oci-layout://$RUNNER_TEMP/server-oci@$IMAGE_DIGEST" | jq -e '
-            [.manifests[] | select(.platform.os == "linux") | .platform.architecture] as $platforms |
-            ($platforms | index("amd64") != null) and ($platforms | index("arm64") != null)
-          ' >/dev/null
+          python3 scripts/build_image.py \
+            --oci-dir "$RUNNER_TEMP/server-oci" \
+            --digest-file "$RUNNER_TEMP/server-oci.digest" \
+            --platform linux/amd64,linux/arm64 \
+            --python-version "${{ env.PYTHON_VERSION }}" \
+            --cache-from type=gha
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -124,9 +108,10 @@ jobs:
       - name: Check again and publish the exact version
         env:
           GH_TOKEN: ${{ github.token }}
-          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
         run: |
           set -euo pipefail
+          IMAGE_DIGEST="$(cat "$RUNNER_TEMP/server-oci.digest")"
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           python .github/scripts/release_guard.py publish
           image="${GITHUB_REPOSITORY,,}"
           docker buildx imagetools create --tag "ghcr.io/$image:$GITHUB_REF_NAME" \
