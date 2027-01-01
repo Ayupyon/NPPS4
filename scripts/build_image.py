@@ -248,24 +248,22 @@ def _reject_csv_delimiter(path: pathlib.Path, label: str) -> None:
 def _run_smoke_test(tag: str) -> None:
     scripts_dir = (REPO_ROOT / ".github" / "scripts").resolve(strict=True)
     _reject_csv_delimiter(scripts_dir, "Scripts directory path")
-    with tempfile.TemporaryDirectory(prefix="npps4-smoke-config-") as smoke_config:
-        _reject_csv_delimiter(pathlib.Path(smoke_config), "Temporary smoke config path")
-        command = [
-            "docker",
-            "run",
-            "--rm",
-            "--mount",
-            f"type=bind,source={smoke_config},target=/config",
-            "--mount",
-            f"type=bind,source={scripts_dir},target=/app/.github/scripts,readonly",
-            tag,
-            "/opt/venv/bin/python",
-            "/app/.github/scripts/smoke_startup.py",
-            "--container",
-        ]
-        result = subprocess.run(command, check=False)
-        if result.returncode != 0:
-            raise BuildImageError(f"Container smoke test failed with exit status {result.returncode}")
+    command = [
+        "docker",
+        "run",
+        "--rm",
+        "--mount",
+        "type=tmpfs,destination=/config",
+        "--mount",
+        f"type=bind,source={scripts_dir},target=/app/.github/scripts,readonly",
+        tag,
+        "/opt/venv/bin/python",
+        "/app/.github/scripts/smoke_startup.py",
+        "--container",
+    ]
+    result = subprocess.run(command, check=False)
+    if result.returncode != 0:
+        raise BuildImageError(f"Container smoke test failed with exit status {result.returncode}")
 
 
 def _buildx_base_command(

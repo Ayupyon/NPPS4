@@ -148,6 +148,7 @@ class BuildImageTests(unittest.TestCase):
         self.assertEqual(len(calls), 3)
         self.assertIn("--load", calls[0])
         self.assertEqual(calls[1][:3], ["docker", "run", "--rm"])
+        self.assertIn("type=tmpfs,destination=/config", calls[1])
         self.assertIn("--container", calls[1])
         self.assertEqual(calls[2], ["docker", "save", "npps4:smoke"])
         self.assertEqual(gzip.decompress(archive.read_bytes()), b"saved-image")
